@@ -19,8 +19,8 @@ def test_fetch_statistics():
 	assert isinstance(stats, DatasetStatistics)
 
 	assert stats.n_rows == 150
-	assert stats.n_columns == 5
-	assert len(stats.column_types.keys())==5
+	assert stats.n_features == 5
+	assert len(stats.feature_types.keys())==5
 	assert len(stats.missing_values.keys())==5
 	assert stats.missing_values['sepal length (cm)']==0
 	assert len(stats.numeric_summary.keys())==5

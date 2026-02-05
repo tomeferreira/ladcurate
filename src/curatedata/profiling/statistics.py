@@ -47,9 +47,9 @@ def fetch_statistics(df: pd.DataFrame, target: str = None) -> DatasetStatistics:
 		Computed dataset statistics.
 	"""
 
-	n_rows, n_columns = df.shape
+	n_rows, n_features = df.shape
 
-	column_types = {
+	feature_types = {
 		col: dtype.name
 		for col, dtype in df.dtypes.items()
 	}
@@ -67,8 +67,8 @@ def fetch_statistics(df: pd.DataFrame, target: str = None) -> DatasetStatistics:
 
 	return DatasetStatistics(
 		n_rows = n_rows,
-		n_columns = n_columns,
-		column_types = column_types,
+		n_features = n_features,
+		feature_types = feature_types,
 		missing_values_count = missing_values_count,
 		missing_values_percentage = missing_values_percentage,
 		numeric_summary = numeric_summary,
