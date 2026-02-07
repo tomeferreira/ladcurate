@@ -1,0 +1,59 @@
+import pandas as pd
+from sklearn.preprocessing import MinMaxScaler
+
+
+def one_hot_encode(x: pd.DataFrame) -> pd.DataFrame:
+    """
+    One-hot encode the categorical features in the input DataFrame.
+    
+    :param x: Dataframe to be one-hot encoded
+    :type x: pd.DataFrame
+    :return: One-hot encoded DataFrame
+    :rtype: DataFrame
+    """
+    return pd.get_dummies(x, drop_first=True)
+
+def normalize(x_train: pd.DataFrame, x_test: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """
+    Normalize the test and train data using MinMaxScaler, fitting the scaler only on the training data to prevent data leakage.
+    
+    :param x_train: Dataframe containing the training data to be normalized
+    :type x_train: pd.DataFrame
+    :param x_test: Dataframe containing the test data to be normalized
+    :type x_test: pd.DataFrame
+    :return: Dataframes containing the normalized training and test data
+    :rtype: tuple[pd.DataFrame, pd.DataFrame]
+    """
+    scaler = MinMaxScaler()
+    scaler.fit(x_train)
+    x_train_scaled = pd.DataFrame(scaler.transform(x_train), columns=x_train.columns)
+    x_test_scaled = pd.DataFrame(scaler.transform(x_test), columns=x_test.columns)
+    return x_train_scaled, x_test_scaled
+
+def apply_original_types(x: pd.DataFrame, x_original: pd.DataFrame) -> pd.DataFrame:
+    """
+    Apply the original data types from the original DataFrame to the given DataFrame.
+    
+    :param x: Dataframe with current data
+    :type x: pd.DataFrame
+    :param x_original: Original Dataframe
+    :type x_original: pd.DataFrame
+    :return: Dataframe with current data with original data types applied
+    :rtype: DataFrame
+    """
+
+    x = x.copy()
+
+    for col in x.columns:
+        orig_dtype = x_original[col].dtype
+
+        if pd.api.types.is_integer_dtype(orig_dtype):
+            x[col] = (
+                x[col]
+                .round()
+                .astype("Int64")
+            )
+        else:
+            x.loc[:,col] = x[col].astype(orig_dtype)
+
+    return x
