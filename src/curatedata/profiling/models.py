@@ -5,8 +5,13 @@ class DatasetStatistics:
     n_rows: int
     n_features: int
     feature_types: dict[str, str]
-    missing_values_count: dict[str, int]
-    missing_values_percentage: dict[str, float]
+    missing_values_count: int
+    missing_values_percentage: float
+    duplicate_rows_count: int
+    duplicate_rows_percentage: float
+    missing_values_count_per_feature: dict[str, int]
+    missing_values_percentage_per_feature: dict[str, float]
     numeric_summary: dict[str, dict[str, float]]
+    categorical_summary: dict
     n_classes: int | None = None
     complexity_metrics: dict[str, float] | None = None
