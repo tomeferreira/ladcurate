@@ -105,7 +105,7 @@ def run():
             mean_score = sum(scores.values()) / len(scores)
             mean_scores_per_imputer[imputer_name] = mean_score
 
-        performance_comparison(mean_scores_per_imputer, "Imputation Method", "Average Accuracy Score")
+        performance_comparison(mean_scores_per_imputer, "Imputation Method", "Average F1 Score")
 
     return
 

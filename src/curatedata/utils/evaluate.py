@@ -1,5 +1,7 @@
 import pandas as pd
+import numpy as np
 from sklearn.base import BaseEstimator
+from sklearn.metrics import f1_score
 
 
 def evaluate(classifiers: dict[str,BaseEstimator], x_train: pd.DataFrame, x_test: pd.DataFrame, y_train: pd.Series, y_test: pd.Series) -> dict[str,float]:
@@ -22,9 +24,15 @@ def evaluate(classifiers: dict[str,BaseEstimator], x_train: pd.DataFrame, x_test
 
     scores = {}
 
+    labels = np.unique(y_test)
+
     for name, clf in classifiers.items():
         clf.fit(x_train, y_train)
-        score = clf.score(x_test, y_test)
+        y_pred = clf.predict(x_test)
+        if len(labels) == 2:
+            score = f1_score(y_test, y_pred, average='binary')
+        else:
+            score = f1_score(y_test, y_pred, average='macro')
         scores[name] = score
 
     return scores
