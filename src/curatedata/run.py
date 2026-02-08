@@ -11,6 +11,7 @@ from sklearn.model_selection import StratifiedKFold
 from xgboost import XGBClassifier
 
 # from src.curatedata.GAIN-master.gain import gain
+from src.curatedata.dataset_documentation.data_card import DataCard
 from .visualisation.plot import pareto_curve, performance_comparison
 from .utils.preprocessing import normalize, apply_original_types
 from .utils.amputate import multivariate_amputate_data
@@ -35,9 +36,16 @@ def run():
 
         dataset_name = dataset.split(".")[0]
 
+        card = DataCard(dataset_name,save_path="output")
+
         print(f"\n\nDataset: {dataset}")
 
         x, y = load_dataset("datasets/" + dataset)
+
+        df = x.copy()
+        df["target"] = y
+
+        card.update_overview(df, target="target")
 
         skf = StratifiedKFold(n_splits=5)
 
@@ -127,6 +135,13 @@ def run():
 
         json.dump(file_to_save, open(f"output/{dataset_name}_results.json", "w", encoding="utf-8"), indent=4)
 
+        card.update_missing_data(
+            results_path=f"output/{dataset_name}_results.json",
+            pareto_path=f"{dataset_name}_pareto_curve.png",
+            performance_path=f"{dataset_name}_performance_comparison.png"
+        )
+
+        card.render()
 
     return
 

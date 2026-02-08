@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import pandas as pd
@@ -6,6 +7,7 @@ from pathlib import Path
 
 from src.curatedata.profiling.statistics import fetch_statistics
 from src.curatedata.profiling.models import DatasetStatistics
+from .models import DatacardInfo
 
 class DataCard():
     """
@@ -20,6 +22,16 @@ class DataCard():
     ):
         self.dataset_name = dataset_name
         self.save_path = save_path
+        self.stats = None
+
+        self.info = DatacardInfo(
+            general_statistics = "",
+            complexity_statistics = "",
+            feature_statistics = "",
+            missing_count_per_feature = "",
+            imputation_methods = "",
+            method_comparison = ""
+        )
 
         os.makedirs(save_path, exist_ok=True)
 
@@ -32,63 +44,64 @@ class DataCard():
         self,
         save_path: str
     ):
-        return os.path.join(save_path,"data_card_" + self.dataset_name + ".md")
+        card_path = os.path.join(save_path,"data_card_" + self.dataset_name + ".md")
+        shutil.copyfile(os.path.join("src","curatedata","resources","data_card_template_test.md"), card_path)
+
+        return card_path
         
     def _format_general_overview(
         self,
-        target: str,
-        stats: DatasetStatistics
+        target: str
     ) -> str:
         
         general_statistics = str()
-        general_statistics += f"Nº rows | {stats.n_rows}\n"
-        general_statistics += f"Nº features | {stats.n_features}\n"
+        general_statistics += f"Nº rows | {self.stats.n_rows}\n"
+        general_statistics += f"Nº features | {self.stats.n_features}\n"
         if target is not None:
-            general_statistics += f"Nº classes | {stats.n_classes}\n"
-        general_statistics += f"Nº missing instances | {stats.missing_values_count}\n% of missing instances | {round(stats.missing_values_percentage,2)}\n"
-        general_statistics += f"Nº duplicate rows | {stats.duplicate_rows_count}\n% of duplicate rows | {round(stats.duplicate_rows_percentage,2)}\n"
+            general_statistics += f"Nº classes | {self.stats.n_classes}\n"
+        general_statistics += f"Nº missing instances | {self.stats.missing_values_count}\n% of missing instances | {round(self.stats.missing_values_percentage,2)}\n"
+        general_statistics += f"Nº duplicate rows | {self.stats.duplicate_rows_count}\n% of duplicate rows | {round(self.stats.duplicate_rows_percentage,2)}\n"
 
         return general_statistics
     
-    def _format_complexity_overview(self,
-        target: str,
-        stats: DatasetStatistics
+    def _format_complexity_overview(
+        self,
+        target: str
     ) -> str:
         complexity_overview = str()
         if target is not None:
-            for metric, value in stats.complexity_metrics.items():
+            for metric, value in self.stats.complexity_metrics.items():
                 complexity_overview += f"{metric} | {round(value,2)}\n"
 
         return complexity_overview
 
     def _format_feature_statistics(
-        self,
-        stats: DatasetStatistics
+        self
     ) -> str:
         
         list_of_statistics = ["count", "mean", "std", "min", "25%", "50%", "75%", "max", "mode"]
 
         feature_statistics = "Statistic"
         aux_str = "\n ---"
-        for feature in stats.feature_types.keys():
+        for feature in self.stats.feature_types.keys():
             feature_statistics += f" | {feature}"
             aux_str += " | ---"
         feature_statistics += aux_str + "\n"
         for stat in list_of_statistics:
             aux_str = stat
             if stat == "count":
-                for feature in stats.feature_types.keys():
-                    aux_str += " | " + str(stats.n_rows - stats.missing_values_count_per_feature[feature])
+                for feature in self.stats.feature_types.keys():
+                    aux_str += " | " + str(self.stats.n_rows - self.stats.missing_values_count_per_feature[feature])
             elif stat == "mode":
-                for feature in stats.feature_types.keys():
-                    if feature in stats.categorical_summary.keys():
-                        aux_str += " | " + str(stats.categorical_summary[feature]["Mode"])
+                for feature in self.stats.feature_types.keys():
+                    if feature in self.stats.categorical_summary.keys():
+                        aux_str += " | " + str(self.stats.categorical_summary[feature]["Mode"])
                     else:
                         aux_str += " | " + "N/A"
             else:
-                for feature in stats.feature_types.keys():
-                    if feature in stats.numeric_summary.keys():
-                        aux_str += " | " + str(round(stats.numeric_summary[feature][stat],2))
+                for feature in self.stats.feature_types.keys():
+                    if feature in self.stats.numeric_summary.keys():
+                        aux_str += " | " + str(round(self.stats.numeric_summary[feature][stat],2))
                     else:
                         aux_str += " | " + "N/A"
             feature_statistics += aux_str + "\n"
@@ -96,23 +109,76 @@ class DataCard():
 
         return feature_statistics
 
+    def _format_missing_data_per_feature(
+        self
+    ) -> str:
+        missing_data_per_feature = ""
+        for feature in self.stats.feature_types.keys():
+            missing_data_per_feature += f"{feature} | {self.stats.missing_values_count_per_feature[feature]} | {round(self.stats.missing_values_percentage_per_feature[feature],2)}\n"
+
+        return missing_data_per_feature
+
+    def _format_imputers(
+        self,
+        imputers: list
+    ) -> str:
+        imputation_methods = ""
+        for imputer in imputers:
+            imputation_methods += f"- {imputer}: more info\n"
+
+        return imputation_methods
+
+    def _format_missing_data_comparison(
+        self,
+        pareto_path: str,
+        performance_path: str
+    ) -> None:
+        comparison = f"![Pareto Curve]({pareto_path})\n![Performance Comparison]({performance_path})\n"
+        return comparison
+
+
     def update_overview(
         self,
         dataset: pd.DataFrame,
         target: str
     ) -> None:
-        datacard_text = Path(os.path.join("src","curatedata","resources","data_card_template_test.md")).read_text(encoding='utf-8')
+
+        self.stats = fetch_statistics(dataset, target)
+
+        self.info.general_statistics=self._format_general_overview(target),
+        self.info.complexity_statistics=self._format_complexity_overview(target),
+        self.info.feature_statistics=self._format_feature_statistics()
+
+        return
+
+    def update_missing_data(
+        self,
+        results_path: str,
+        pareto_path: str,
+        performance_path: str
+    ) -> None:
+        results = json.load(open(results_path, encoding="utf-8"))
+
+        self.info.missing_count_per_feature = self._format_missing_data_per_feature()
+        self.info.imputation_methods = self._format_imputers(results["imputers"])
+        self.info.method_comparison = self._format_missing_data_comparison(pareto_path, performance_path)
+
+        return
+    
+    def render(
+        self
+    ) -> None:
+        datacard_text = Path(self.card_path).read_text(encoding="utf-8")
         template = Template(datacard_text)
 
-        stats = fetch_statistics(dataset, target)
-
         rendered = template.render(
-            general_statistics=self._format_general_overview(target,stats),
-            complexity_statistics=self._format_complexity_overview(target,stats),
-            feature_statistics=self._format_feature_statistics(stats)
+            general_statistics=self.info.general_statistics,
+            complexity_statistics=self.info.complexity_statistics,
+            feature_statistics=self.info.feature_statistics,
+            missing_count_per_feature=self.info.missing_count_per_feature,
+            imputation_methods=self.info.imputation_methods,
+            method_comparison=self.info.method_comparison
         )
 
         Path(self.card_path).write_text(rendered, encoding="utf-8")
-
-
         return

@@ -1468,18 +1468,17 @@ visualizations where available.
 <!-- scope: telescope -->
 <!-- info: Which fields in the data were missing
 values? How many? -->
-Summarize here. Include links where available.
-
-**Field Name:** Count or description
-
-**Field Name:** Count or description
-
-**Field Name:** Count or description
+Field | Missing Value Count | Missing Value %
+--- | --- | ---
+{{ missing_count_per_feature }}
 
 #### Method(s) Used
 <!-- scope: periscope -->
 <!-- info: How were missing values cleaned?
 What other choices were considered? -->
+
+{{ imputation_methods }}
+
 Summarize here. Include links where necessary.
 
 **Platforms, tools, or libraries**
@@ -1494,6 +1493,9 @@ Summarize here. Include links where necessary.
 this method (over others)? Provide
 comparative charts showing before
 and after missing values were cleaned. -->
+
+{{ method_comparison }}
+
 Summarize here. Include links, tables, visualizations where available.
 
 **Field Name** | **Diff**
