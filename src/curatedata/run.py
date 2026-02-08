@@ -1,5 +1,6 @@
 import pandas as pd
 import os
+import json
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import LogisticRegression
 from sklearn.experimental import enable_iterative_imputer
@@ -31,6 +32,9 @@ def split_data(x: pd.DataFrame, y, train_index: list, test_index: list) -> tuple
 def run():
 
     for dataset in os.listdir("datasets"):
+
+        dataset_name = dataset.split(".")[0]
+
         print(f"\n\nDataset: {dataset}")
 
         x, y = load_dataset("datasets/" + dataset)
@@ -88,7 +92,7 @@ def run():
 
         mae_scores = evaluate_imputation_quality_for_all({k: x_test for k, (x_train, x_test, y_train, y_test) in data.items() if k != "Deletion"}, x_test)
 
-        pareto_curve(mae_scores, "Imputation Method", "MAE Score")
+        
 
         avg_scores = {}
         for imputer_name, scores in scores_list.items():
@@ -105,7 +109,24 @@ def run():
             mean_score = sum(scores.values()) / len(scores)
             mean_scores_per_imputer[imputer_name] = mean_score
 
-        performance_comparison(mean_scores_per_imputer, "Imputation Method", "Average F1 Score")
+        # Save related data and plots to use in data card
+
+        performance_comparison(mean_scores_per_imputer, "Imputation Method", "Average F1 Score", save_path=f"output/{dataset_name}_performance_comparison.png")
+
+        pareto_curve(mae_scores, "Imputation Method", "MAE Score", save_path=f"output/{dataset_name}_pareto_curve.png")
+
+        file_to_save = {
+            "dataset": dataset,
+            "imputers": list(scores_list.keys()),
+            "classifiers": list(scores_list[scores_list.keys().__iter__().__next__()][0].keys()),
+            "best_imputer": max(mean_scores_per_imputer, key=mean_scores_per_imputer.get),
+            "avg_scores": avg_scores,
+            "mean_scores_per_imputer": mean_scores_per_imputer,
+            "mae_scores": mae_scores
+        }
+
+        json.dump(file_to_save, open(f"output/{dataset_name}_results.json", "w", encoding='utf-8'), indent=4)
+
 
     return
 
