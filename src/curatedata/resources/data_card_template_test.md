@@ -133,6 +133,13 @@ Summarize here. Include links if available.
 
 **Additional Notes:** Add here.
 
+#### Dataset Complexity
+<!-- scope: periscope -->
+<!-- info: Provide an overview of dataset complexity measures. -->
+Metric | Value
+--- | ---
+{{ complexity_statistics }}
+
 #### Descriptive Statistics
 <!-- width: full -->
 <!-- info: Provide basic descriptive statistics for each field.
@@ -144,17 +151,6 @@ Usage Note: Some statistics will be relevant for numeric data, for not for
 strings. -->
 
 {{ feature_statistics }}
-Statistic | Field Name | Field Name | Field Name | Field Name | Field Name | Field Name
---- | --- | --- | --- | --- | --- | ---
-count |
-mean |
-std |
-min |
-25% |
-50% |
-75% |
-max |
-mode |
 
 **Above:** Provide a caption for the above table or visualization.
 

@@ -21,7 +21,7 @@ def test_fetch_statistics():
     assert stats.n_rows == 150
     assert stats.n_features == 5
     assert len(stats.feature_types.keys())==5
-    assert len(stats.missing_values.keys())==5
-    assert stats.missing_values['sepal length (cm)']==0
-    assert len(stats.numeric_summary.keys())==5
+    assert len(stats.missing_values_count_per_feature.keys())==5
+    assert stats.missing_values_count_per_feature['sepal length (cm)']==0
+    assert len(stats.numeric_summary.keys())==4
     assert len(stats.numeric_summary['sepal length (cm)'].keys())==8
