@@ -11,7 +11,7 @@ def one_hot_encode(x: pd.DataFrame) -> pd.DataFrame:
     :return: One-hot encoded DataFrame
     :rtype: DataFrame
     """
-    return pd.get_dummies(x, drop_first=True)
+    return pd.get_dummies(x, drop_first=False)
 
 def normalize(x_train: pd.DataFrame, x_test: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
