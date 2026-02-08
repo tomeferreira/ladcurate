@@ -92,7 +92,7 @@ def run():
 
         mae_scores = evaluate_imputation_quality_for_all({k: x_test for k, (x_train, x_test, y_train, y_test) in data.items() if k != "Deletion"}, x_test)
 
-        
+
 
         avg_scores = {}
         for imputer_name, scores in scores_list.items():
@@ -125,7 +125,7 @@ def run():
             "mae_scores": mae_scores
         }
 
-        json.dump(file_to_save, open(f"output/{dataset_name}_results.json", "w", encoding='utf-8'), indent=4)
+        json.dump(file_to_save, open(f"output/{dataset_name}_results.json", "w", encoding="utf-8"), indent=4)
 
 
     return
