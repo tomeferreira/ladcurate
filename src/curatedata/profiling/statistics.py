@@ -43,7 +43,7 @@ def _complexity_metrics(df: pd.DataFrame, target: str) -> dict[str, float]:
     y = df[target]
 
     cc = pbx.ComplexityCalculator()
-    cc.fit(np.asarray(x), np.asarray(y))
+    cc.fit(x.to_numpy(), y.to_numpy())
 
     metrics = list(cc._metrics())
     values = list(cc.complexity)
@@ -78,15 +78,21 @@ def fetch_statistics(df: pd.DataFrame, target: str = None) -> DatasetStatistics:
 
     duplicate_rows_count, duplicate_rows_percentage = _duplicate_rows(df)
 
-    numeric_summary = _summarize_numeric(df)
+    if df.select_dtypes(include="float").shape[1] > 0:
+        numeric_summary = _summarize_numeric(df)
+    else:
+        numeric_summary = None
 
-    categorical_summary = _summarize_categorical(df)
+    if df.select_dtypes(include="int").shape[1] > 0:
+        categorical_summary = _summarize_categorical(df)
+    else:
+        categorical_summary = None
 
     n_classes = None
     complexity_metrics = None
     if target is not None:
         n_classes = _count_classes(df,target)
-        complexity_metrics = _complexity_metrics(df,target)
+        # complexity_metrics = _complexity_metrics(df,target)
 
 
     return DatasetStatistics(
@@ -102,5 +108,5 @@ def fetch_statistics(df: pd.DataFrame, target: str = None) -> DatasetStatistics:
         numeric_summary = numeric_summary,
         categorical_summary = categorical_summary,
         n_classes = n_classes,
-        complexity_metrics = complexity_metrics,
+        # complexity_metrics = complexity_metrics,
     )

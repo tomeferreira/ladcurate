@@ -1,0 +1,6 @@
+{
+    "Context":"predicting the number of half-pint equivalents of alcoholic beverages drunk per day based on blood test results. Each line in the dataset constitutes the record of a single male individual.",
+    "Features": "mean corpuscular volume, alkaline phosphotase, alanine aminotransferase, aspartate aminotransferase, gamma-glutamyl transpeptidase",
+    "Labels": "number of half-pint equivalents of alcoholic beverages drunk per day",
+    "example_instances":"91,72,155,68,82,0.5\n89,35,27,29,17,4.0\n95,62,64,42,76,6.0"
+}

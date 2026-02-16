@@ -1,6 +1,5 @@
 *.pyc
 save_datasets.py
 
-/datasets/*
 /output/*
 .pytest_cache/*

@@ -27,7 +27,10 @@ def normalize(x_train: pd.DataFrame, x_test: pd.DataFrame) -> tuple[pd.DataFrame
     scaler = MinMaxScaler()
     scaler.fit(x_train)
     x_train_scaled = pd.DataFrame(scaler.transform(x_train), columns=x_train.columns)
-    x_test_scaled = pd.DataFrame(scaler.transform(x_test), columns=x_test.columns)
+    if x_test is not None:
+        x_test_scaled = pd.DataFrame(scaler.transform(x_test), columns=x_test.columns)
+    else:
+        x_test_scaled = None
     return x_train_scaled, x_test_scaled
 
 def apply_original_types(x: pd.DataFrame, x_original: pd.DataFrame) -> pd.DataFrame:

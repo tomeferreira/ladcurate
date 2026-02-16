@@ -1,0 +1,6 @@
+{
+    "Context":"classifying post-operative life expectancy in the lung cancer patients.",
+    "Features": "Diagnosis, Forced vital capacity, Volume that has been exhaled at the end of the first second of forced expiration, Performance status, Pain before surgery, Haemoptysis before surgery, Dyspnoea before surgery, Cough before surgery, Weakness before surgery, T in clinical TNM - size of the original tumour, from OC11 (smallest) to OC14 (largest), Type 2 DM - diabetes mellitus, MI up to 6 months, PAD - peripheral arterial diseases, Smoking, Asthma, Age",
+    "Labels": "T - death within one year after surgery, F - survival",
+    "example_instances":"DGN2,2.88,2.16,PRZ1,F,F,F,T,T,OC14,F,F,F,T,F,60,F\nDGN3,3.4,2.8,PRZ1,T,F,F,T,T,OC11,T,F,F,T,F,64,T\nDGN3,3.2,2.28,PRZ1,T,T,F,T,F,OC12,F,F,F,T,F,67,F"
+}

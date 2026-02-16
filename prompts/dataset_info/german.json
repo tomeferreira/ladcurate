@@ -1,0 +1,6 @@
+{
+    "Context":"classifying people described by a set of attributes as good or bad credit risks.",
+    "Features": "Status of existing checking account; Duration (month); Credit history; Purpose; Credit amount; Savings account/bonds; Present employment since; Installment rate in percentage of disposable income; Personal status and sex; Other debtors/guarantors; Present residence since; Property; Age (years); Other installment plans; Housing; Number of existing credits at this bank; Job; Number of people being liable to provide maintenance for; Telephone; Foreign worker",
+    "Labels": "1=Good; 2=Bad",
+    "example_instances":"A11,6,A34,A43,1169,A65,A75,4,A93,A101,4,A121,67,A143,A152,2,A173,1,A192,A201,1\nA12,24,A32,A41,12579,A61,A75,4,A92,A101,2,A124,44,A143,A153,1,A174,1,A192,A201,2\nA14,12,A32,A43,2171,A61,A72,2,A92,A101,2,A123,29,A141,A152,1,A173,1,A191,A201,1"
+}

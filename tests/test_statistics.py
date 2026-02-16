@@ -1,6 +1,5 @@
 from sklearn.datasets import load_iris
 import pandas as pd
-import numpy as np
 
 from src.curatedata.profiling.statistics import fetch_statistics
 from src.curatedata.profiling.models import DatasetStatistics

@@ -6,7 +6,6 @@ from jinja2 import Template
 from pathlib import Path
 
 from src.curatedata.profiling.statistics import fetch_statistics
-from src.curatedata.profiling.models import DatasetStatistics
 from .models import DatacardInfo
 
 class DataCard():
@@ -63,7 +62,7 @@ class DataCard():
         general_statistics += f"Nº duplicate rows | {self.stats.duplicate_rows_count}\n% of duplicate rows | {round(self.stats.duplicate_rows_percentage,2)}\n"
 
         return general_statistics
-    
+
     def _format_complexity_overview(
         self,
         target: str
@@ -78,7 +77,7 @@ class DataCard():
     def _format_feature_statistics(
         self
     ) -> str:
-        
+
         list_of_statistics = ["count", "mean", "std", "min", "25%", "50%", "75%", "max", "mode"]
 
         feature_statistics = "Statistic"
@@ -94,18 +93,18 @@ class DataCard():
                     aux_str += " | " + str(self.stats.n_rows - self.stats.missing_values_count_per_feature[feature])
             elif stat == "mode":
                 for feature in self.stats.feature_types.keys():
-                    if feature in self.stats.categorical_summary.keys():
+                    if (self.stats.categorical_summary is not None) and (feature in self.stats.categorical_summary.keys()):
                         aux_str += " | " + str(self.stats.categorical_summary[feature]["Mode"])
                     else:
                         aux_str += " | " + "N/A"
             else:
                 for feature in self.stats.feature_types.keys():
-                    if feature in self.stats.numeric_summary.keys():
+                    if (self.stats.numeric_summary is not None) and (feature in self.stats.numeric_summary.keys()):
                         aux_str += " | " + str(round(self.stats.numeric_summary[feature][stat],2))
                     else:
                         aux_str += " | " + "N/A"
             feature_statistics += aux_str + "\n"
-        
+
 
         return feature_statistics
 
@@ -146,7 +145,7 @@ class DataCard():
         self.stats = fetch_statistics(dataset, target)
 
         self.info.general_statistics=self._format_general_overview(target),
-        self.info.complexity_statistics=self._format_complexity_overview(target),
+        # self.info.complexity_statistics=self._format_complexity_overview(target),
         self.info.feature_statistics=self._format_feature_statistics()
 
         return
@@ -164,7 +163,7 @@ class DataCard():
         self.info.method_comparison = self._format_missing_data_comparison(pareto_path, performance_path)
 
         return
-    
+
     def render(
         self
     ) -> None:
@@ -173,7 +172,7 @@ class DataCard():
 
         rendered = template.render(
             general_statistics=self.info.general_statistics,
-            complexity_statistics=self.info.complexity_statistics,
+            # complexity_statistics=self.info.complexity_statistics,
             feature_statistics=self.info.feature_statistics,
             missing_count_per_feature=self.info.missing_count_per_feature,
             imputation_methods=self.info.imputation_methods,

@@ -14,7 +14,7 @@ from xgboost import XGBClassifier
 from src.curatedata.dataset_documentation.data_card import DataCard
 from .visualisation.plot import pareto_curve, performance_comparison
 from .utils.preprocessing import normalize, apply_original_types
-from .utils.amputate import multivariate_amputate_data
+from .utils.missing_data_generation import multivariate_md_generation
 from .utils.evaluate import evaluate
 from .utils.load_data import load_dataset
 from .data_issues.missing_data.imputation_evaluation import evaluate_imputation_quality_for_all
@@ -57,10 +57,10 @@ def run():
 
             # for i in range(30):
 
-            x_train_amputated, y_train = multivariate_amputate_data(x_train, y_train, method="MCAR", missing_rate=20)
-            x_test_amputated, y_test = multivariate_amputate_data(x_test, y_test, method="MCAR", missing_rate=20)
+            x_train_missing, y_train = multivariate_md_generation(x_train, y_train, method="MCAR", missing_rate=20)
+            x_test_missing, y_test = multivariate_md_generation(x_test, y_test, method="MCAR", missing_rate=20)
 
-            x_train_normalized, x_test_normalized = normalize(x_train_amputated, x_test_amputated)
+            x_train_normalized, x_test_normalized = normalize(x_train_missing, x_test_missing)
 
             x_train_normalized = apply_original_types(x_train_normalized, x_train)
             x_test_normalized = apply_original_types(x_test_normalized, x_test)
@@ -73,8 +73,8 @@ def run():
                                                     "SimpleImputation": SimpleImputer(strategy="mean"),
                                                     # "Deletion": None
                                                 },
-                                                x_train = x_train_amputated,
-                                                x_test = x_test_amputated,
+                                                x_train = x_train_missing,
+                                                x_test = x_test_missing,
                                                 y_train = y_train,
                                                 y_test = y_test)
 

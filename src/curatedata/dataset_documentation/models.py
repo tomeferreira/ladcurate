@@ -2,6 +2,9 @@ from dataclasses import dataclass
 
 @dataclass()
 class DatacardInfo:
+    """
+    Structure to hold the strings that will be used in the data card for dataset documentation.
+    """
     general_statistics: str
     complexity_statistics: str
     feature_statistics: str

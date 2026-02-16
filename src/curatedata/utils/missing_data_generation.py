@@ -6,11 +6,11 @@ from mdatagen.multivariate.mMAR import mMAR
 from mdatagen.multivariate.mMNAR import mMNAR
 
 
-def multivariate_amputate_data(x: pd.DataFrame, y: pd.Series, method: str = "MCAR", missing_rate: float = 20, n_xmiss: int = 2) -> tuple[pd.DataFrame, pd.Series]:
+def multivariate_md_generation(x: pd.DataFrame, y: pd.Series, method: str = "MCAR", missing_rate: float = 20, n_xmiss: int = 2) -> tuple[pd.DataFrame, pd.Series]:
     """
-    Amputate data using the specified missingness mechanism and missing rate in multiple features.
+    Introduce missing values into data using the specified missingness mechanism and missing rate in multiple features.
     
-    :param x: DataFrame containing the data to be amputated
+    :param x: DataFrame containing the data to be introduced with missing values
     :type x: pd.DataFrame
     :param y: Target variable corresponding to the data in x
     :type y: pd.Series
@@ -20,7 +20,7 @@ def multivariate_amputate_data(x: pd.DataFrame, y: pd.Series, method: str = "MCA
     :type missing_rate: float
     :param n_xmiss: Number of features to have missing values (between 1 and the number of features in x). Only applicable for "MAR" and "MNAR" methods.
     :type n_xmiss: int
-    :return: Amputated data
+    :return: Data with missing values
     :rtype: tuple[DataFrame, Series[Any]]
     """
 
@@ -36,14 +36,14 @@ def multivariate_amputate_data(x: pd.DataFrame, y: pd.Series, method: str = "MCA
                     y=np.array(y),
                     missing_rate=missing_rate)
             
-        x_amputated = generator.random()
+        x_missing = generator.random()
     
     elif method == "MAR":
         generator = mMAR(X=x,
                     y=np.array(y),
                     n_xmiss=n_xmiss)
             
-        x_amputated = generator.random(missing_rate=missing_rate)
+        x_missing = generator.random(missing_rate=missing_rate)
 
     else:
         generator = mMNAR(X=x,
@@ -51,7 +51,7 @@ def multivariate_amputate_data(x: pd.DataFrame, y: pd.Series, method: str = "MCA
                     n_xmiss=n_xmiss,
                     threshold = 1)
             
-        x_amputated = generator.random(missing_rate=missing_rate, deterministic=True)
+        x_missing = generator.random(missing_rate=missing_rate, deterministic=True)
     
 
-    return x_amputated, y
+    return x_missing, y

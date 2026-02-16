@@ -1,0 +1,6 @@
+{
+    "Context":"measurements of geometrical properties of kernels belonging to three different varieties of wheat.",
+    "Features": "area,perimeter,compactness,length_of_kernel,width_of_kernel,asymmetry_coefficient,length_of_kernel_groove",
+    "Labels": "1 - Kama; 2 - Rosa; 3 - Canadian",
+    "example_instances":"15.26,14.84,0.871,5.763,3.312,2.221,5.22,1\n18.27,16.09,0.887,6.173,3.651,2.443,6.197,2\n12.7,13.71,0.8491,5.386,2.911,3.26,5.316,3"
+}
