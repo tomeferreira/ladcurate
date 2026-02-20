@@ -1,0 +1,25 @@
+I have a dataset about {{ context }}.  
+It has the following features:  
+Input Features: 
+{{ features }}
+Labels: 
+{{ labels }}
+Using your knowledge about the dataset's context, identify the 5 most common patterns that I should expect to find in the dataset. When possible, provide specific values for these patterns.
+
+Schema:
+```json
+PATTERN:    
+{
+"features": [String]
+"label": Int
+"feature_values": [String | Number | Range[Number, Number] | List[String|Int]]
+"description": String
+"occurrence": String "RARE" | "UNCOMMON" | "COMMON"
+}
+DATASET:
+{    
+"patterns": [PATTERN]
+}   
+```
+
+JSON Response:

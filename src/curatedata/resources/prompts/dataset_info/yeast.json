@@ -1,0 +1,6 @@
+{
+    "Context":"predicting the cellular localization sites of proteins",
+    "Features": "McGeoch's method for signal sequence recognition, von Heijne's method for signal sequence recognition, Score of the ALOM membrane spanning region prediction program, Score of discriminant analysis of the amino acid content of the N-terminal region (20 residues long) of mitochondrial and non-mitochondrial proteins, Presence of HDEL substring (thought to act as a signal for retention in the endoplasmic reticulum lumen), Peroxisomal targeting signal in the C-terminus, Score of discriminant analysis of the amino acid content of vacuolar and extracellular proteins, Score of discriminant analysis of nuclear localization signals of nuclear and non-nuclear proteins",
+    "Labels": "cytosolic or cytoskeletal; nuclear; mitochondrial; membrane protein, no N-terminal signal; membrane protein, uncleaved signal; membrane protein, cleaved signal; extracellular; vacuolar; peroxisomal; endoplasmic reticulum lumen",
+    "example_instances":"0.49,0.45,0.53,0.16,0.5,0.0,0.49,0.31,CYT\n0.58,0.51,0.56,0.16,0.5,0.0,0.34,0.22,NUC\n0.78,0.63,0.53,0.13,0.5,0.0,0.54,0.22,ME2"
+}

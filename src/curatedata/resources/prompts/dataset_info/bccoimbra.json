@@ -1,0 +1,6 @@
+{
+    "Context":"identifying the presence of breast cancer in patients in Coimbra.",
+    "Features": "Age (years); BMI (kg/m2); Glucose (mg/dL); Insulin (µU/mL); HOMA Leptin (ng/mL); Adiponectin (µg/mL); Resistin (ng/mL); MCP.1(pg/dL);",
+    "Labels": "1=Healthy controls; 2=Patients",
+    "example_instances":"48,23.5,70,2.707,0.467408667,8.8071,9.7024,7.99585,417.114,1\n76,29.2184076,83,5.376,1.1006464,28.562,7.36996,8.04375,698.789,1\n49,21.36752137,78,2.64,0.507936,6.3339,3.886145,22.94254,737.672,2"
+}

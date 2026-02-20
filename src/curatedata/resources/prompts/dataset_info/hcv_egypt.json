@@ -1,0 +1,6 @@
+{
+    "Context":"identifying the stage of Hepatitis C virus of patients who have genotype 4. The data is collected at Ain Shams University , Faculty of Medicine, El Demerdash Hospital",
+    "Features": "Age ,Gender,BMI,Fever,Nausea/Vomting,Headache ,Diarrhea ,Fatigue & generalized bone ache ,Jaundice ,Epigastric pain ,WBC,RBC,HGB,Plat,AST 1,ALT 1,ALT4,ALT 12,ALT 24,ALT 36,ALT 48,ALT after 24 w,RNA Base,RNA 4,RNA 12,RNA EOT,RNA EF,Baseline histological Grading",
+    "Labels": "1 - Portal Fibrosis, 2- Few Septa, 3 - Many Septa, 4 - Cirrhosis",
+    "example_instances":"46,1,29,1,2,2,1,2,2,1,12101,4429425.0,10,129367.0,91,123,95.0,75,113,57,123,44,40620,538635,637056,336804,31085,4,2\n37,1,27,2,2,1,1,2,2,2,5500,3977714.0,14,203489.0,119,44,57.0,112,109,104,56,33,936761,737542,227389,410164,636763,15,3\n57,2,33,1,1,2,2,2,1,2,4446,4247913.0,15,187079.0,87,117,126.0,109,105,58,115,30,1200762,508679,223044,13136,222911,12,1"
+}

@@ -1,5 +1,8 @@
 *.pyc
+.env
 save_datasets.py
 
+/prompts/*
+*/logs/*
 /output/*
 .pytest_cache/*
