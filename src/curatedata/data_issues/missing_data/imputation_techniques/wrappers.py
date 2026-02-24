@@ -65,15 +65,8 @@ class GAINImputer:
             "iterations": self.iterations,
         }
 
-    def fit(self, x, y=None):
-        """Train on x and cache the imputed training result.
-
-        Parameters
-        ----------
-        x : pandas.DataFrame or numpy.ndarray
-            Data with missing values encoded as `np.nan`.
-        y : ignored
-        """
+    def fit_transform(self, x, y=None):
+        """Impute missing values in x and return a numpy array."""
         if isinstance(x, pd.DataFrame):
             x_df = x.copy()
             x_arr = x_df.to_numpy(dtype=float)
@@ -87,44 +80,7 @@ class GAINImputer:
         params = self._make_params()
         imputed = gain(x_arr, params)
 
-        self._is_fitted = True
-        self._imputed_train_array = np.asarray(imputed)
-
-        return self
-
-    def transform(self, x):
-        """Impute missing values in x and return a numpy array.
-
-        If `x` matches the dataframe passed to `fit` (same index/columns
-        if pandas), the cached imputed training result is returned.
-        Otherwise GAIN is run on the supplied `x` and the resulting
-        imputed array is returned.
-        """
-        if not self._is_fitted:
-            raise RuntimeError("GAINImputer instance is not fitted. Call 'fit' first.")
-
-        if isinstance(x, pd.DataFrame):
-            x_arr = x.to_numpy(dtype=float)
-        else:
-            x_arr = np.asarray(x, dtype=float)
-
-        if self.random_state is not None:
-            np.random.seed(self.random_state)
-
-        print(x_arr)
-        print(np.isnan(x_arr).all(axis=0))
-
-        params = self._make_params()
-        imputed = gain(x_arr, params)
-
-        print(imputed)
-
         return np.asarray(imputed)
-
-    def fit_transform(self, x, y=None):
-        """Fit on x then return the imputed training array."""
-        self.fit(x, y=y)
-        return np.asarray(self._imputed_train_array)
 
     def get_params(self):
         return {

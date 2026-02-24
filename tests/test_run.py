@@ -36,9 +36,6 @@ def test_run():
 
         dataset_name = dataset.split(".")[0]
 
-        if dataset_name in ["bccoimbra"]:
-            continue
-
         card = DataCard(dataset_name,save_path="output")
 
         print(f"\n\nDataset: {dataset}")
@@ -69,7 +66,7 @@ def test_run():
 
             data = impute_missing_values(imputers = {
                                                     "MICE": IterativeImputer(),
-                                                    # "GAIN": GAINImputer(batch_size=8),
+                                                    "GAIN": GAINImputer(batch_size=32, iterations=100),
                                                     "missForest": IterativeImputer(estimator=RandomForestRegressor(n_jobs=N_JOBS)),
                                                     "kNN": KNNImputer(n_neighbors=5),
                                                     "SimpleImputation": SimpleImputer(strategy="mean"),

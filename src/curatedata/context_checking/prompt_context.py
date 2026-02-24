@@ -17,16 +17,20 @@ client = OpenAI(
 
 def get_context_patterns(
           temperature = 0.1,
-          prompt_template_path = "src\\curatedata\\resources\\prompts\\current_prompt.txt",
+          system_prompt_template_path = "src\\curatedata\\resources\\prompts\\system_prompt.txt",
+          user_prompt_template_path = "src\\curatedata\\resources\\prompts\\current_prompt.txt",
           prompt_dataset_info_path = "src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json",
           llm_models_path = "src\\curatedata\\resources\\prompts\\llm_list.json",
-          logs_path = "src\\curatedata\\logs"
+          logs_path = "src\\curatedata\\logs",
+          verbose = False
     ) -> dict:
 
-    prompt_template = Path(prompt_template_path).read_text(encoding="utf-8")
+    user_prompt_template = Path(user_prompt_template_path).read_text(encoding="utf-8")
+    system_prompt_template = Path(system_prompt_template_path).read_text(encoding="utf-8")
     dataset_info = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
-    prompt = Template(prompt_template)
-    prompt = prompt.render(
+    user_prompt = Template(user_prompt_template)
+    system_prompt = Template(system_prompt_template).render()
+    user_prompt = user_prompt.render(
         context=dataset_info["Context"],
         features=dataset_info["Features"],
         labels=dataset_info["Labels"],
@@ -35,39 +39,56 @@ def get_context_patterns(
     with open(llm_models_path, "r", encoding="utf-8") as f:
         models = json.load(f)["models"]
 
+    data_dict_list = []
+
     for model in models:
         response = client.chat.completions.create(
           model=model,
             messages=[
                     {
+                        "role": "system",
+                        "content": system_prompt
+                    },
+                    {
                         "role": "user",
-                        "content": prompt
+                        "content": user_prompt
                     }
                     ],
             temperature=temperature,
-            # extra_body={"reasoning": {"enabled": True}},
+            extra_body={"reasoning": {"enabled": True}},
             response_format={ "type": "json_object" }
             )
         response = response.choices[0].message
 
-        print(response.content)
+        content = response.content
 
-        match = re.search(r"```json\s*(.*?)\s*```", response.content, flags=re.DOTALL)
+        if verbose:
+            print("=" * 50)
+            print(f"{model} response:")
+            print(content)
 
-        if not match:
-            raise ValueError("No ```json``` block found in response")
+        json_string_without_think = re.sub(r"<think>.*?</think>","",content, flags=re.DOTALL).strip()
 
-        cleaned_json_string = match.group(1).strip()
+        start = json_string_without_think.find("{")
+        end = json_string_without_think.rfind("}")
 
-        print(cleaned_json_string)
+        if start != -1 and end != -1:
+            json_text = json_string_without_think[start:end+1]
+        else:
+            raise ValueError("No JSON object found in response")
 
-        data_dict = json5.loads(cleaned_json_string)
+        data_dict = json5.loads(json_text)
+
+        if verbose:
+            print(f"{model} parsed response:")
+            print(data_dict)
 
         log = {
             "model": model,
             "temp": temperature,
             "top-k": None,
-            "prompt": prompt,
+            "system_prompt": system_prompt,
+            "user_prompt": user_prompt,
             "response": data_dict
         }
 
@@ -81,7 +102,9 @@ def get_context_patterns(
         with open(log_file, "a", encoding="utf-8") as f:
             json.dump(log, f, indent=4, ensure_ascii=False)
 
-    return data_dict
+        data_dict_list.append(data_dict)
+
+    return data_dict_list
 
 if __name__ == "__main__":
     get_context_patterns()

@@ -1,0 +1,40 @@
+**Dataset Context:**
+{{ context }}
+
+**Input Features:**
+{{ features }}
+
+**Labels:**
+{{ labels }}
+
+Using domain knowledge and reasonable statistical assumptions, identify the 5 most common and meaningful patterns likely to exist in this dataset.
+
+Follow this schema strictly:
+```json
+CATEGORICAL_VALUE: String | Number
+RANGE:
+{
+  "min": Number,
+  "max": Number
+}
+PATTERN:
+{
+"features": {
+    "<feature_name>": CATEGORICAL_VALUE 
+					| RANGE 
+					| List[CATEGORICAL_VALUE]
+},
+"label": Int | null,
+"description": String,
+"occurrence": String "RARE" | "UNCOMMON" | "COMMON"
+}
+DATASET:
+{    
+"patterns": [PATTERN]
+}
+```
+
+**Constraints:**
+- For the "features" component, you MUST return a Dictionary with feature_names as keys, DO NOT return a List of Dictionaries
+
+**JSON Response:**
