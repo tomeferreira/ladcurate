@@ -35,9 +35,9 @@ def multivariate_md_generation(x: pd.DataFrame, y: pd.Series, method: str = "MCA
         generator = mMCAR(X=x,
                     y=np.array(y),
                     missing_rate=missing_rate)
-            
+
         x_missing = generator.random()
-    
+
     elif method == "MAR":
         generator = mMAR(X=x,
                     y=np.array(y),
@@ -50,8 +50,8 @@ def multivariate_md_generation(x: pd.DataFrame, y: pd.Series, method: str = "MCA
                     y=np.array(y),
                     n_xmiss=n_xmiss,
                     threshold = 1)
-            
+
         x_missing = generator.random(missing_rate=missing_rate, deterministic=True)
-    
+
 
     return x_missing, y

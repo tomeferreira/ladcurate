@@ -51,7 +51,7 @@ def run():
 
         scores_list = {}
 
-        for i, (train_index, test_index) in enumerate(skf.split(x, y)):
+        for _, (train_index, test_index) in enumerate(skf.split(x, y)):
 
             x_train, x_test, y_train, y_test = split_data(x, y, train_index, test_index)
 

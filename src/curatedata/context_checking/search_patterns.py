@@ -7,7 +7,7 @@ def load_test():
     """
     Just testing - Remove
     """
-    with open("src\\curatedata\\logs\\13_03_26_23_02_2026.json", encoding="utf-8") as f:
+    with open("src\\curatedata\\logs\\12_53_19_24_02_2026.json", encoding="utf-8") as f:
         patterns = json.load(f)["response"]["patterns"]
     return patterns
 
@@ -25,7 +25,7 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
         mask = pd.Series(True, index=dataset.index)
 
         for feature_name, feature_values in pattern["features"].items():
-  
+
             if isinstance(feature_values, list):
                 mask = mask & dataset[feature_name].isin(feature_values)
             elif isinstance(feature_values, dict) and "min" in feature_values and "max" in feature_values:
