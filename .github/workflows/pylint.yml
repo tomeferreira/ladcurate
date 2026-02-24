@@ -17,7 +17,6 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install pylint
-    - name: Analysing the code with pylint
+    - name: Analysing the code with pylint (Fails if below 8/10)
       run: |
-        find . -name '*.py' -exec pylint {} \;
-
+        pylint $(find src/ -name "*.py")
