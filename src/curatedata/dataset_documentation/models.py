@@ -11,3 +11,4 @@ class DatacardInfo:
     missing_count_per_feature: str
     imputation_methods: str
     method_comparison: str
+    context: str

@@ -45,14 +45,21 @@ def get_context_patterns(
                     }
                     ],
             temperature=temperature,
-            extra_body={"reasoning": {"enabled": True}},
+            # extra_body={"reasoning": {"enabled": True}},
             response_format={ "type": "json_object" }
             )
         response = response.choices[0].message
 
-        json_string_without_think = re.sub(r"<think>.*?</think>","",response.content, flags=re.DOTALL).strip()
+        print(response.content)
 
-        cleaned_json_string = re.sub(r"^```json\s*|\s*```$", "", json_string_without_think, flags=re.MULTILINE).strip()
+        match = re.search(r"```json\s*(.*?)\s*```", response.content, flags=re.DOTALL)
+
+        if not match:
+            raise ValueError("No ```json``` block found in response")
+
+        cleaned_json_string = match.group(1).strip()
+
+        print(cleaned_json_string)
 
         data_dict = json5.loads(cleaned_json_string)
 

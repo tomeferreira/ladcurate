@@ -1,15 +1,15 @@
 import json
 import pandas as pd
 
+from ..dataset_documentation.data_card import DataCard
+
 def load_test():
     """
     Just testing - Remove
     """
-    with open("prompts\\logs\\17_37_37_19_02_2026.json", encoding="utf-8") as f:
-        patterns_1 = json.load(f)["response"]["patterns"]
-    with open("prompts\\logs\\17_46_31_19_02_2026.json", encoding="utf-8") as f:
-        patterns_2 = json.load(f)["response"]["patterns"]
-    return patterns_1, patterns_2
+    with open("src\\curatedata\\logs\\13_03_26_23_02_2026.json", encoding="utf-8") as f:
+        patterns = json.load(f)["response"]["patterns"]
+    return patterns
 
 def load_dataset(path):
     """
@@ -24,16 +24,15 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
     for pattern in patterns:
         mask = pd.Series(True, index=dataset.index)
 
-        for feature_idx, feature_name in enumerate(pattern["features"]):
-            feature_values = pattern["feature_values"][feature_idx]
+        for feature_name, feature_values in pattern["features"].items():
+  
             if isinstance(feature_values, list):
-                if len(feature_values) > 2 or isinstance(feature_values[0], str):
-                    mask = mask & dataset[feature_name].isin(feature_values)
-                else:
-                    min_val = min(feature_values)
-                    max_val = max(feature_values)
+                mask = mask & dataset[feature_name].isin(feature_values)
+            elif isinstance(feature_values, dict) and "min" in feature_values and "max" in feature_values:
+                min_val = feature_values["min"]
+                max_val = feature_values["max"]
 
-                    mask = mask & (dataset[feature_name] >= min_val) & (dataset[feature_name] <= max_val)
+                mask = mask & (dataset[feature_name] >= min_val) & (dataset[feature_name] <= max_val)
             else:
                 mask = mask & (dataset[feature_name] == feature_values)
 
@@ -51,12 +50,15 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
             "count_not_label": count_not_label,
             "accuracy": count/count_not_label*100 if count_not_label > 0 else 0,
             "features": pattern["features"],
-            "feature_values": pattern["feature_values"],
             "matching_rows": df_occurrence.head().to_dict(orient="records")
         }
 
     return pattern_info
 
 if __name__ == "__main__":
-    patterns_1, _ = load_test()
-    print(search_patterns_in_dataset(patterns_1, load_dataset("datasets\\bccoimbra.csv")))
+    card = DataCard("bccoimbra")
+    patterns = load_test()
+    pattern_dict = search_patterns_in_dataset(patterns, load_dataset("datasets\\bccoimbra.csv"))
+    print(pattern_dict)
+    card.update_context_checking(pattern_dict)
+    card.render()

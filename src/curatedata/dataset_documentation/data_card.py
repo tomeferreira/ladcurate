@@ -29,7 +29,8 @@ class DataCard():
             feature_statistics = "",
             missing_count_per_feature = "",
             imputation_methods = "",
-            method_comparison = ""
+            method_comparison = "",
+            context = ""
         )
 
         os.makedirs(save_path, exist_ok=True)
@@ -135,6 +136,25 @@ class DataCard():
         comparison = f"![Pareto Curve]({pareto_path})\n![Performance Comparison]({performance_path})\n"
         return comparison
 
+    def _format_context_checking(
+        self,
+        context_checking_results: dict
+    ) -> str:
+        context_str = ""
+        for pattern_desc, pattern_info in context_checking_results.items():
+            context_str += f"### {pattern_desc}\n"
+            context_str += f"- Count: {pattern_info['count']}\n"
+            context_str += f"- Percentage: {round(pattern_info['percentage'],2)}%\n"
+            context_str += f"- Count (not label): {pattern_info['count_not_label']}\n"
+            context_str += f"- Accuracy: {round(pattern_info['accuracy'],2)}%\n"
+            context_str += f"- Features: {', '.join(pattern_info['features'])}\n"
+            context_str += "- Matching Rows (up to 5):\n"
+
+            for row in pattern_info["matching_rows"]:
+                row_str = "  - " + ", ".join([f"{col}: {val}" for col, val in row.items()])
+                context_str += row_str + "\n"
+        
+        return context_str
 
     def update_overview(
         self,
@@ -164,6 +184,15 @@ class DataCard():
 
         return
 
+    def update_context_checking(
+        self,
+        context_checking_results: dict
+    ) -> None:
+        
+        self.info.context = self._format_context_checking(context_checking_results)
+
+        return
+
     def render(
         self
     ) -> None:
@@ -176,7 +205,8 @@ class DataCard():
             feature_statistics=self.info.feature_statistics,
             missing_count_per_feature=self.info.missing_count_per_feature,
             imputation_methods=self.info.imputation_methods,
-            method_comparison=self.info.method_comparison
+            method_comparison=self.info.method_comparison,
+            context = self.info.context
         )
 
         Path(self.card_path).write_text(rendered, encoding="utf-8")

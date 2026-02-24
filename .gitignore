@@ -3,6 +3,6 @@
 save_datasets.py
 
 /prompts/*
-*/logs/*
+*/*/logs/*
 /output/*
 .pytest_cache/*
