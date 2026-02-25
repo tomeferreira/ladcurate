@@ -1,3 +1,7 @@
+"""
+Module for comparing patterns.
+"""
+
 from typing import Literal
 import json
 
@@ -11,9 +15,7 @@ def _jaccart_similarity(features_1: set[str], features_2: set[str]) -> float:
 def _compare_labels(label_1: int | str, label_2: int | str) -> int:
     return label_1 == label_2
 
-def _compare_ranges(range_1: list, range_2: list) -> float:
-    min1, max1 = min(range_1), max(range_1)
-    min2, max2 = min(range_2), max(range_2)
+def _compare_ranges(min1: float, max1: float, min2: float, max2: float) -> float:
     overlap = max(0, min(max1, max2) - max(min1, min2))
     range_len = max(max1, max2) - min(min1, min2)
     if range_len > 0:
@@ -22,25 +24,22 @@ def _compare_ranges(range_1: list, range_2: list) -> float:
         return 0
 
 
-def _compare_feature_values(features_1, features_2, feature_values_1, feature_values_2) -> float:
-    common_features = set(features_1) & set(features_2)
+def _compare_feature_values(features_dict_1, features_dict_2) -> float:
+    common_features = set(features_dict_1.keys()) & set(features_dict_2.keys())
     if not common_features:
         return 0
     similarity = []
     for feature in common_features:
-        idx1 = features_1.index(feature)
-        idx2 = features_2.index(feature)
-
-        vals1 = feature_values_1[idx1]
-        vals2 = feature_values_2[idx2]
+        vals1 = features_dict_1[feature]
+        vals2 = features_dict_2[feature]
 
         if type(vals1) is not type(vals2):
             similarity.append(0)
         if isinstance(vals1, list):
-            if len(vals1) > 2 or len(vals2) > 2 or isinstance(vals1[0], str):
-                similarity.append(_jaccart_similarity(set(vals1),set(vals2)))
-            else:
-                similarity.append(_compare_ranges(vals1,vals2))
+            similarity.append(_jaccart_similarity(set(vals1),set(vals2)))
+        elif isinstance(vals1, dict) and \
+             "min" in vals1.keys() and "max" in vals1.keys():
+            similarity.append(_compare_ranges(vals1["min"],vals1["max"],vals2["min"],vals2["max"]))
         else:
             similarity.append(int(vals1 == vals2))
     return sum(similarity) / len(similarity)
@@ -64,6 +63,21 @@ def _compare_occurrence(occurrence_1: Occurrence, occurrence_2: Occurrence) -> f
         return 0
 
 def compare_patterns(pattern_1: dict, pattern_2: dict):
+    """
+    Compare two patterns and return a similarity score between 0 and 1, 
+    where 1 means the patterns are identical and 0 means they are completely different. 
+    The comparison is based on the following criteria:
+        - Label similarity: 1 if the labels are the same, 0 otherwise.
+        - Feature similarity: Jaccard similarity between the sets of features.
+        - Occurrence similarity: 1 if the occurrences are the same,
+            0.5 if one of them is "UNCOMMON" and the other is "COMMON" or "RARE",
+            and 0 otherwise.
+        - Feature values similarity: For each common feature, compare the values.
+            If the values are lists, use Jaccard similarity;
+            If they are numerical, compare ranges;
+            If the values are single values, compare them directly (1 if equal, 0 otherwise).
+            The final similarity is the average of the similarities for each common feature.
+    """
 
     if not _compare_labels(pattern_1["label"], pattern_2["label"]):
         return 0
@@ -72,9 +86,9 @@ def compare_patterns(pattern_1: dict, pattern_2: dict):
     w_occurrence = 0.2
     w_feature_values = 0.4
 
-    feature_similarity = _jaccart_similarity(set(pattern_1["features"]),set(pattern_2["features"]))
+    feature_similarity = _jaccart_similarity(set(pattern_1["features"].keys()),set(pattern_2["features"].keys()))
     occurrence_similarity = _compare_occurrence(pattern_1["occurrence"],pattern_2["occurrence"])
-    feature_values_similarity = _compare_feature_values(pattern_1["features"], pattern_2["features"], pattern_1["feature_values"], pattern_2["feature_values"])
+    feature_values_similarity = _compare_feature_values(pattern_1["features"], pattern_2["features"])
 
     return w_feature * feature_similarity + \
            w_occurrence * occurrence_similarity + \
@@ -83,9 +97,9 @@ def compare_patterns(pattern_1: dict, pattern_2: dict):
 ########## Just testing - Remove ##########
 
 def load_test():
-    with open("prompts\\logs\\17_37_37_19_02_2026.json", encoding="utf-8") as f:
+    with open("src/curatedata/logs/10_56_22_25_02_2026.json", encoding="utf-8") as f:
         patterns_1 = json.load(f)["response"]["patterns"]
-    with open("prompts\\logs\\17_46_31_19_02_2026.json", encoding="utf-8") as f:
+    with open("src/curatedata/logs/14_40_59_24_02_2026.json", encoding="utf-8") as f:
         patterns_2 = json.load(f)["response"]["patterns"]
     return patterns_1, patterns_2
 

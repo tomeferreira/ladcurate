@@ -1,12 +1,22 @@
+"""
+Module for visualisations.
+"""
+
 import pandas as pd
 import plotly.graph_objects as go
 
 
-def performance_comparison(scores: dict[str, float], x_title: str, y_title: str, save_path: str = None) -> None:
+def performance_comparison(
+        scores: dict[str, float],
+        x_title: str,
+        y_title: str,
+        save_path: str = None
+    ) -> None:
     """
     Function to plot a performance comparison bar chart based on the provided scores.
     
-    :param scores: Dictionary of scores to plot, where keys are the categories and values are the corresponding scores.
+    :param scores: Dictionary of scores to plot,
+                   where keys are the categories and values are the corresponding scores.
     :type scores: dict[str, float]
     :param x_title: Name of categories (x-axis)
     :type x_title: str
@@ -48,11 +58,17 @@ def performance_comparison(scores: dict[str, float], x_title: str, y_title: str,
         fig.write_image(save_path)
 
 
-def pareto_curve(scores: dict[str,float], x_title: str, y_title: str, save_path: str = None) -> None:
+def pareto_curve(
+        scores: dict[str,float],
+        x_title: str,
+        y_title: str,
+        save_path: str = None
+    ) -> None:
     """
     Function to plot a Pareto curve based on the provided scores.
     
-    :param scores: Dictionary of scores to plot, where keys are the categories and values are the corresponding scores.
+    :param scores: Dictionary of scores to plot,
+                   where keys are the categories and values are the corresponding scores.
     :type scores: dict[str, float]
     :param x_title: Name of categories (x-axis)
     :type x_title: str
