@@ -66,7 +66,7 @@ class DataCard():
             general_statistics += f"Nº classes | {self.stats.n_classes}\n"
         general_statistics += f"""Nº missing instances | {self.stats.missing_values_count}\n \
                                 % of missing instances | {round(self.stats.missing_values_percentage,2)}\n"""
-        general_statistics += f"""Nº duplicate rows | {self.stats.duplicate_rows_count}\n \ 
+        general_statistics += f"""Nº duplicate rows | {self.stats.duplicate_rows_count}\n \
                                 % of duplicate rows | {round(self.stats.duplicate_rows_percentage,2)}\n"""
 
         return general_statistics
