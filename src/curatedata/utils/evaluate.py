@@ -1,14 +1,25 @@
+"""
+Module for evaluating the performance of classifiers on a given dataset.
+"""
+
 import pandas as pd
 import numpy as np
 from sklearn.base import BaseEstimator
 from sklearn.metrics import f1_score
 
 
-def evaluate(classifiers: dict[str,BaseEstimator], x_train: pd.DataFrame, x_test: pd.DataFrame, y_train: pd.Series, y_test: pd.Series) -> dict[str,float]:
+def evaluate(
+        classifiers: dict[str,BaseEstimator],
+        x_train: pd.DataFrame,
+        x_test: pd.DataFrame,
+        y_train: pd.Series,
+        y_test: pd.Series
+    ) -> dict[str,float]:
     """
     Function to evaluate the performance of multiple classifiers on a given dataset.
 
-    :param classifiers: Dictionary of classifiers to evaluate, where keys are classifier names and values are classifier instances
+    :param classifiers: Dictionary of classifiers to evaluate,
+                        where keys are classifier names and values are classifier instances
     :type classifiers: dict[str, BaseEstimator]
     :param x_train: Training data
     :type x_train: pd.DataFrame

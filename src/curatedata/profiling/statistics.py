@@ -1,6 +1,9 @@
+"""
+Module to compute statistics of a dataset.
+"""
+
 import pandas as pd
 import problexity as pbx
-import numpy as np
 
 from .models import DatasetStatistics
 
@@ -72,9 +75,9 @@ def fetch_statistics(df: pd.DataFrame, target: str = None) -> DatasetStatistics:
         for col, dtype in df.dtypes.items()
     }
 
-    missing_values_count, missing_values_percentage = _mising_statistics_general(df)
+    mv_count, mv_percentage = _mising_statistics_general(df)
 
-    missing_values_count_per_feature, missing_values_percentage_per_feature = _missing_statistics_per_feature(df)
+    mv_per_feature, mv_percent_per_feature = _missing_statistics_per_feature(df)
 
     duplicate_rows_count, duplicate_rows_percentage = _duplicate_rows(df)
 
@@ -92,21 +95,21 @@ def fetch_statistics(df: pd.DataFrame, target: str = None) -> DatasetStatistics:
     complexity_metrics = None
     if target is not None:
         n_classes = _count_classes(df,target)
-        # complexity_metrics = _complexity_metrics(df,target)
+        complexity_metrics = _complexity_metrics(df,target)
 
 
     return DatasetStatistics(
         n_rows = n_rows,
         n_features = n_features,
         feature_types = feature_types,
-        missing_values_count = missing_values_count,
-        missing_values_percentage = missing_values_percentage,
+        missing_values_count = mv_count,
+        missing_values_percentage = mv_percentage,
         duplicate_rows_count = duplicate_rows_count,
         duplicate_rows_percentage = duplicate_rows_percentage,
-        missing_values_count_per_feature = missing_values_count_per_feature,
-        missing_values_percentage_per_feature = missing_values_percentage_per_feature,
+        missing_values_count_per_feature = mv_per_feature,
+        missing_values_percentage_per_feature = mv_percent_per_feature,
         numeric_summary = numeric_summary,
         categorical_summary = categorical_summary,
         n_classes = n_classes,
-        # complexity_metrics = complexity_metrics,
+        complexity_metrics = complexity_metrics,
     )

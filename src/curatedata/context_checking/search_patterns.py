@@ -1,3 +1,7 @@
+"""
+Module for searching patterns in datasets.
+"""
+
 import json
 import pandas as pd
 
@@ -18,6 +22,16 @@ def load_dataset(path):
     return pd.read_csv(path)
 
 def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
+    """
+    Search for patterns in the dataset and return a dictionary with pattern information, including:
+        - count: number of occurrences of the pattern
+        - percentage: percentage of occurrences of the pattern
+        - count_not_label: number of occurrences of the pattern without considering the label
+        - accuracy: percentage of occurrences that match the label
+                    among the rows that match the features of the pattern
+        - features: the features of the pattern
+        - matching_rows: a sample of the rows that match the pattern
+    """
 
     pattern_info = dict()
 
@@ -28,7 +42,8 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
 
             if isinstance(feature_values, list):
                 mask = mask & dataset[feature_name].isin(feature_values)
-            elif isinstance(feature_values, dict) and "min" in feature_values and "max" in feature_values:
+            elif isinstance(feature_values, dict) and \
+                 "min" in feature_values and "max" in feature_values:
                 min_val = feature_values["min"]
                 max_val = feature_values["max"]
 

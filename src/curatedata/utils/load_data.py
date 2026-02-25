@@ -1,3 +1,8 @@
+"""
+Module for loading datasets and performing necessary preprocessing steps
+such as one-hot encoding and label encoding.
+"""
+
 import pandas as pd
 from sklearn.preprocessing import LabelEncoder
 
@@ -5,7 +10,8 @@ from .preprocessing import one_hot_encode
 
 def load_dataset(path: str) -> tuple[pd.DataFrame, pd.Series]:
     """
-    Load a dataset from a CSV file, perform one-hot encoding on the features, and label encoding on the target variable.
+    Load a dataset from a CSV file, perform one-hot encoding on the features,
+    and label encoding on the target variable.
     
     :param path: Path to the CSV file containing the dataset.
     :type path: str

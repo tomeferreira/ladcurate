@@ -6,3 +6,4 @@ save_datasets.py
 */*/logs/*
 /output/*
 .pytest_cache/*
+*/__pycache__/*

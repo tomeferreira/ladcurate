@@ -1,8 +1,5 @@
-"""Sklearn-like wrappers for custom imputation techniques.
-
-This module provides a thin scikit-learn style wrapper around the
-GAIN implementation so it can be used interchangeably with other
-imputers that expose `fit` and `transform`.
+"""
+Sklearn-like wrappers for custom imputation techniques.
 """
 
 from __future__ import annotations

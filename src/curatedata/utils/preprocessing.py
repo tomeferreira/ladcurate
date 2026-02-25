@@ -1,3 +1,7 @@
+"""
+Module containing utility functions for preprocessing data, such as one-hot encoding and normalization.
+"""
+
 import pandas as pd
 from sklearn.preprocessing import MinMaxScaler
 
@@ -15,7 +19,8 @@ def one_hot_encode(x: pd.DataFrame) -> pd.DataFrame:
 
 def normalize(x_train: pd.DataFrame, x_test: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
-    Normalize the test and train data using MinMaxScaler, fitting the scaler only on the training data to prevent data leakage.
+    Normalize the test and train data using MinMaxScaler,
+    fitting the scaler only on the training data to prevent data leakage.
     
     :param x_train: Dataframe containing the training data to be normalized
     :type x_train: pd.DataFrame
@@ -45,18 +50,18 @@ def apply_original_types(x: pd.DataFrame, x_original: pd.DataFrame) -> pd.DataFr
     :rtype: DataFrame
     """
 
-    x = x.copy()
+    x_copy = x.copy()
 
     for col in x.columns:
         orig_dtype = x_original[col].dtype
 
         if pd.api.types.is_integer_dtype(orig_dtype):
-            x[col] = (
-                x[col]
+            x_copy[col] = (
+                x_copy[col]
                 .round()
                 .astype("Int64")
             )
         else:
-            x.loc[:,col] = x[col].astype(orig_dtype)
+            x_copy[col] = x_copy[col].astype(orig_dtype)
 
-    return x
+    return x_copy

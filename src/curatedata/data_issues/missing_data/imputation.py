@@ -1,13 +1,24 @@
+"""
+Module for handling missing data imputation.
+"""
+
 import pandas as pd
 
 from ...utils.preprocessing import apply_original_types
 
 
-def impute_missing_values(imputers: dict, x_train: pd.DataFrame, x_test: pd.DataFrame, y_train: pd.Series, y_test: pd.Series) -> dict[str, tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]]:
+def impute_missing_values(
+        imputers: dict,
+        x_train: pd.DataFrame,
+        x_test: pd.DataFrame,
+        y_train: pd.Series,
+        y_test: pd.Series
+    ) -> dict[str, tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]]:
     """
     Docstring for impute_missing_values
     
-    :param imputers: Dictionary containing the imputation methods to be applied, where keys are the names of the imputation methods and values are the imputer instances.
+    :param imputers: Dictionary containing the imputation methods to be applied,
+                    where keys the imputation methods names and values are the imputer instances.
     :type imputers: dict
     :param x_train: Train data
     :type x_train: pd.DataFrame

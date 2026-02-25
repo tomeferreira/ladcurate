@@ -1,9 +1,14 @@
+"""
+Module to define data structures for dataset statistics.
+"""
+
 from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class DatasetStatistics:
     """
-    Data Structure to hold various statistics about a dataset, to be used in the data card for data profiling.
+    Data structure to hold various statistics about a dataset,
+    to be used in the data card for data profiling.
     """
     n_rows: int
     n_features: int

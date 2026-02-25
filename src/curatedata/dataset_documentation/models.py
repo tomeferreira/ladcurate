@@ -1,3 +1,7 @@
+"""
+Module to define the data structures used in the dataset documentation process.
+"""
+
 from dataclasses import dataclass
 
 @dataclass()

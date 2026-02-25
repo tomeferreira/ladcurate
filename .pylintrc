@@ -170,7 +170,7 @@ evaluation=10.0 - ((float(5 * error + warning + refactor + convention) / stateme
 #msg-template=
 
 # Fail criteria
-fail-under=8.0
+fail-under=9.0
 
 
 [BASIC]

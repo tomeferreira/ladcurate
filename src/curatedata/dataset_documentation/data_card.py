@@ -1,3 +1,7 @@
+"""
+Module to define the DataCard class for dataset documentation.
+"""
+
 import json
 import os
 import shutil
@@ -10,7 +14,7 @@ from .models import DatacardInfo
 
 class DataCard():
     """
-    Docstring for DataCard
+    Class to create and manage a data card for dataset documentation.
     """
 
     def __init__(
@@ -45,7 +49,8 @@ class DataCard():
         save_path: str
     ):
         card_path = os.path.join(save_path,"data_card_" + self.dataset_name + ".md")
-        shutil.copyfile(os.path.join("src","curatedata","resources","data_card_template_test.md"), card_path)
+        copy_path = os.path.join("src","curatedata","resources","data_card_template_test.md")
+        shutil.copyfile(copy_path, card_path)
 
         return card_path
 
@@ -59,8 +64,10 @@ class DataCard():
         general_statistics += f"Nº features | {self.stats.n_features}\n"
         if target is not None:
             general_statistics += f"Nº classes | {self.stats.n_classes}\n"
-        general_statistics += f"Nº missing instances | {self.stats.missing_values_count}\n% of missing instances | {round(self.stats.missing_values_percentage,2)}\n"
-        general_statistics += f"Nº duplicate rows | {self.stats.duplicate_rows_count}\n% of duplicate rows | {round(self.stats.duplicate_rows_percentage,2)}\n"
+        general_statistics += f"""Nº missing instances | {self.stats.missing_values_count}\n \
+                                % of missing instances | {round(self.stats.missing_values_percentage,2)}\n"""
+        general_statistics += f"""Nº duplicate rows | {self.stats.duplicate_rows_count}\n \ 
+                                % of duplicate rows | {round(self.stats.duplicate_rows_percentage,2)}\n"""
 
         return general_statistics
 
@@ -91,16 +98,19 @@ class DataCard():
             aux_str = stat
             if stat == "count":
                 for feature in self.stats.feature_types.keys():
-                    aux_str += " | " + str(self.stats.n_rows - self.stats.missing_values_count_per_feature[feature])
+                    feature_count = self.stats.n_rows - self.stats.missing_values_count_per_feature[feature]
+                    aux_str += " | " + str(feature_count)
             elif stat == "mode":
                 for feature in self.stats.feature_types.keys():
-                    if (self.stats.categorical_summary is not None) and (feature in self.stats.categorical_summary.keys()):
+                    if (self.stats.categorical_summary is not None) and \
+                       (feature in self.stats.categorical_summary.keys()):
                         aux_str += " | " + str(self.stats.categorical_summary[feature]["Mode"])
                     else:
                         aux_str += " | " + "N/A"
             else:
                 for feature in self.stats.feature_types.keys():
-                    if (self.stats.numeric_summary is not None) and (feature in self.stats.numeric_summary.keys()):
+                    if (self.stats.numeric_summary is not None) and \
+                       (feature in self.stats.numeric_summary.keys()):
                         aux_str += " | " + str(round(self.stats.numeric_summary[feature][stat],2))
                     else:
                         aux_str += " | " + "N/A"
@@ -114,7 +124,9 @@ class DataCard():
     ) -> str:
         missing_data_per_feature = ""
         for feature in self.stats.feature_types.keys():
-            missing_data_per_feature += f"{feature} | {self.stats.missing_values_count_per_feature[feature]} | {round(self.stats.missing_values_percentage_per_feature[feature],2)}\n"
+            missing_data_per_feature += f"""{feature} | \
+                                        {self.stats.missing_values_count_per_feature[feature]} | \
+                                        {round(self.stats.missing_values_percentage_per_feature[feature],2)}\n"""
 
         return missing_data_per_feature
 
@@ -133,7 +145,8 @@ class DataCard():
         pareto_path: str,
         performance_path: str
     ) -> None:
-        comparison = f"![Pareto Curve]({pareto_path})\n![Performance Comparison]({performance_path})\n"
+        comparison = f"""![Pareto Curve]({pareto_path})\n \
+                         ![Performance Comparison]({performance_path})\n"""
         return comparison
 
     def _format_context_checking(
@@ -165,7 +178,7 @@ class DataCard():
         self.stats = fetch_statistics(dataset, target)
 
         self.info.general_statistics=self._format_general_overview(target),
-        # self.info.complexity_statistics=self._format_complexity_overview(target),
+        self.info.complexity_statistics=self._format_complexity_overview(target),
         self.info.feature_statistics=self._format_feature_statistics()
 
         return
@@ -201,7 +214,7 @@ class DataCard():
 
         rendered = template.render(
             general_statistics=self.info.general_statistics,
-            # complexity_statistics=self.info.complexity_statistics,
+            complexity_statistics=self.info.complexity_statistics,
             feature_statistics=self.info.feature_statistics,
             missing_count_per_feature=self.info.missing_count_per_feature,
             imputation_methods=self.info.imputation_methods,
