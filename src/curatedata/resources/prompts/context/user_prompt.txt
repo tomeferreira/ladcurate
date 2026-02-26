@@ -35,6 +35,6 @@ DATASET:
 ```
 
 **Constraints:**
-- For the "features" component, you MUST return a Dictionary with feature_names as keys, DO NOT return a List of Dictionaries
+- "features" must be a single JSON object. Do NOT return a list. Do NOT wrap features inside [] under any circumstance.
 
 **JSON Response:**
