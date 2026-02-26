@@ -8,7 +8,7 @@ from sklearn.base import BaseEstimator
 from sklearn.metrics import f1_score
 
 
-def evaluate(
+def evaluate_classification(
         classifiers: dict[str,BaseEstimator],
         x_train: pd.DataFrame,
         x_test: pd.DataFrame,

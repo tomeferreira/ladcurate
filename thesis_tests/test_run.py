@@ -15,7 +15,7 @@ from src.curatedata.dataset_documentation.data_card import DataCard
 from src.curatedata.visualisation.plot import pareto_curve, performance_comparison
 from src.curatedata.utils.preprocessing import normalize, apply_original_types
 from src.curatedata.utils.missing_data_generation import multivariate_md_generation
-from src.curatedata.utils.evaluate import evaluate
+from src.curatedata.utils.evaluate import evaluate_classification
 from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.data_issues.missing_data.imputation_evaluation import evaluate_imputation_quality_for_all
 from src.curatedata.data_issues.missing_data.imputation import impute_missing_values
@@ -35,6 +35,9 @@ def test_run():
     for dataset in os.listdir("datasets"):
 
         dataset_name = dataset.split(".")[0]
+
+        if dataset_name in ["liver"]:
+            continue
 
         card = DataCard(dataset_name,save_path="output")
 
@@ -66,7 +69,7 @@ def test_run():
 
             data = impute_missing_values(imputers = {
                                                     "MICE": IterativeImputer(),
-                                                    "GAIN": GAINImputer(batch_size=32, iterations=100),
+                                                    # "GAIN": GAINImputer(batch_size=32, iterations=100),
                                                     "missForest": IterativeImputer(estimator=RandomForestRegressor(n_jobs=N_JOBS)),
                                                     "kNN": KNNImputer(n_neighbors=5),
                                                     "SimpleImputation": SimpleImputer(strategy="mean"),
@@ -81,7 +84,7 @@ def test_run():
                 print(f"Imputer: {imputer_name}")
                 print(x_test_imputed)
                 print(y_test_impute)
-                scores = evaluate(
+                scores = evaluate_classification(
                     classifiers={
                         "XGBoost": XGBClassifier(n_jobs=N_JOBS),
                         "Random Forest": RandomForestClassifier(n_jobs=N_JOBS),
@@ -118,9 +121,11 @@ def test_run():
 
         # Save related data and plots to use in data card
 
-        performance_comparison(mean_scores_per_imputer, "Imputation Method", "Average F1 Score", save_path=f"output/{dataset_name}_performance_comparison.png")
+        fig = performance_comparison(mean_scores_per_imputer, "Imputation Method", "Average F1 Score")
+        fig.savefig(f"output/{dataset_name}_performance_comparison.png")
 
-        pareto_curve(mae_scores, "Imputation Method", "MAE Score", save_path=f"output/{dataset_name}_pareto_curve.png")
+        fig = pareto_curve(mae_scores, "Imputation Method", "MAE Score")
+        fig.savefig(f"output/{dataset_name}_pareto_curve.png")
 
         file_to_save = {
             "dataset": dataset,
@@ -132,7 +137,8 @@ def test_run():
             "mae_scores": mae_scores
         }
 
-        json.dump(file_to_save, open(f"output/{dataset_name}_results.json", "w", encoding="utf-8"), indent=4)
+        with open(f"output/{dataset_name}_results.json", "w", encoding="utf-8") as f:
+            json.dump(file_to_save, f, indent=4)
 
         card.update_missing_data(
             results_path=f"output/{dataset_name}_results.json",

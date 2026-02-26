@@ -49,7 +49,7 @@ class DataCard():
         save_path: str
     ):
         card_path = os.path.join(save_path,"data_card_" + self.dataset_name + ".md")
-        copy_path = os.path.join("src","curatedata","resources","data_card_template_test.md")
+        copy_path = os.path.join("src","curatedata","resources","data_card_template.md")
         shutil.copyfile(copy_path, card_path)
 
         return card_path

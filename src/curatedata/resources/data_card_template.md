@@ -120,15 +120,7 @@ to include relevant information, considerations, and links to table(s) with
 more detailed breakdowns.) -->
 Category | Data
 --- | ---
-Size of Dataset | 123456 MB
-Number of Instances | 123456
-Number of Fields | 123456
-Labeled Classes | 123456
-Number of Labels | 123456789
-Average Labeles Per Instance | 123456
-Algorithmic Labels | 123456789
-Human Labels | 123456789
-Other Characteristics | 123456
+{{ general_statistics }}
 
 **Above:** Provide a caption for the above table of visualization.
 
@@ -141,6 +133,13 @@ Summarize here. Include links if available.
 
 **Additional Notes:** Add here.
 
+#### Dataset Complexity
+<!-- scope: periscope -->
+<!-- info: Provide an overview of dataset complexity measures. -->
+Metric | Value
+--- | ---
+{{ complexity_statistics }}
+
 #### Descriptive Statistics
 <!-- width: full -->
 <!-- info: Provide basic descriptive statistics for each field.
@@ -151,17 +150,7 @@ considerations.
 Usage Note: Some statistics will be relevant for numeric data, for not for
 strings. -->
 
-Statistic | Field Name | Field Name | Field Name | Field Name | Field Name | Field Name
---- | --- | --- | --- | --- | --- | ---
-count |
-mean |
-std |
-min |
-25% |
-50% |
-75% |
-max |
-mode |
+{{ feature_statistics }}
 
 **Above:** Provide a caption for the above table or visualization.
 
@@ -1479,18 +1468,17 @@ visualizations where available.
 <!-- scope: telescope -->
 <!-- info: Which fields in the data were missing
 values? How many? -->
-Summarize here. Include links where available.
-
-**Field Name:** Count or description
-
-**Field Name:** Count or description
-
-**Field Name:** Count or description
+Field | Missing Value Count | Missing Value %
+--- | --- | ---
+{{ missing_count_per_feature }}
 
 #### Method(s) Used
 <!-- scope: periscope -->
 <!-- info: How were missing values cleaned?
 What other choices were considered? -->
+
+{{ imputation_methods }}
+
 Summarize here. Include links where necessary.
 
 **Platforms, tools, or libraries**
@@ -1505,6 +1493,9 @@ Summarize here. Include links where necessary.
 this method (over others)? Provide
 comparative charts showing before
 and after missing values were cleaned. -->
+
+{{ method_comparison }}
+
 Summarize here. Include links, tables, visualizations where available.
 
 **Field Name** | **Diff**

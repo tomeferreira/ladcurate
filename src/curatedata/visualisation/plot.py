@@ -9,8 +9,7 @@ import plotly.graph_objects as go
 def performance_comparison(
         scores: dict[str, float],
         x_title: str,
-        y_title: str,
-        save_path: str = None
+        y_title: str
     ) -> None:
     """
     Function to plot a performance comparison bar chart based on the provided scores.
@@ -52,17 +51,13 @@ def performance_comparison(
         template="plotly_white"
     )
 
-    fig.show()
-
-    if save_path:
-        fig.write_image(save_path)
+    return fig
 
 
 def pareto_curve(
         scores: dict[str,float],
         x_title: str,
-        y_title: str,
-        save_path: str = None
+        y_title: str
     ) -> None:
     """
     Function to plot a Pareto curve based on the provided scores.
@@ -142,9 +137,4 @@ def pareto_curve(
         template="plotly_white"
     )
 
-    fig.show()
-
-    if save_path:
-        fig.write_image(save_path)
-
-    return
+    return fig

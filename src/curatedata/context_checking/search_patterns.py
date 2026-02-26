@@ -2,24 +2,24 @@
 Module for searching patterns in datasets.
 """
 
-import json
+# import json
 import pandas as pd
 
-from ..dataset_documentation.data_card import DataCard
+# from ..dataset_documentation.data_card import DataCard
 
-def load_test():
-    """
-    Just testing - Remove
-    """
-    with open("src\\curatedata\\logs\\12_53_19_24_02_2026.json", encoding="utf-8") as f:
-        patterns = json.load(f)["response"]["patterns"]
-    return patterns
+# def load_test():
+#     """
+#     Just testing - Remove
+#     """
+#     with open("src\\curatedata\\logs\\12_53_19_24_02_2026.json", encoding="utf-8") as f:
+#         patterns = json.load(f)["response"]["patterns"]
+#     return patterns
 
-def load_dataset(path):
-    """
-    Just testing - Remove
-    """
-    return pd.read_csv(path)
+# def load_dataset(path):
+#     """
+#     Just testing - Remove
+#     """
+#     return pd.read_csv(path)
 
 def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
     """
@@ -70,10 +70,10 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
 
     return pattern_info
 
-if __name__ == "__main__":
-    card = DataCard("bccoimbra")
-    patterns = load_test()
-    pattern_dict = search_patterns_in_dataset(patterns, load_dataset("datasets\\bccoimbra.csv"))
-    print(pattern_dict)
-    card.update_context_checking(pattern_dict)
-    card.render()
+# if __name__ == "__main__":
+#     card = DataCard("bccoimbra")
+#     patterns = load_test()
+#     pattern_dict = search_patterns_in_dataset(patterns, load_dataset("datasets\\bccoimbra.csv"))
+#     print(pattern_dict)
+#     card.update_context_checking(pattern_dict)
+#     card.render()

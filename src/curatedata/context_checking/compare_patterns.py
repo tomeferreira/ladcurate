@@ -3,14 +3,15 @@ Module for comparing patterns.
 """
 
 from typing import Literal
-import json
 
 Occurrence = Literal["COMMON", "UNCOMMON", "RARE"]
 
-_ALLOWED = {"COMMON", "UNCOMMON", "RARE"}
+_ALLOWED = ("COMMON", "UNCOMMON", "RARE")
 
 def _jaccart_similarity(features_1: set[str], features_2: set[str]) -> float:
-    return len(features_1 & features_2) / len(features_1 | features_2) if len(features_1) > 0 and len(features_2) > 0 else 0
+    if len(features_1) == 0 and len(features_2) == 0:
+        raise ValueError("Empty sets are not valid.")
+    return len(features_1 & features_2) / len(features_1 | features_2)
 
 def _compare_labels(label_1: int | str, label_2: int | str) -> int:
     return label_1 == label_2
@@ -35,7 +36,7 @@ def _compare_feature_values(features_dict_1, features_dict_2) -> float:
 
         if type(vals1) is not type(vals2):
             similarity.append(0)
-        if isinstance(vals1, list):
+        elif isinstance(vals1, list):
             similarity.append(_jaccart_similarity(set(vals1),set(vals2)))
         elif isinstance(vals1, dict) and \
              "min" in vals1.keys() and "max" in vals1.keys():
@@ -93,24 +94,3 @@ def compare_patterns(pattern_1: dict, pattern_2: dict):
     return w_feature * feature_similarity + \
            w_occurrence * occurrence_similarity + \
            w_feature_values * feature_values_similarity
-
-########## Just testing - Remove ##########
-
-def load_test():
-    with open("src/curatedata/logs/10_56_22_25_02_2026.json", encoding="utf-8") as f:
-        patterns_1 = json.load(f)["response"]["patterns"]
-    with open("src/curatedata/logs/14_40_59_24_02_2026.json", encoding="utf-8") as f:
-        patterns_2 = json.load(f)["response"]["patterns"]
-    return patterns_1, patterns_2
-
-def main():
-    patterns_1, patterns_2 = load_test()
-    for i in range(5):
-        for j in range(i, 5):
-            print(f'Comparing pattern {i} with pattern {j}')
-            print(compare_patterns(patterns_1[i],patterns_2[j]))
-
-###########################################
-
-if __name__ == "__main__":
-    main()

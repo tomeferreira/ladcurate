@@ -32,4 +32,4 @@ def check_context(df: pd.DataFrame):
 
 if __name__ == "__main__":
 	df = pd.read_csv("datasets/bccoimbra.csv")
-	check_context(df)
+	print(check_context(df))

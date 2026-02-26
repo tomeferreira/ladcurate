@@ -50,6 +50,8 @@ def multivariate_md_generation(
             f"Invalid n_xmiss: {n_xmiss}. Number of features to miss must in [1, nº features in x]."
         )
 
+    x = x.astype(float)
+
     if method == "MCAR":
         generator = mMCAR(X=x,
                     y=np.array(y),

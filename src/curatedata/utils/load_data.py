@@ -24,6 +24,6 @@ def load_dataset(path: str) -> tuple[pd.DataFrame, pd.Series]:
     x = one_hot_encode(x)
     le = LabelEncoder()
     le.fit(y)
-    y = le.transform(y)
+    y = pd.Series(le.transform(y), index=df.index, name=df.columns[-1])
 
     return x, y

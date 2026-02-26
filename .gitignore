@@ -1,9 +1,12 @@
 *.pyc
 .env
 save_datasets.py
+.coverage
+coverage.xml
 
 /prompts/*
 */*/logs/*
 /output/*
 .pytest_cache/*
 */__pycache__/*
+results_tests/*
