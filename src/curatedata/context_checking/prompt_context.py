@@ -7,6 +7,7 @@ from jinja2 import Template
 from pathlib import Path
 from datetime import datetime
 import re
+from jsonschema import validate, ValidationError
 
 load_dotenv()
 
@@ -17,8 +18,8 @@ client = OpenAI(
 
 def get_context_patterns(
           temperature = 0.1,
-          system_prompt_template_path = "src\\curatedata\\resources\\prompts\\system_prompt.txt",
-          user_prompt_template_path = "src\\curatedata\\resources\\prompts\\current_prompt.txt",
+          system_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\system_prompt.txt",
+          user_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\user_prompt.txt",
           prompt_dataset_info_path = "src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json",
           llm_models_path = "src\\curatedata\\resources\\prompts\\llm_list.json",
           logs_path = "src\\curatedata\\logs",
@@ -39,49 +40,61 @@ def get_context_patterns(
     with open(llm_models_path, "r", encoding="utf-8") as f:
         models = json.load(f)["models"]
 
+    with open("src\\curatedata\\resources\\schemas\\pattern.json", "r", encoding="utf-8") as f:
+        schema = json.load(f)
+
     data_dict_list = []
 
     for model in models:
-        response = client.chat.completions.create(
-          model=model,
-            messages=[
-                    {
-                        "role": "system",
-                        "content": system_prompt
-                    },
-                    {
-                        "role": "user",
-                        "content": user_prompt
-                    }
-                    ],
-            temperature=temperature,
-            extra_body={"reasoning": {"enabled": True}},
-            response_format={ "type": "json_object" }
-            )
-        response = response.choices[0].message
+        valid = False
+        while not valid:
+            response = client.chat.completions.create(
+            model=model,
+                messages=[
+                        {
+                            "role": "system",
+                            "content": system_prompt
+                        },
+                        {
+                            "role": "user",
+                            "content": user_prompt
+                        }
+                        ],
+                temperature=temperature,
+                extra_body={"reasoning": {"enabled": True}},
+                response_format={ "type": "json_object" }
+                )
+            response = response.choices[0].message
 
-        content = response.content
+            content = response.content
 
-        if verbose:
-            print("=" * 50)
-            print(f"{model} response:")
-            print(content)
+            if verbose:
+                print("=" * 50)
+                print(f"{model} response:")
+                print(content)
 
-        json_string_without_think = re.sub(r"<think>.*?</think>","",content, flags=re.DOTALL).strip()
+            json_string_without_think = re.sub(r"<think>.*?</think>","",content, flags=re.DOTALL).strip()
 
-        start = json_string_without_think.find("{")
-        end = json_string_without_think.rfind("}")
+            start = json_string_without_think.find("{")
+            end = json_string_without_think.rfind("}")
 
-        if start != -1 and end != -1:
-            json_text = json_string_without_think[start:end+1]
-        else:
-            raise ValueError("No JSON object found in response")
+            if start != -1 and end != -1:
+                json_text = json_string_without_think[start:end+1]
+            else:
+                raise ValueError("No JSON object found in response")
 
-        data_dict = json5.loads(json_text)
+            data_dict = json5.loads(json_text)
 
-        if verbose:
-            print(f"{model} parsed response:")
-            print(data_dict)
+            if verbose:
+                print(f"{model} parsed response:")
+                print(data_dict)
+
+            try:
+                validate(instance=data_dict, schema=schema)
+                valid = True
+            except ValidationError as e:
+                print(f"Validation error for model {model}: {e}")
+                print("Trying again...")
 
         log = {
             "model": model,

@@ -1,7 +1,6 @@
 {
 	"models":[
 		"openai/gpt-oss-120b:free",
-		"deepseek/deepseek-r1-0528:free",
-		"arcee-ai/trinity-large-preview:free"
+		"nvidia/nemotron-3-nano-30b-a3b:free"
 	]
 }
