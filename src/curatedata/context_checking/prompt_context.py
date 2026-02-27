@@ -64,7 +64,12 @@ def get_context_patterns(
                 extra_body={"reasoning": {"enabled": True}},
                 response_format={ "type": "json_object" }
                 )
-            response = response.choices[0].message
+            try:
+                response = response.choices[0].message
+            except Exception as e:
+                print(f"Error getting response from model {model}: {e}")
+                print("Trying again...")
+                continue
 
             content = response.content
 
@@ -95,6 +100,7 @@ def get_context_patterns(
             except ValidationError as e:
                 print(f"Validation error for model {model}: {e}")
                 print("Trying again...")
+                continue
 
         log = {
             "model": model,

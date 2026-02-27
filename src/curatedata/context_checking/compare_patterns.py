@@ -83,9 +83,9 @@ def compare_patterns(pattern_1: dict, pattern_2: dict):
     if not _compare_labels(pattern_1["label"], pattern_2["label"]):
         return 0
 
-    w_feature = 0.4
-    w_occurrence = 0.2
-    w_feature_values = 0.4
+    w_feature = 0.2
+    w_occurrence = 0.1
+    w_feature_values = 0.7
 
     feature_similarity = _jaccart_similarity(set(pattern_1["features"].keys()),set(pattern_2["features"].keys()))
     occurrence_similarity = _compare_occurrence(pattern_1["occurrence"],pattern_2["occurrence"])

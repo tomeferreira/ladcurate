@@ -1,6 +1,8 @@
 {
 	"models":[
+		"z-ai/glm-4.5-air:free",
 		"openai/gpt-oss-120b:free",
-		"nvidia/nemotron-3-nano-30b-a3b:free"
+		"nvidia/nemotron-3-nano-30b-a3b:free",
+		"arcee-ai/trinity-large-preview:free"
 	]
 }
