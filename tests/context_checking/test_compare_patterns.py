@@ -73,7 +73,7 @@ def test_compare_patterns_different_patterns_same_label():
             }
 
     similarity = compare_patterns(pattern_1, pattern_2)
-    assert similarity <= 0.4
+    assert pytest.approx(similarity) == pytest.approx(0.2)
 
 def test_compare_patterns_zero_range():
 
@@ -101,8 +101,8 @@ def test_compare_patterns_zero_range():
             }
     
     similarity = compare_patterns(pattern_1, pattern_2)
-    # 0.4 for same features, 0.2 for occurence
-    assert pytest.approx(similarity) == pytest.approx(0.6)
+    # 0.2 for same features, 0.1 for occurence
+    assert pytest.approx(similarity) == pytest.approx(0.3)
 
 def test_compare_patterns_different_label():
     pattern_1 = {
@@ -220,7 +220,7 @@ def test_compare_patterns_no_common_features():
             }
 
     similarity = compare_patterns(pattern_1, pattern_2)
-    assert similarity == 0.0
+    assert similarity == 0
 
 def test_compare_patterns_different_feature_types():
     pattern_1 = {
@@ -243,7 +243,7 @@ def test_compare_patterns_different_feature_types():
                 "occurrence": "RARE"
             }
     similarity = compare_patterns(pattern_1, pattern_2)
-    assert similarity <= 0.4
+    assert pytest.approx(similarity) == pytest.approx(0.2)
 
 def test_compare_patterns_empty_features():
     pattern_1 = {

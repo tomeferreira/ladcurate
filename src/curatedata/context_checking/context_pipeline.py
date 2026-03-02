@@ -34,10 +34,21 @@ def _build_similarity_graph(
 
     return G
 
+def _count_features(pattern):
+    return len(pattern.get("features", {}))
 
-def check_context(df: pd.DataFrame):
+def check_context(
+        df: pd.DataFrame,
+        temperature = 0.1,
+        system_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\system_prompt.txt",
+        user_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\user_prompt.txt",
+        prompt_dataset_info_path = "src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json",
+        llm_models_path = "src\\curatedata\\resources\\prompts\\llm_list.json",
+        logs_path = "src\\curatedata\\logs",
+        verbose = False
+    ):
     ### NOT COMPLETE ###
-    pattern_dict_list = get_context_patterns()
+    pattern_dict_list = get_context_patterns(temperature, system_prompt_template_path, user_prompt_template_path, prompt_dataset_info_path, llm_models_path, logs_path, verbose)
 
     if len(pattern_dict_list) == 0:
         raise ValueError("No patterns found.")
@@ -75,27 +86,45 @@ def check_context(df: pd.DataFrame):
 
         top_5_groups = sorted(components, key=len, reverse=True)[:5]
 
+        selected_nodes = []
+
         # TEMP to get 5 patterns #
-        first_elements = [list(group)[0] for group in top_5_groups]
+        for group in top_5_groups:
+            best_node = None
+            best_degree = -1
+            best_feature_count = float("inf")
+
+            for node in group:
+                degree = G.degree(node)
+
+                pattern = pattern_dict_list[node // 5]["patterns"][node % 5]
+                feature_count = _count_features(pattern)
+
+                if degree > best_degree \
+                   or (degree == best_degree and feature_count < best_feature_count):
+                    best_node = node
+                    best_degree = degree
+                    best_feature_count = feature_count
+
+            selected_nodes.append(best_node)
+
+        print(f"Selected nodes: {selected_nodes}")
 
         pattern_list = [
-            pattern_dict_list[node // 5]["patterns"][node % 5] 
-            for node in first_elements
+            pattern_dict_list[node // 5]["patterns"][node % 5]
+            for node in selected_nodes
         ]
 
         nx.draw(G, with_labels=True)
 
         plt.show()
 
-        ###### TEMP ######
         search_results = search_patterns_in_dataset(pattern_list, df)
         print(f'Search results: {search_results}')
-        ##################
 
-    # return search_results
-    return
+    return search_results
 
 
 if __name__ == "__main__":
-    dataset = pd.read_csv("datasets/bccoimbra.csv")
-    print(check_context(dataset))
+    dataset = pd.read_csv("datasets/german.csv")
+    check_context(dataset, prompt_dataset_info_path="src\\curatedata\\resources\\prompts\\dataset_info\\german.json")

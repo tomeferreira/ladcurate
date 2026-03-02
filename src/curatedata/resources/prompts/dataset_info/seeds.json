@@ -1,6 +1,5 @@
 {
     "Context":"measurements of geometrical properties of kernels belonging to three different varieties of wheat.",
-    "Features": "area,perimeter,compactness,length_of_kernel,width_of_kernel,asymmetry_coefficient,length_of_kernel_groove",
-    "Labels": "1 - Kama; 2 - Rosa; 3 - Canadian",
-    "example_instances":"15.26,14.84,0.871,5.763,3.312,2.221,5.22,1\n18.27,16.09,0.887,6.173,3.651,2.443,6.197,2\n12.7,13.71,0.8491,5.386,2.911,3.26,5.316,3"
+    "Features": "area -> Continuous real (Area (Cm));perimeter -> Continuous real (Perimeter (Cm));compactness -> Continuous real (Compactness: 4*pi*Area/Perimeter^2);length_of_kernel -> Continuous real (Lenght of Kernel (Cm));width_of_kernel -> Continuous real (Width of Kernel (Cm));asymmetry_coefficient -> Continuous real (Asymmetry Coefficient);length_of_kernel_groove -> Continuous real (Length of Kernel Groove (Cm))",
+    "Labels": "1 - Kama; 2 - Rosa; 3 - Canadian"
 }

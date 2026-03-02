@@ -3,8 +3,17 @@ Module containing utility functions for preprocessing data, such as one-hot enco
 """
 
 import pandas as pd
-from sklearn.preprocessing import MinMaxScaler
+from sklearn.preprocessing import MinMaxScaler, LabelEncoder
 
+def preprocess_data(df: pd.DataFrame) -> pd.DataFrame:
+    x = df.iloc[:, :-1]
+    y = df.iloc[:, -1]
+    x = one_hot_encode(x)
+    le = LabelEncoder()
+    le.fit(y)
+    y = pd.Series(le.transform(y), index=df.index, name=df.columns[-1])
+
+    return x, y
 
 def one_hot_encode(x: pd.DataFrame) -> pd.DataFrame:
     """

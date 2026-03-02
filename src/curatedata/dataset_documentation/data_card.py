@@ -59,15 +59,13 @@ class DataCard():
         target: str
     ) -> str:
 
-        general_statistics = str()
+        general_statistics = ""
         general_statistics += f"Nº rows | {self.stats.n_rows}\n"
         general_statistics += f"Nº features | {self.stats.n_features}\n"
         if target is not None:
             general_statistics += f"Nº classes | {self.stats.n_classes}\n"
-        general_statistics += f"""Nº missing instances | {self.stats.missing_values_count}\n \
-                                % of missing instances | {round(self.stats.missing_values_percentage,2)}\n"""
-        general_statistics += f"""Nº duplicate rows | {self.stats.duplicate_rows_count}\n \
-                                % of duplicate rows | {round(self.stats.duplicate_rows_percentage,2)}\n"""
+        general_statistics += f"Nº missing cells | {self.stats.missing_values_count}\n% of missing cells | {round(self.stats.missing_values_percentage,2)}\n"
+        general_statistics += f"Nº duplicate rows | {self.stats.duplicate_rows_count}\n% of duplicate rows | {round(self.stats.duplicate_rows_percentage,2)}\n"
 
         return general_statistics
 
@@ -75,7 +73,7 @@ class DataCard():
         self,
         target: str
     ) -> str:
-        complexity_overview = str()
+        complexity_overview = ""
         if target is not None:
             for metric, value in self.stats.complexity_metrics.items():
                 complexity_overview += f"{metric} | {round(value,2)}\n"
@@ -177,8 +175,8 @@ class DataCard():
 
         self.stats = fetch_statistics(dataset, target)
 
-        self.info.general_statistics=self._format_general_overview(target),
-        self.info.complexity_statistics=self._format_complexity_overview(target),
+        self.info.general_statistics=self._format_general_overview(target)
+        # self.info.complexity_statistics=self._format_complexity_overview(target),
         self.info.feature_statistics=self._format_feature_statistics()
 
         return

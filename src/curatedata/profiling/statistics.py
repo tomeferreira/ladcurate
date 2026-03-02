@@ -8,17 +8,17 @@ import problexity as pbx
 from .models import DatasetStatistics
 
 def _duplicate_rows(df: pd.DataFrame) -> int:
-    return df.duplicated().sum(), df.duplicated().sum()/len(df)
+    return df.duplicated().sum(), (df.duplicated().sum()/len(df))*100
 
 def _mising_statistics_general(df: pd.DataFrame) -> tuple[int, float]:
     total_missing = df.isna().sum().sum()
     total_cells = df.size
-    missing_percentage = total_missing / total_cells
+    missing_percentage = (total_missing / total_cells) * 100
     return total_missing, missing_percentage
 
 def _missing_statistics_per_feature(df: pd.DataFrame) -> tuple[dict[str, int], dict[str,float]]:
     missing_count = df.isna().sum().to_dict()
-    missing_pct = (df.isna().sum() / len(df)).to_dict()
+    missing_pct = ((df.isna().sum() / len(df)) * 100).to_dict()
     return missing_count, missing_pct
 
 def _summarize_numeric(df: pd.DataFrame) -> dict[str, dict[str, float]]:
@@ -95,7 +95,7 @@ def fetch_statistics(df: pd.DataFrame, target: str = None) -> DatasetStatistics:
     complexity_metrics = None
     if target is not None:
         n_classes = _count_classes(df,target)
-        complexity_metrics = _complexity_metrics(df,target)
+        # complexity_metrics = _complexity_metrics(df,target)
 
 
     return DatasetStatistics(

@@ -129,6 +129,8 @@ Category | Data
 #### Content Description
 <!-- scope: microscope -->
 <!-- info: Provide a short description of the content in a data point: -->
+{{ context }}
+
 Summarize here. Include links if available.
 
 **Additional Notes:** Add here.

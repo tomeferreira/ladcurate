@@ -1,6 +1,5 @@
 {
-    "Context":"predicting the class of iris flowers.",
-    "Features": "sepal length,sepal width,petal length,petal width",
-    "Labels": "Iris-setosa,Iris-versicolor,Iris-virginica",
-    "example_instances":"5.1,3.8,1.6,0.2,Iris-setosa\n6.4,2.9,4.3,1.3,Iris-versicolor\n7.9,3.8,6.4,2.0,Iris-virginica"
+    "Context":"Predicting the class of iris flowers.",
+    "Features": "sepal length -> Continuous real (Sepal Lenght (Cm));sepal width -> Continuous real (Sepal Width (Cm));petal length -> Continuous real (Petal Lenght (Cm));petal width -> Continuous real (Petal Width (Cm))",
+    "Labels": "Iris-setosa;Iris-versicolor;Iris-virginica"
 }
