@@ -11,7 +11,7 @@ def performance_comparison(
         scores: dict[str, float],
         x_title: str,
         y_title: str
-    ) -> None:
+    ) -> go.Figure:
     """
     Function to plot a performance comparison bar chart based on the provided scores.
     
@@ -59,7 +59,7 @@ def pareto_curve(
         scores: dict[str,float],
         x_title: str,
         y_title: str
-    ) -> None:
+    ) -> go.Figure:
     """
     Function to plot a Pareto curve based on the provided scores.
     
