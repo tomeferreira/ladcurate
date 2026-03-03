@@ -27,19 +27,37 @@ def _missing_statistics_per_feature(df: pd.DataFrame) -> tuple[dict[str, int | n
     return missing_count, missing_pct
 
 @typechecked
-def _summarize_numeric(df: pd.DataFrame) -> dict[str, dict[str, float]]:
+def _get_categorical_features(df: pd.DataFrame, max_unique: int = 5) -> list[str]:
+    categorical = df.select_dtypes(
+        include=["object", "category", "string", "bool"]
+    ).columns.tolist()
+
+    for col in df.select_dtypes(include=["integer"]).columns:
+        if df[col].nunique() <= max_unique:
+            categorical.append(col)
+
+    return categorical
+
+@typechecked
+def _get_numeric_features(df: pd.DataFrame) -> list[str]:
+    categorical = set(_get_categorical_features(df))
+    numeric = df.select_dtypes(include=["number"]).columns
+    return [col for col in numeric if col not in categorical]
+
+
+@typechecked
+def _summarize_numeric(df: pd.DataFrame, numerical_cols = list[str]) -> dict[str, dict[str, float]]:
     return (
-        df.select_dtypes(include="float")
+        df[numerical_cols].select_dtypes(include="float")
         .describe()
         .transpose()
         .to_dict(orient="index")
     )
 
-# Not 100% good
 @typechecked
-def _summarize_categorical(df: pd.DataFrame) -> dict:
+def _summarize_categorical(df: pd.DataFrame, categorical_cols = list[str]) -> dict:
     summary = {}
-    for col in df.select_dtypes(include="int").columns:
+    for col in categorical_cols:
         summary[col] = {}
         summary[col]["Mode"] = df[col].mode()[0]
         summary[col]["Distinct"] = df[col].nunique()
@@ -91,13 +109,15 @@ def fetch_statistics(df: pd.DataFrame, target: str | None = None) -> DatasetStat
 
     duplicate_rows_count, duplicate_rows_percentage = _duplicate_rows(df)
 
-    if df.select_dtypes(include="float").shape[1] > 0:
-        numeric_summary = _summarize_numeric(df)
+    numerical_cols = _get_numeric_features(df)
+    if len(numerical_cols) > 0:
+        numeric_summary = _summarize_numeric(df,numerical_cols)
     else:
         numeric_summary = None
 
-    if df.select_dtypes(include="int").shape[1] > 0:
-        categorical_summary = _summarize_categorical(df)
+    categorical_cols = _get_categorical_features(df)
+    if len(categorical_cols) > 0:
+        categorical_summary = _summarize_categorical(df,categorical_cols)
     else:
         categorical_summary = None
 
