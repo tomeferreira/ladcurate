@@ -6,8 +6,9 @@ import pandas as pd
 import numpy as np
 from sklearn.base import BaseEstimator
 from sklearn.metrics import f1_score
+from typeguard import typechecked
 
-
+@typechecked
 def evaluate_classification(
         classifiers: dict[str,BaseEstimator],
         x_train: pd.DataFrame,

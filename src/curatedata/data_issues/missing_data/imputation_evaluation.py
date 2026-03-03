@@ -4,7 +4,9 @@ Module for evaluating the quality of imputation methods.
 
 import pandas as pd
 from sklearn.metrics import mean_absolute_error
+from typeguard import typechecked
 
+@typechecked
 def evaluate_imputation_quality_for_all(
         imputed_dict: dict[str, pd.DataFrame],
         original: pd.DataFrame

@@ -8,6 +8,7 @@ import shutil
 import pandas as pd
 from jinja2 import Template
 from pathlib import Path
+from typeguard import typechecked
 
 from src.curatedata.profiling.statistics import fetch_statistics
 from .models import DatacardInfo
@@ -17,10 +18,11 @@ class DataCard():
     Class to create and manage a data card for dataset documentation.
     """
 
+    @typechecked
     def __init__(
         self,
         dataset_name: str,
-        card_path: str = None,
+        card_path: str | None = None,
         save_path: str = "output"
     ):
         self.dataset_name = dataset_name
@@ -44,6 +46,7 @@ class DataCard():
         else:
             self.card_path = card_path
 
+    @typechecked
     def _create_card(
         self,
         save_path: str
@@ -54,6 +57,7 @@ class DataCard():
 
         return card_path
 
+    @typechecked
     def _format_general_overview(
         self,
         target: str
@@ -69,6 +73,7 @@ class DataCard():
 
         return general_statistics
 
+    @typechecked
     def _format_complexity_overview(
         self,
         target: str
@@ -80,6 +85,7 @@ class DataCard():
 
         return complexity_overview
 
+    @typechecked
     def _format_feature_statistics(
         self
     ) -> str:
@@ -117,6 +123,7 @@ class DataCard():
 
         return feature_statistics
 
+    @typechecked
     def _format_missing_data_per_feature(
         self
     ) -> str:
@@ -128,6 +135,7 @@ class DataCard():
 
         return missing_data_per_feature
 
+    @typechecked
     def _format_imputers(
         self,
         imputers: list
@@ -138,35 +146,63 @@ class DataCard():
 
         return imputation_methods
 
+    @typechecked
     def _format_missing_data_comparison(
         self,
         pareto_path: str,
         performance_path: str
-    ) -> None:
+    ) -> str:
         comparison = f"""![Pareto Curve]({pareto_path})\n \
                          ![Performance Comparison]({performance_path})\n"""
         return comparison
 
+    @typechecked
     def _format_context_checking(
         self,
         context_checking_results: dict
     ) -> str:
-        context_str = ""
+        context_str = """<div style="display: flex; align-items: center; gap: 20px;">"""
         for pattern_desc, pattern_info in context_checking_results.items():
-            context_str += f"### {pattern_desc}\n"
-            context_str += f"- Count: {pattern_info["count"]}\n"
-            context_str += f"- Percentage: {round(pattern_info["percentage"],2)}%\n"
-            context_str += f"- Count (not label): {pattern_info["count_not_label"]}\n"
-            context_str += f"- Accuracy: {round(pattern_info["accuracy"],2)}%\n"
-            context_str += f"- Features: {", ".join(pattern_info["features"])}\n"
-            context_str += "- Matching Rows (up to 5):\n"
+            if pattern_info["occurrence"] == "COMMON":
+                color = "#2ca24c"
+            elif pattern_info["occurrence"] == "UNCOMMON":
+                color = "#e6a23c"
+            else:
+                color = "#e83838"
+            context_str += f"""<div style="
+    width: 120px;
+    height: 120px;
+    border: 4px solid {color};
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: {color};
+    font-weight: bold;
+    font-size: 20px;">
+    {pattern_info["occurrence"]}
+  </div>"""
+
+            context_str += "<div>"
+            context_str += f"""<h2 style="margin: 0;">{pattern_desc}</h2>\n"""
+            context_str += f"""<p style="margin: 0;">Count: {pattern_info["count"]}</p>\n"""
+            context_str += f"""<p style="margin: 0;">Percentage: {round(pattern_info["percentage"],2)}%</p>\n"""
+            context_str += f"""<p style="margin: 0;">Count (not label): {pattern_info["count_not_label"]}</p>\n"""
+            context_str += f"""<p style="margin: 0;">Accuracy: {round(pattern_info["accuracy"],2)}%</p>\n"""
+            context_str += f"""<p style="margin: 0;">Features: {", ".join(pattern_info["features"])}</p>\n"""
+            context_str += """<p style="margin: 0;">Matching Rows (up to 5):</p>\n"""
 
             for row in pattern_info["matching_rows"]:
                 row_str = "  - " + ", ".join([f"{col}: {val}" for col, val in row.items()])
-                context_str += row_str + "\n"
+                context_str += f"""<p style="margin: 2px;">{row_str}</p>\n"""
+
+
+            context_str += "</div>\n"
+        context_str += "</div>\n"
 
         return context_str
 
+    @typechecked
     def update_overview(
         self,
         dataset: pd.DataFrame,
@@ -176,11 +212,12 @@ class DataCard():
         self.stats = fetch_statistics(dataset, target)
 
         self.info.general_statistics=self._format_general_overview(target)
-        # self.info.complexity_statistics=self._format_complexity_overview(target),
+        self.info.complexity_statistics=self._format_complexity_overview(target),
         self.info.feature_statistics=self._format_feature_statistics()
 
         return
 
+    @typechecked
     def update_missing_data(
         self,
         results_path: str,
@@ -195,6 +232,7 @@ class DataCard():
 
         return
 
+    @typechecked
     def update_context_checking(
         self,
         context_checking_results: dict
@@ -204,6 +242,7 @@ class DataCard():
 
         return
 
+    @typechecked
     def render(
         self
     ) -> None:

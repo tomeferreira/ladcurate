@@ -4,6 +4,7 @@ Module for searching patterns in datasets.
 
 # import json
 import pandas as pd
+from typeguard import typechecked
 
 # from ..dataset_documentation.data_card import DataCard
 
@@ -11,7 +12,7 @@ import pandas as pd
 #     """
 #     Just testing - Remove
 #     """
-#     with open("src\\curatedata\\logs\\12_53_19_24_02_2026.json", encoding="utf-8") as f:
+#     with open("src\\curatedata\\logs\\11_34_39_01_03_2026.json", encoding="utf-8") as f:
 #         patterns = json.load(f)["response"]["patterns"]
 #     return patterns
 
@@ -21,6 +22,7 @@ import pandas as pd
 #     """
 #     return pd.read_csv(path)
 
+@typechecked
 def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
     """
     Search for patterns in the dataset and return a dictionary with pattern information, including:
@@ -60,6 +62,7 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
         df_occurrence = dataset[mask_final]
 
         pattern_info[pattern["description"]] = {
+            "occurrence": pattern["occurrence"],
             "count": count,
             "percentage": count/len(dataset)*100,
             "count_not_label": count_not_label,
@@ -72,8 +75,8 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
 
 # if __name__ == "__main__":
 #     card = DataCard("bccoimbra")
-#     patterns = load_test()
-#     pattern_dict = search_patterns_in_dataset(patterns, load_dataset("datasets\\bccoimbra.csv"))
-#     print(pattern_dict)
+#    patterns = load_test()
+#    pattern_dict = search_patterns_in_dataset(patterns, load_dataset("datasets\\bccoimbra.csv"))
+#    print(pattern_dict)
 #     card.update_context_checking(pattern_dict)
 #     card.render()

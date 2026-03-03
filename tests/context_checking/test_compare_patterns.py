@@ -1,9 +1,9 @@
 import sys
 import pathlib
+import pytest
+from typeguard import TypeCheckError
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
-
-import pytest
 
 from curatedata.context_checking.compare_patterns import compare_patterns
 
@@ -194,9 +194,9 @@ def test_compare_patterns_invalid_occurrence():
                 "occurrence": "INVALID"
             }
 
-    with pytest.raises(ValueError) as exc:
+    with pytest.raises(TypeCheckError) as exc:
         compare_patterns(pattern_1, pattern_2)
-    assert "Invalid occurrence" in str(exc.value)
+    assert "is not any of ('COMMON', 'UNCOMMON', 'RARE')" in str(exc.value)
 
 def test_compare_patterns_no_common_features():
     pattern_1 = {

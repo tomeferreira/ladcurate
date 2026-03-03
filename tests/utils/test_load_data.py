@@ -12,10 +12,7 @@ from curatedata.utils.load_data import load_dataset
 ############################
 
 def test_load_dataset_returns_correct_shapes():
-    x, y = load_dataset("datasets/bccoimbra.csv")
-    assert isinstance(x, pd.DataFrame)
-    assert isinstance(y, pd.Series)
-    assert x.shape[0] == y.shape[0]
-    assert x.shape[0] == 116
-    assert x.shape[1] == 9
-    assert y.nunique() == 2
+    df = load_dataset("datasets/bccoimbra.csv")
+    assert isinstance(df, pd.DataFrame)
+    assert df.shape == (116, 10)
+    assert df[df.columns[-1]].nunique() == 2

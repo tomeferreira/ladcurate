@@ -1,13 +1,14 @@
 import os
-from dotenv import load_dotenv
-from openai import OpenAI
 import json
 import json5
+import re
+from dotenv import load_dotenv
+from openai import OpenAI
 from jinja2 import Template
 from pathlib import Path
 from datetime import datetime
-import re
 from jsonschema import validate, ValidationError
+from typeguard import typechecked
 
 load_dotenv()
 
@@ -16,6 +17,7 @@ client = OpenAI(
     api_key=os.getenv("OPEN_ROUTER_KEY"),
 )
 
+@typechecked
 def get_context_patterns(
           temperature = 0.1,
           system_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\system_prompt.txt",

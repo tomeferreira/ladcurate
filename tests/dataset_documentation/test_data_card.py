@@ -2,10 +2,9 @@ import sys
 import pathlib
 import json
 import os
+import pandas as pd
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
-
-import pytest
 
 from curatedata.dataset_documentation.data_card import DataCard
 
@@ -43,7 +42,7 @@ def test_formatters_and_update_overview_and_missing_and_context(tmp_path, monkey
     monkeypatch.setattr("curatedata.dataset_documentation.data_card.fetch_statistics", lambda dataset, target: dummy)
 
     # Call update_overview and ensure stats and info fields are populated
-    df = None
+    df = pd.DataFrame(None)
     card.update_overview(df, "label")
     assert card.stats is dummy
     assert card.info.general_statistics
@@ -71,6 +70,7 @@ def test_formatters_and_update_overview_and_missing_and_context(tmp_path, monkey
     # Test update_context_checking and formatting
     pattern_results = {
         "p1": {
+            "occurrence": "COMMON",
             "count": 1,
             "percentage": 10.0,
             "count_not_label": 2,

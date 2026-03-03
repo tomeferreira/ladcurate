@@ -5,12 +5,13 @@ using different missingness mechanisms (MCAR, MAR, MNAR).
 
 import pandas as pd
 import numpy as np
+from typeguard import typechecked
 
 from mdatagen.multivariate.mMCAR import mMCAR
 from mdatagen.multivariate.mMAR import mMAR
 from mdatagen.multivariate.mMNAR import mMNAR
 
-
+@typechecked
 def multivariate_md_generation(
         x: pd.DataFrame,
         y: pd.Series,

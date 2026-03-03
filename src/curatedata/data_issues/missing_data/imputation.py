@@ -3,10 +3,11 @@ Module for handling missing data imputation.
 """
 
 import pandas as pd
+from typeguard import typechecked
 
 from ...utils.preprocessing import apply_original_types
 
-
+@typechecked
 def impute_missing_values(
         imputers: dict,
         x_train: pd.DataFrame,

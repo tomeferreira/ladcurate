@@ -4,8 +4,10 @@ Module containing utility functions for preprocessing data, such as one-hot enco
 
 import pandas as pd
 from sklearn.preprocessing import MinMaxScaler, LabelEncoder
+from typeguard import typechecked
 
-def preprocess_data(df: pd.DataFrame) -> pd.DataFrame:
+@typechecked
+def preprocess_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     x = df.iloc[:, :-1]
     y = df.iloc[:, -1]
     x = one_hot_encode(x)
@@ -15,6 +17,7 @@ def preprocess_data(df: pd.DataFrame) -> pd.DataFrame:
 
     return x, y
 
+@typechecked
 def one_hot_encode(x: pd.DataFrame) -> pd.DataFrame:
     """
     One-hot encode the categorical features in the input DataFrame.
@@ -26,7 +29,8 @@ def one_hot_encode(x: pd.DataFrame) -> pd.DataFrame:
     """
     return pd.get_dummies(x, drop_first=False)
 
-def normalize(x_train: pd.DataFrame, x_test: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+@typechecked
+def normalize(x_train: pd.DataFrame, x_test: pd.DataFrame | None) -> tuple[pd.DataFrame, pd.DataFrame | None]:
     """
     Normalize the test and train data using MinMaxScaler,
     fitting the scaler only on the training data to prevent data leakage.
@@ -47,6 +51,7 @@ def normalize(x_train: pd.DataFrame, x_test: pd.DataFrame) -> tuple[pd.DataFrame
         x_test_scaled = None
     return x_train_scaled, x_test_scaled
 
+@typechecked
 def apply_original_types(x: pd.DataFrame, x_original: pd.DataFrame) -> pd.DataFrame:
     """
     Apply the original data types from the original DataFrame to the given DataFrame.

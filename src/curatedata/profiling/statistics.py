@@ -4,19 +4,22 @@ Module to compute statistics of a dataset.
 
 import pandas as pd
 import problexity as pbx
+import numpy as np
+from typeguard import typechecked
 
 from .models import DatasetStatistics
 
-def _duplicate_rows(df: pd.DataFrame) -> int:
+@typechecked
+def _duplicate_rows(df: pd.DataFrame) -> tuple[int | np.integer,float]:
     return df.duplicated().sum(), (df.duplicated().sum()/len(df))*100
 
-def _mising_statistics_general(df: pd.DataFrame) -> tuple[int, float]:
+def _mising_statistics_general(df: pd.DataFrame) -> tuple[int | np.integer, float]:
     total_missing = df.isna().sum().sum()
     total_cells = df.size
     missing_percentage = (total_missing / total_cells) * 100
     return total_missing, missing_percentage
 
-def _missing_statistics_per_feature(df: pd.DataFrame) -> tuple[dict[str, int], dict[str,float]]:
+def _missing_statistics_per_feature(df: pd.DataFrame) -> tuple[dict[str, int | np.integer], dict[str,float]]:
     missing_count = df.isna().sum().to_dict()
     missing_pct = ((df.isna().sum() / len(df)) * 100).to_dict()
     return missing_count, missing_pct
@@ -30,6 +33,7 @@ def _summarize_numeric(df: pd.DataFrame) -> dict[str, dict[str, float]]:
     )
 
 # Not 100% good
+@typechecked
 def _summarize_categorical(df: pd.DataFrame) -> dict:
     summary = {}
     for col in df.select_dtypes(include="int").columns:
@@ -38,9 +42,11 @@ def _summarize_categorical(df: pd.DataFrame) -> dict:
         summary[col]["Distinct"] = df[col].nunique()
     return summary
 
-def _count_classes(df: pd.DataFrame, target: str) -> int:
+@typechecked
+def _count_classes(df: pd.DataFrame, target: str) -> int | np.integer:
     return len(df[target].unique())
 
+@typechecked
 def _complexity_metrics(df: pd.DataFrame, target: str) -> dict[str, float]:
     x = df.drop([target],axis=1)
     y = df[target]
@@ -53,7 +59,8 @@ def _complexity_metrics(df: pd.DataFrame, target: str) -> dict[str, float]:
 
     return dict(zip(metrics, values))
 
-def fetch_statistics(df: pd.DataFrame, target: str = None) -> DatasetStatistics:
+@typechecked
+def fetch_statistics(df: pd.DataFrame, target: str | None = None) -> DatasetStatistics:
     """
     Compute statistics of a dataset.
 
@@ -95,7 +102,7 @@ def fetch_statistics(df: pd.DataFrame, target: str = None) -> DatasetStatistics:
     complexity_metrics = None
     if target is not None:
         n_classes = _count_classes(df,target)
-        # complexity_metrics = _complexity_metrics(df,target)
+        complexity_metrics = _complexity_metrics(df,target)
 
 
     return DatasetStatistics(

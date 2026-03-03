@@ -3,19 +3,23 @@ Module for comparing patterns.
 """
 
 from typing import Literal
+from typeguard import typechecked
 
 Occurrence = Literal["COMMON", "UNCOMMON", "RARE"]
 
 _ALLOWED = ("COMMON", "UNCOMMON", "RARE")
 
+@typechecked
 def _jaccart_similarity(features_1: set[str], features_2: set[str]) -> float:
     if len(features_1) == 0 and len(features_2) == 0:
         raise ValueError("Empty sets are not valid.")
     return len(features_1 & features_2) / len(features_1 | features_2)
 
+@typechecked
 def _compare_labels(label_1: int | str, label_2: int | str) -> int:
     return label_1 == label_2
 
+@typechecked
 def _compare_ranges(min1: float, max1: float, min2: float, max2: float) -> float:
     overlap = max(0, min(max1, max2) - max(min1, min2))
     range_len = max(max1, max2) - min(min1, min2)
@@ -24,7 +28,7 @@ def _compare_ranges(min1: float, max1: float, min2: float, max2: float) -> float
     else:
         return 0
 
-
+@typechecked
 def _compare_feature_values(features_dict_1, features_dict_2) -> float:
     common_features = set(features_dict_1.keys()) & set(features_dict_2.keys())
     if not common_features:
@@ -45,6 +49,7 @@ def _compare_feature_values(features_dict_1, features_dict_2) -> float:
             similarity.append(int(vals1 == vals2))
     return sum(similarity) / len(similarity)
 
+@typechecked
 def _validate_occurrence(occurrence: Occurrence) -> Occurrence:
     if occurrence not in _ALLOWED:
         raise ValueError(
@@ -53,6 +58,7 @@ def _validate_occurrence(occurrence: Occurrence) -> Occurrence:
         )
     return occurrence
 
+@typechecked
 def _compare_occurrence(occurrence_1: Occurrence, occurrence_2: Occurrence) -> float:
     occurrence_1 = _validate_occurrence(occurrence_1)
     occurrence_2 = _validate_occurrence(occurrence_2)
@@ -63,6 +69,7 @@ def _compare_occurrence(occurrence_1: Occurrence, occurrence_2: Occurrence) -> f
     else:
         return 0
 
+@typechecked
 def compare_patterns(pattern_1: dict, pattern_2: dict):
     """
     Compare two patterns and return a similarity score between 0 and 1, 
