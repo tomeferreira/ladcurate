@@ -13,17 +13,20 @@ from .models import DatasetStatistics
 def _duplicate_rows(df: pd.DataFrame) -> tuple[int | np.integer,float]:
     return df.duplicated().sum(), (df.duplicated().sum()/len(df))*100
 
+@typechecked
 def _mising_statistics_general(df: pd.DataFrame) -> tuple[int | np.integer, float]:
     total_missing = df.isna().sum().sum()
     total_cells = df.size
     missing_percentage = (total_missing / total_cells) * 100
     return total_missing, missing_percentage
 
+@typechecked
 def _missing_statistics_per_feature(df: pd.DataFrame) -> tuple[dict[str, int | np.integer], dict[str,float]]:
     missing_count = df.isna().sum().to_dict()
     missing_pct = ((df.isna().sum() / len(df)) * 100).to_dict()
     return missing_count, missing_pct
 
+@typechecked
 def _summarize_numeric(df: pd.DataFrame) -> dict[str, dict[str, float]]:
     return (
         df.select_dtypes(include="float")

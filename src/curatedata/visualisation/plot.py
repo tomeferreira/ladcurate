@@ -4,8 +4,9 @@ Module for visualisations.
 
 import pandas as pd
 import plotly.graph_objects as go
+from typeguard import typechecked
 
-
+@typechecked
 def performance_comparison(
         scores: dict[str, float],
         x_title: str,
@@ -53,7 +54,7 @@ def performance_comparison(
 
     return fig
 
-
+@typechecked
 def pareto_curve(
         scores: dict[str,float],
         x_title: str,
