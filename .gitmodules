@@ -1,3 +1,0 @@
-[submodule "src/curatedata/data_issues/missing_data/imputation_techniques/GAIN"]
-	path = src/curatedata/data_issues/missing_data/imputation_techniques/GAIN
-	url = https://github.com/jsyoon0823/GAIN.git

@@ -1,6 +1,5 @@
 {
-    "Context":"identifying glass types. Data is from USA Forensic Science Service.",
-    "Features": "ID Number; RI; Na; Mg; Al; Si; K; Ca; Ba; Fe",
-    "Labels": "1: building_windows_float_processed; 2: building_windows_non_float_processed; 3: vehicle_windows_float_processed; 5: containers; 6: tableware; 7: headlamps",
-    "example_instances":"1.51596,12.79,3.61,1.62,72.97,0.64,8.07,0.0,0.26,1\n1.52211,14.19,3.78,0.91,71.36,0.23,9.14,0.0,0.37,3\n1.51602,14.85,0.0,2.38,73.28,0.0,8.76,0.64,0.09,7"
+    "Context":"Identifying glass types. From USA Forensic Science Service; 6 types of glass; defined in terms of their oxide content (i.e. Na, Fe, K, etc)",
+    "Features": "RI -> Conitnuous real (refractive index); Na -> Continuous real (Sodium - weight percent in corresponding oxide); Mg -> Continuous real (Magnesium - weight percent in corresponding oxide); Al -> Continuous real (Aluminum - weight percent in corresponding oxide); Si -> Continuous real (Silicon - weight percent in corresponding oxide); K -> Continuous real (Potassium - weight percent in corresponding oxide); Ca -> Continuous real (Calcium - weight percent in corresponding oxide); Ba -> Continuous real (Barium - weight percent in corresponding oxide); Fe -> Continuous real (Iron - weight percent in corresponding oxide)",
+    "Labels": "1: building_windows_float_processed; 2: building_windows_non_float_processed; 3: vehicle_windows_float_processed; 5: containers; 6: tableware; 7: headlamps"
 }
