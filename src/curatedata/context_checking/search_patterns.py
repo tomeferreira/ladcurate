@@ -2,25 +2,8 @@
 Module for searching patterns in datasets.
 """
 
-# import json
 import pandas as pd
 from typeguard import typechecked
-
-# from ..dataset_documentation.data_card import DataCard
-
-# def load_test():
-#     """
-#     Just testing - Remove
-#     """
-#     with open("src\\curatedata\\logs\\11_34_39_01_03_2026.json", encoding="utf-8") as f:
-#         patterns = json.load(f)["response"]["patterns"]
-#     return patterns
-
-# def load_dataset(path):
-#     """
-#     Just testing - Remove
-#     """
-#     return pd.read_csv(path)
 
 @typechecked
 def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
@@ -52,11 +35,15 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
                 mask = mask & (dataset[feature_name] >= min_val) & (dataset[feature_name] <= max_val)
             else:
                 mask = mask & (dataset[feature_name] == feature_values)
+        if pattern["label"] is not None:
+            mask_final = mask & (dataset[dataset.columns[-1]] == pattern["label"])
+        else:
+            mask_final = mask
 
-        mask_final = mask & (dataset[dataset.columns[-1]] == pattern["label"])
-
-
-        count_not_label = mask.sum()
+        if pattern["label"] is not None:
+            count_not_label = mask.sum()
+        else:
+            count_not_label = "N/A"
         count = mask_final.sum()
 
         df_occurrence = dataset[mask_final]
@@ -66,17 +53,9 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
             "count": count,
             "percentage": count/len(dataset)*100,
             "count_not_label": count_not_label,
-            "accuracy": count/count_not_label*100 if count_not_label > 0 else 0,
+            "accuracy": "N/A" if count_not_label=="N/A" else (count/count_not_label*100 if count_not_label > 0 else 0),
             "features": pattern["features"],
             "matching_rows": df_occurrence.head().to_dict(orient="records")
         }
 
     return pattern_info
-
-# if __name__ == "__main__":
-#     card = DataCard("bccoimbra")
-#    patterns = load_test()
-#    pattern_dict = search_patterns_in_dataset(patterns, load_dataset("datasets\\bccoimbra.csv"))
-#    print(pattern_dict)
-#     card.update_context_checking(pattern_dict)
-#     card.render()

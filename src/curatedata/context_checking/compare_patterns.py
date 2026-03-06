@@ -16,7 +16,7 @@ def _jaccart_similarity(features_1: set[str], features_2: set[str]) -> float:
     return len(features_1 & features_2) / len(features_1 | features_2)
 
 @typechecked
-def _compare_labels(label_1: int | str, label_2: int | str) -> int:
+def _compare_labels(label_1: int | str | None, label_2: int | str | None) -> int:
     return label_1 == label_2
 
 @typechecked

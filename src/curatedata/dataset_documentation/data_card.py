@@ -79,7 +79,7 @@ class DataCard():
         target: str
     ) -> str:
         complexity_overview = ""
-        if target is not None:
+        if target is not None and self.stats.complexity_metrics is not None:
             for metric, value in self.stats.complexity_metrics.items():
                 complexity_overview += f"{metric} | {round(value,2)}\n"
 

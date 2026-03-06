@@ -48,8 +48,7 @@ def _get_numeric_features(df: pd.DataFrame) -> list[str]:
 @typechecked
 def _summarize_numeric(df: pd.DataFrame, numerical_cols = list[str]) -> dict[str, dict[str, float]]:
     return (
-        df[numerical_cols].select_dtypes(include="float")
-        .describe()
+        df[numerical_cols].describe()
         .transpose()
         .to_dict(orient="index")
     )
@@ -125,7 +124,8 @@ def fetch_statistics(df: pd.DataFrame, target: str | None = None) -> DatasetStat
     complexity_metrics = None
     if target is not None:
         n_classes = _count_classes(df,target)
-        complexity_metrics = _complexity_metrics(df,target)
+        if df.isna().sum().sum() == 0:  # Only compute complexity if no missing values
+            complexity_metrics = _complexity_metrics(df,target)
 
 
     return DatasetStatistics(

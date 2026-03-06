@@ -37,13 +37,9 @@ def impute_missing_values(
 
     for name, imputer in imputers.items():
         if imputer is not None:
-            if name != "GAIN":
-                imputer.fit(x_train)
-                x_train_imputed = pd.DataFrame(imputer.transform(x_train), columns=x_train.columns)
-                x_test_imputed = pd.DataFrame(imputer.transform(x_test), columns=x_test.columns)
-            else:
-                x_train_imputed = pd.DataFrame(imputer.fit_transform(x_train), columns=x_train.columns)
-                x_test_imputed = pd.DataFrame(imputer.fit_transform(x_test), columns=x_test.columns)
+            imputer.fit(x_train)
+            x_train_imputed = pd.DataFrame(imputer.transform(x_train), columns=x_train.columns)
+            x_test_imputed = pd.DataFrame(imputer.transform(x_test), columns=x_test.columns)
 
             x_train_imputed = apply_original_types(x_train_imputed, x_train)
             x_test_imputed = apply_original_types(x_test_imputed, x_test)

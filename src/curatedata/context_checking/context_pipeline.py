@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 from sklearn.cluster import AgglomerativeClustering
 from typeguard import typechecked
 
-from .prompt_context import get_context_patterns
+from .prompt_context import get_context_patterns_multiple_llms, get_context_patterns_single_llm
 from .search_patterns import search_patterns_in_dataset
 from .compare_patterns import compare_patterns
 
@@ -95,7 +95,8 @@ def _get_top_5_patterns_using_graph(
 def _get_top_5_patterns_using_clustering(
     similarity_matrix: np.array,
     pattern_dict_list: list,
-    n_clusters: int = 5
+    n_clusters: int = 5,
+    verbose: bool = False
 ) -> list:
     distance_matrix = 1 - similarity_matrix
 
@@ -111,7 +112,8 @@ def _get_top_5_patterns_using_clustering(
     for cluster in range(n_clusters):
         cluster_indices = np.where(labels == cluster)[0]
 
-        print(cluster_indices)
+        if verbose:
+            print(cluster_indices)
 
         best_node = None
         best_feature_count = float("inf")
@@ -128,18 +130,17 @@ def _get_top_5_patterns_using_clustering(
     return pattern_list
 
 @typechecked
-def check_context(
+def check_context_multiple_llms(
         df: pd.DataFrame,
         temperature = 0.1,
         system_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\system_prompt.txt",
-        user_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\user_prompt.txt",
+        user_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\user_prompt_report.txt",
         prompt_dataset_info_path = "src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json",
         llm_models_path = "src\\curatedata\\resources\\prompts\\llm_list.json",
         logs_path = "src\\curatedata\\logs",
         verbose = False
     ):
-    ### NOT COMPLETE ###
-    pattern_dict_list = get_context_patterns(temperature, system_prompt_template_path, user_prompt_template_path, prompt_dataset_info_path, llm_models_path, logs_path, verbose)
+    pattern_dict_list = get_context_patterns_multiple_llms(df, temperature, system_prompt_template_path, user_prompt_template_path, prompt_dataset_info_path, llm_models_path, logs_path, verbose)
 
     if len(pattern_dict_list) == 0:
         raise ValueError("No patterns found.")
@@ -166,17 +167,53 @@ def check_context(
                             sim = compare_patterns(pattern_lists[i][k], pattern_lists[j][l])
                             similarity_matrix[idx_i, idx_j] = sim
                             similarity_matrix[idx_j, idx_i] = sim
-        print(f"Similarity matrix: {similarity_matrix}")
+        if verbose:
+            print(f"Similarity matrix: {similarity_matrix}")
 
         # pattern_list = _get_top_5_patterns_using_graph(similarity_matrix, pattern_dict_list, draw_graph=False)
-        pattern_list = _get_top_5_patterns_using_clustering(similarity_matrix, pattern_dict_list, n_clusters=5)
+        pattern_list = _get_top_5_patterns_using_clustering(similarity_matrix, pattern_dict_list, n_clusters=5, verbose=verbose)
 
         search_results = search_patterns_in_dataset(pattern_list, df)
-        print(f'Search results: {search_results}')
+        print('Search results:')
+        for pattern, result in search_results.items():
+            print(f'Pattern: {pattern}')
+            print(f'Count: {result["count"]}')
+            print(f'Percentage: {result["percentage"]:.2f}%')
+            print(f'Accuracy: {result["accuracy"]:.2f}%')
+            print(f'Occurrence: {result["occurrence"]}')
+
+    return search_results
+
+@typechecked
+def check_context_single_llm(
+        df: pd.DataFrame,
+        temperature: float = 0.1,
+        llm_model: str = "openai/gpt-oss-120b:free",
+        system_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\system_prompt.txt",
+        user_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\user_prompt_report.txt",
+        prompt_dataset_info_path = "src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json",
+        logs_path = "src\\curatedata\\logs",
+        with_report = False,
+        verbose = False
+    ):
+    pattern_dict = get_context_patterns_single_llm(df, llm_model, temperature, system_prompt_template_path, user_prompt_template_path, prompt_dataset_info_path, logs_path, with_report, verbose)
+
+    if pattern_dict is None:
+        raise ValueError("No patterns found.")
+
+    search_results = search_patterns_in_dataset(pattern_dict["patterns"], df)
+
+    print('Search results:')
+    for pattern, result in search_results.items():
+        print(f'Pattern: {pattern}')
+        print(f'Count: {result["count"]}')
+        print(f'Percentage: {result["percentage"]:.2f}%')
+        print(f'Accuracy: {result["accuracy"]:.2f}%')
+        print(f'Occurrence: {result["occurrence"]}')
 
     return search_results
 
 
 if __name__ == "__main__":
     dataset = pd.read_csv("datasets/bccoimbra.csv")
-    check_context(dataset, prompt_dataset_info_path="src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json")
+    check_context_single_llm(dataset, prompt_dataset_info_path="src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json")
