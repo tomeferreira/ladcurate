@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>775</width>
-    <height>491</height>
+    <height>486</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -22,6 +22,31 @@
    </property>
    <layout class="QVBoxLayout" name="verticalLayout_2">
     <item>
+     <layout class="QHBoxLayout" name="horizontalLayout">
+      <item>
+       <widget class="QPushButton" name="data_profiling_button">
+        <property name="text">
+         <string>Data Profiling</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="visualisation_button">
+        <property name="text">
+         <string>Visualisation</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="data_issues_button">
+        <property name="text">
+         <string>Dealing with data issues</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
      <layout class="QVBoxLayout" name="verticalLayout">
       <item>
        <widget class="QStackedWidget" name="stackedWidget">
@@ -35,8 +60,46 @@
          <bool>true</bool>
         </property>
         <property name="currentIndex">
-         <number>0</number>
+         <number>3</number>
         </property>
+        <widget class="QWidget" name="start_page">
+         <widget class="QLabel" name="label">
+          <property name="geometry">
+           <rect>
+            <x>210</x>
+            <y>40</y>
+            <width>341</width>
+            <height>111</height>
+           </rect>
+          </property>
+          <property name="font">
+           <font>
+            <pointsize>48</pointsize>
+           </font>
+          </property>
+          <property name="text">
+           <string>Curate Data</string>
+          </property>
+         </widget>
+         <widget class="QPushButton" name="select_dataset_button">
+          <property name="geometry">
+           <rect>
+            <x>250</x>
+            <y>190</y>
+            <width>281</width>
+            <height>71</height>
+           </rect>
+          </property>
+          <property name="font">
+           <font>
+            <pointsize>28</pointsize>
+           </font>
+          </property>
+          <property name="text">
+           <string>Select a Dataset</string>
+          </property>
+         </widget>
+        </widget>
         <widget class="QWidget" name="data_profiling_page">
          <property name="sizePolicy">
           <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
@@ -122,8 +185,8 @@
              <property name="geometry">
               <rect>
                <x>0</x>
-               <y>-241</y>
-               <width>721</width>
+               <y>0</y>
+               <width>444</width>
                <height>602</height>
               </rect>
              </property>
@@ -392,7 +455,38 @@
          <layout class="QVBoxLayout" name="verticalLayout_8"/>
         </widget>
         <widget class="QWidget" name="visualisation_page">
-         <layout class="QVBoxLayout" name="verticalLayout_9"/>
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <layout class="QVBoxLayout" name="verticalLayout_9">
+          <item>
+           <widget class="QScrollArea" name="visualisation_scroll_area">
+            <property name="widgetResizable">
+             <bool>true</bool>
+            </property>
+            <widget class="QWidget" name="visualisation_scroll_area_contents">
+             <property name="geometry">
+              <rect>
+               <x>0</x>
+               <y>0</y>
+               <width>733</width>
+               <height>356</height>
+              </rect>
+             </property>
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+             <layout class="QVBoxLayout" name="visualisation_layout"/>
+            </widget>
+           </widget>
+          </item>
+         </layout>
         </widget>
        </widget>
       </item>
@@ -415,26 +509,20 @@
    <property name="layoutDirection">
     <enum>Qt::LayoutDirection::LeftToRight</enum>
    </property>
-   <widget class="QMenu" name="option_Data_Profiling">
+   <widget class="QMenu" name="option_file">
     <property name="title">
-     <string>Data Profiling</string>
+     <string>File</string>
     </property>
+    <addaction name="actionSelect_Dataset"/>
    </widget>
-   <widget class="QMenu" name="option_Visualisation">
-    <property name="title">
-     <string>Visualisaton</string>
-    </property>
-   </widget>
-   <widget class="QMenu" name="option_Dealing_with_data_issues">
-    <property name="title">
-     <string>Dealing with data issues</string>
-    </property>
-   </widget>
-   <addaction name="option_Data_Profiling"/>
-   <addaction name="option_Visualisation"/>
-   <addaction name="option_Dealing_with_data_issues"/>
+   <addaction name="option_file"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionSelect_Dataset">
+   <property name="text">
+    <string>Select Dataset</string>
+   </property>
+  </action>
  </widget>
  <resources/>
  <connections/>

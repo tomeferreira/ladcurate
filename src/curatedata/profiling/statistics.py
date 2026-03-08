@@ -27,7 +27,7 @@ def _missing_statistics_per_feature(df: pd.DataFrame) -> tuple[dict[str, int | n
     return missing_count, missing_pct
 
 @typechecked
-def _get_categorical_features(df: pd.DataFrame, max_unique: int = 5) -> list[str]:
+def get_categorical_features(df: pd.DataFrame, max_unique: int = 5) -> list[str]:
     categorical = df.select_dtypes(
         include=["object", "category", "string", "bool"]
     ).columns.tolist()
@@ -39,8 +39,8 @@ def _get_categorical_features(df: pd.DataFrame, max_unique: int = 5) -> list[str
     return categorical
 
 @typechecked
-def _get_numeric_features(df: pd.DataFrame) -> list[str]:
-    categorical = set(_get_categorical_features(df))
+def get_numeric_features(df: pd.DataFrame) -> list[str]:
+    categorical = set(get_categorical_features(df))
     numeric = df.select_dtypes(include=["number"]).columns
     return [col for col in numeric if col not in categorical]
 
@@ -108,13 +108,13 @@ def fetch_statistics(df: pd.DataFrame, target: str | None = None) -> DatasetStat
 
     duplicate_rows_count, duplicate_rows_percentage = _duplicate_rows(df)
 
-    numerical_cols = _get_numeric_features(df)
+    numerical_cols = get_numeric_features(df)
     if len(numerical_cols) > 0:
         numeric_summary = _summarize_numeric(df,numerical_cols)
     else:
         numeric_summary = None
 
-    categorical_cols = _get_categorical_features(df)
+    categorical_cols = get_categorical_features(df)
     if len(categorical_cols) > 0:
         categorical_summary = _summarize_categorical(df,categorical_cols)
     else:

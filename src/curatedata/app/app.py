@@ -1,23 +1,28 @@
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QHBoxLayout, QLabel, QSizePolicy,
-    QTableWidget, QTableWidgetItem, QHeaderView, QVBoxLayout, QWidget
+    QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QStackedWidget,
+    QTableWidget, QTableWidgetItem, QHeaderView, QTextEdit, QVBoxLayout, QWidget,
+    QFileDialog
 )
 from PySide6.QtCore import QFile, Qt
 from PySide6.QtUiTools import QUiLoader
+from PySide6.QtWebEngineWidgets import QWebEngineView
 
 import matplotlib
 matplotlib.use("QtAgg")
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 import matplotlib.pyplot as plt
+import plotly.express as px
+import plotly.io as pio
 
+import os
 import pandas as pd
 import missingno as msno
 import seaborn as sns
 from pathlib import Path
 from typeguard import typechecked
+from datetime import datetime
 
-
-from ..profiling.statistics import fetch_statistics
+from ..profiling.statistics import fetch_statistics, get_categorical_features, get_numeric_features
 from ..utils.load_data import load_dataset
 from ..utils.missing_data_generation import multivariate_md_generation
 from ..profiling.models import DatasetStatistics
@@ -43,6 +48,7 @@ def scroll_to_widget(scroll_area, widget: QWidget) -> None:
     pos = widget.mapTo(scroll_area.widget(), widget.rect().topLeft())
     scroll_area.verticalScrollBar().setValue(pos.y())
 
+@typechecked
 def _make_canvas(fig: plt.Figure, height: int = 300) -> FigureCanvas:
     """Helper to create, size, and draw a FigureCanvas from a figure."""
     canvas = FigureCanvas(fig)
@@ -51,6 +57,96 @@ def _make_canvas(fig: plt.Figure, height: int = 300) -> FigureCanvas:
     canvas.draw()
     plt.close(fig)
     return canvas
+
+@typechecked
+def _make_plotly_widget(fig) -> QWebEngineView:
+    html = pio.to_html(fig, include_plotlyjs="cdn", full_html=True)
+    view = QWebEngineView()
+    view.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+    view.setMinimumHeight(400)
+
+    def on_load_finished():
+        view.page().runJavaScript(
+            "document.documentElement.scrollHeight",
+            lambda height: view.setMinimumHeight(max(400, int(height)))
+        )
+
+    view.loadFinished.connect(on_load_finished)
+    view.setHtml(html)
+    return view
+
+def _make_note_button(window: QWidget, current_fig: list) -> QPushButton:
+    btn = QPushButton("Add to Data Card")
+
+    def open_note_dialog():
+        if current_fig[0] is None:
+            return
+
+        dialog = QDialog(window)
+        dialog.setWindowTitle("Explanation for Data Card")
+        dialog.setMinimumWidth(400)
+
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(QLabel("Explanation:"))
+        text_edit = QTextEdit()
+        text_edit.setPlaceholderText("Write your explanation here...")
+        text_edit.setMinimumHeight(120)
+        layout.addWidget(text_edit)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        layout.addWidget(buttons)
+
+        def save():
+            note = text_edit.toPlainText().strip()
+            if not note:
+                return
+
+            save_dir = Path("notes")
+            save_dir.mkdir(exist_ok=True)
+
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+            explanation_path = save_dir / f"note_{timestamp}.txt"
+            explanation_path.write_text(note)
+
+            img_path = save_dir / f"plot_{timestamp}.png"
+            current_fig[0].write_image(str(img_path), format="png", scale=2)
+
+            print(f"Saved note: {explanation_path}")
+            print(f"Saved plot: {img_path}")
+            dialog.accept()
+
+        buttons.accepted.connect(save)
+        buttons.rejected.connect(dialog.reject)
+        dialog.exec()
+
+    btn.clicked.connect(open_note_dialog)
+    return btn
+
+@typechecked
+def open_dataset_dialog(window):
+    file_path, _ = QFileDialog.getOpenFileName(
+        window,
+        "Select a Dataset",
+        "",
+        "Data Files (*.csv);"
+    )
+    
+    if file_path:  # user didn't cancel
+        dataset = load_dataset(file_path)
+        return dataset
+    return None
+
+@typechecked
+def clear_layout(layout) -> None:
+    """Recursively remove and delete all items from a layout."""
+    while layout.count():
+        item = layout.takeAt(0)
+        widget = item.widget()
+        if widget is not None:
+            widget.deleteLater()
+        elif item.layout() is not None:
+            clear_layout(item.layout())
 
 @typechecked
 def link_navigation_buttons(window: QWidget) -> None:
@@ -107,6 +203,7 @@ def setup_overview(window: QWidget, statistics: DatasetStatistics) -> None:
 
 @typechecked
 def setup_features(window: QWidget, statistics: DatasetStatistics) -> None:
+    clear_layout(window.features_layout)
 
     feature_data: dict = {}
     for feature, ftype in statistics.feature_types.items():
@@ -116,22 +213,24 @@ def setup_features(window: QWidget, statistics: DatasetStatistics) -> None:
             "missing_percentage": round(statistics.missing_values_percentage_per_feature[feature], 2),
         }
 
-    for feature, summary in statistics.numeric_summary.items():
-        feature_data[feature].update({
-            "mean": round(summary["mean"], 3),
-            "std":  round(summary["std"],  3),
-            "min":  round(summary["min"],  3),
-            "25%":  round(summary["25%"],  3),
-            "50%":  round(summary["50%"],  3),
-            "75%":  round(summary["75%"],  3),
-            "max":  round(summary["max"],  3),
-        })
+    if statistics.numeric_summary is not None:
+        for feature, summary in statistics.numeric_summary.items():
+            feature_data[feature].update({
+                "mean": round(summary["mean"], 3),
+                "std":  round(summary["std"],  3),
+                "min":  round(summary["min"],  3),
+                "25%":  round(summary["25%"],  3),
+                "50%":  round(summary["50%"],  3),
+                "75%":  round(summary["75%"],  3),
+                "max":  round(summary["max"],  3),
+            })
 
-    for feature, summary in statistics.categorical_summary.items():
-        feature_data[feature].update({
-            "Mode":     summary["Mode"],
-            "Distinct": summary["Distinct"],
-        })
+    if statistics.categorical_summary is not None:
+        for feature, summary in statistics.categorical_summary.items():
+            feature_data[feature].update({
+                "Mode":     summary["Mode"],
+                "Distinct": summary["Distinct"],
+            })
 
     for feature, data in feature_data.items():
         label = QLabel(f"{feature} ({data["type"]})")
@@ -176,6 +275,16 @@ def setup_features(window: QWidget, statistics: DatasetStatistics) -> None:
 
 @typechecked
 def setup_missing_data_visualizations(window: QWidget, df: pd.DataFrame) -> None:
+    clear_layout(window.md_matrix_layout)
+    clear_layout(window.md_bar_layout)
+    clear_layout(window.md_heatmap_layout)
+    clear_layout(window.md_dendrogram_layout)
+
+    if df.isnull().sum().sum() == 0:
+        for layout in [window.md_matrix_layout, window.md_bar_layout, window.md_heatmap_layout, window.md_dendrogram_layout]:
+            layout.addWidget(QLabel("No missing data found."))
+        return
+
     def create_missingno_widget(plot_type: str) -> FigureCanvas:
         fig, ax = plt.subplots()
 
@@ -199,6 +308,8 @@ def setup_missing_data_visualizations(window: QWidget, df: pd.DataFrame) -> None
 
 @typechecked
 def setup_interactions(window: QWidget, df: pd.DataFrame) -> None:
+    clear_layout(window.interactions_layout)
+
     layout = window.interactions_layout
 
     # ── Dropdowns row ─────────────────────────────────────────────
@@ -257,14 +368,18 @@ def setup_interactions(window: QWidget, df: pd.DataFrame) -> None:
 
 @typechecked
 def setup_correlation(window: QWidget, df: pd.DataFrame) -> None:
+    clear_layout(window.correlations_layout)
+
     fig, ax = plt.subplots()
-    sns.heatmap(df.corr(), annot=True, cmap="coolwarm",
+    sns.heatmap(df.corr(numeric_only=True), annot=True, cmap="coolwarm",
                 fmt=".2f", linewidths=0.5, ax=ax)
     fig.tight_layout(pad=4.0)
     window.correlations_layout.addWidget(_make_canvas(fig))
 
 @typechecked
 def setup_samples(window: QWidget, df: pd.DataFrame) -> None:
+    clear_layout(window.samples_layout)
+
     label = QLabel("First 10 samples of the dataset:")
     label.setStyleSheet("font-size: 12px; font-weight: bold;")
     window.samples_layout.addWidget(label)
@@ -284,6 +399,8 @@ def setup_samples(window: QWidget, df: pd.DataFrame) -> None:
 
 @typechecked
 def setup_duplicate_rows(window: QWidget, df: pd.DataFrame) -> None:
+    clear_layout(window.duplicate_rows_layout)
+
     label = QLabel("Duplicate rows in the dataset:")
     label.setStyleSheet("font-size: 12px; font-weight: bold;")
     window.duplicate_rows_layout.addWidget(label)
@@ -304,7 +421,174 @@ def setup_duplicate_rows(window: QWidget, df: pd.DataFrame) -> None:
         window.duplicate_rows_layout.addWidget(duplicates_table)
 
 @typechecked
-def make_interface(dataset: pd.DataFrame):
+def setup_visualisation(window: QWidget, df: pd.DataFrame) -> None:
+    clear_layout(window.visualisation_layout)
+
+    numeric_cols = get_numeric_features(df)
+    categorical_cols = get_categorical_features(df)
+
+    # ── Main layout ───────────────────────────────────────────────
+    controls_widget = QWidget()
+    controls_layout = QHBoxLayout(controls_widget)
+
+    # ── Plot type selector ────────────────────────────────────────
+    controls_layout.addWidget(QLabel("Plot:"))
+    plot_combo = QComboBox()
+    plot_combo.addItems(["Scatter Plot", "Histogram", "Box Plot", "Bar Chart"])
+    controls_layout.addWidget(plot_combo)
+
+    # ── Parameter controls ────────────────────────────────────────
+    param_stack = QStackedWidget()
+
+    # Scatter Plot
+    scatter_widget = QWidget()
+    scatter_layout = QHBoxLayout(scatter_widget)
+    scatter_layout.addWidget(QLabel("X:"))
+    scatter_x = QComboBox()
+    scatter_x.addItems(numeric_cols)
+    scatter_layout.addWidget(scatter_x)
+    scatter_layout.addWidget(QLabel("Y:"))
+    scatter_y = QComboBox()
+    scatter_y.addItems(numeric_cols)
+    scatter_y.setCurrentIndex(1 if len(numeric_cols) > 1 else 0)
+    scatter_layout.addWidget(scatter_y)
+    # Optional: color by categorical
+    scatter_layout.addWidget(QLabel("Color by:"))
+    scatter_color = QComboBox()
+    scatter_color.addItems(["None"] + categorical_cols)
+    scatter_layout.addWidget(scatter_color)
+    param_stack.addWidget(scatter_widget)   # index 0
+
+    # Histogram
+    hist_widget = QWidget()
+    hist_layout = QHBoxLayout(hist_widget)
+    hist_layout.addWidget(QLabel("Column:"))
+    hist_col = QComboBox()
+    hist_col.addItems(numeric_cols)
+    hist_layout.addWidget(hist_col)
+    # Optional: color by categorical
+    hist_layout.addWidget(QLabel("Color by:"))
+    hist_color = QComboBox()
+    hist_color.addItems(["None"] + categorical_cols)
+    hist_layout.addWidget(hist_color)
+    param_stack.addWidget(hist_widget)      # index 1
+
+    # Box Plot
+    box_widget = QWidget()
+    box_layout = QHBoxLayout(box_widget)
+    box_layout.addWidget(QLabel("Column:"))
+    box_col = QComboBox()
+    box_col.addItems(numeric_cols)
+    box_layout.addWidget(box_col)
+    box_layout.addWidget(QLabel("Group by:"))
+    box_group = QComboBox()
+    box_group.addItems(["None"] + categorical_cols)
+    box_layout.addWidget(box_group)
+    param_stack.addWidget(box_widget)       # index 2
+
+    # Bar Chart
+    bar_widget = QWidget()
+    bar_layout = QHBoxLayout(bar_widget)
+    bar_layout.addWidget(QLabel("Column:"))
+    bar_col = QComboBox()
+    bar_col.addItems(categorical_cols)
+    bar_layout.addWidget(bar_col)
+    param_stack.addWidget(bar_widget)       # index 3
+
+    controls_layout.addWidget(param_stack)
+
+    # ── Canvas area ───────────────────────────────────────────────
+    canvas_container = QVBoxLayout()
+    canvas_holder = QWidget()
+    canvas_holder.setLayout(canvas_container)
+    canvas_holder.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+    current_view = [None]
+    current_fig = [None]
+
+    def update_plot() -> None:
+        if current_view[0] is not None:
+            current_view[0].deleteLater()
+            current_view[0] = None
+
+        plot_type = plot_combo.currentText()
+        color_col = None
+
+        if plot_type == "Scatter Plot":
+            color = scatter_color.currentText()
+            color_col = color if color != "None" else None
+            fig = px.scatter(
+                df,
+                x=scatter_x.currentText(),
+                y=scatter_y.currentText(),
+                color=color_col,
+                opacity=0.5,
+            )
+
+        elif plot_type == "Histogram":
+            color = hist_color.currentText()
+            color_col = color if color != "None" else None
+            fig = px.histogram(
+                df,
+                x=hist_col.currentText(),
+                color=color_col,
+                nbins=20,
+                barmode="overlay",
+            )
+
+        elif plot_type == "Box Plot":
+            group = box_group.currentText()
+            fig = px.box(
+                df,
+                y=box_col.currentText(),
+                x=group if group != "None" else None,
+            )
+
+        elif plot_type == "Bar Chart":
+            counts = df[bar_col.currentText()].value_counts().reset_index()
+            counts.columns = [bar_col.currentText(), "Count"]
+            fig = px.bar(
+                counts,
+                x=bar_col.currentText(),
+                y="Count",
+            )
+
+        if plot_type in ["Scatter Plot", "Histogram", "Box Plot", "Bar Chart"]:
+            current_fig[0] = fig
+
+            view = _make_plotly_widget(fig)
+            canvas_container.addWidget(view)
+            current_view[0] = view
+
+    # ── Connect signals ───────────────────────────────────────────
+    plot_combo.currentIndexChanged.connect(param_stack.setCurrentIndex)
+    plot_combo.currentIndexChanged.connect(update_plot)
+    scatter_x.currentIndexChanged.connect(update_plot)
+    scatter_y.currentIndexChanged.connect(update_plot)
+    scatter_color.currentIndexChanged.connect(update_plot)
+    hist_col.currentIndexChanged.connect(update_plot)
+    hist_color.currentIndexChanged.connect(update_plot)
+    box_col.currentIndexChanged.connect(update_plot)
+    box_group.currentIndexChanged.connect(update_plot)
+    bar_col.currentIndexChanged.connect(update_plot)
+
+    # ── Bottom bar with note button ───────────────────────────────
+    bottom_bar = QWidget()
+    bottom_layout = QHBoxLayout(bottom_bar)
+    bottom_layout.addStretch()
+    note_btn = _make_note_button(window, current_fig)
+    bottom_layout.addWidget(note_btn)
+
+    window.visualisation_layout.addWidget(controls_widget)
+    window.visualisation_layout.addWidget(canvas_holder, stretch=1)
+    window.visualisation_layout.addWidget(bottom_bar)
+
+    canvas_holder.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+    update_plot()
+
+
+@typechecked
+def make_interface() -> None:
     app = QApplication([])
 
     plt.rcParams.update({"font.size": 8})
@@ -317,44 +601,75 @@ def make_interface(dataset: pd.DataFrame):
     window = loader.load(file)
     file.close()
 
-    window.option_Data_Profiling.aboutToShow.connect(
+    def on_dataset_selected(window, file_path):
+        dataset = load_dataset(file_path)
+        # x = dataset.iloc[:, :-1]
+        # y  = dataset.iloc[:, -1]
+        # x_miss, y_miss = multivariate_md_generation(x,y, method="MCAR", missing_rate=7)
+        # dataset = x_miss.copy()
+        # dataset["target"] = y_miss
+
+        statistics = fetch_statistics(dataset)
+
+        window.data_profiling_button.setEnabled(True)
+        window.visualisation_button.setEnabled(True)
+        window.data_issues_button.setEnabled(True)
+
+        ##### Data Profiling Page Setup #####
+
+        setup_overview(window, statistics)
+        setup_features(window, statistics)
+        setup_interactions(window, dataset)
+        setup_correlation(window, dataset)
+        setup_missing_data_visualizations(window, dataset)
+        setup_samples(window, dataset)
+        setup_duplicate_rows(window, dataset)
+
+        ##### Visualisation Page Setup #####
+
+        setup_visualisation(window, dataset)
+
+        window.stackedWidget.setCurrentWidget(window.data_profiling_page)
+
+    window.actionSelect_Dataset.triggered.connect(
+        lambda: (
+            path := QFileDialog.getOpenFileName(
+                window, "Select Dataset", "",
+                "Data Files (*.csv)"
+            )[0]
+        ) and on_dataset_selected(window, path)
+    )
+
+    window.select_dataset_button.clicked.connect(
+        lambda: (
+            path := QFileDialog.getOpenFileName(
+                window, "Select Dataset", "",
+                "Data Files (*.csv)"
+            )[0]
+        ) and on_dataset_selected(window, path)
+    )
+
+    window.stackedWidget.setCurrentWidget(window.start_page)
+    window.data_profiling_button.clicked.connect(
         lambda: window.stackedWidget.setCurrentWidget(window.data_profiling_page)
     )
-    window.option_Visualisation.aboutToShow.connect(
+    window.visualisation_button.clicked.connect(
         lambda: window.stackedWidget.setCurrentWidget(window.visualisation_page)
     )
-    window.option_Dealing_with_data_issues.aboutToShow.connect(
+    window.data_issues_button.clicked.connect(
         lambda: window.stackedWidget.setCurrentWidget(window.data_issues_page)
     )
 
     ###### Link Navigation Buttons ##########
     link_navigation_buttons(window)
-    ######## Statistics Table ###############
-    statistics = fetch_statistics(dataset)
-    setup_overview(window, statistics)
-    ######## Features Table #################
-    setup_features(window, statistics)
-    ###### Interactions Tab #################
-    setup_interactions(window, dataset)
-    ###### Correlations Tab #################
-    setup_correlation(window, dataset)
-    ###### Missing Data Visualizations ######
-    setup_missing_data_visualizations(window, dataset)
-    ###### Samples Tab ######################
-    setup_samples(window, dataset)
-    ###### Duplicate Rows Tab ###############
-    setup_duplicate_rows(window, dataset)
-    #########################################
+
+    window.data_profiling_button.setEnabled(False)
+    window.visualisation_button.setEnabled(False)
+    window.data_issues_button.setEnabled(False)
 
     window.show()
     app.exec()
 
 
 if __name__ == "__main__":
-    dataset = load_dataset("datasets/bccoimbra.csv")
-    x = dataset.iloc[:, :-1]
-    y  = dataset.iloc[:, -1]
-    x_miss, y_miss = multivariate_md_generation(x,y, method="MCAR", missing_rate=7)
-    dataset = x_miss.copy()
-    dataset["target"] = y_miss
-    make_interface(dataset)
+    make_interface()
