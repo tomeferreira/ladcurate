@@ -52,7 +52,7 @@
           }
         },
         "label": {
-          "type": ["integer", "null"]
+          "type": ["integer", "string", "null"]
         },
         "description": {
           "type": "string"

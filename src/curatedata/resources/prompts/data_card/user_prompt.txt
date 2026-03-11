@@ -1,6 +1,9 @@
 **Dataset Report:**
 {{ report }}
 
+**Dataset Information:**
+{{ information }}
+
 **Data Card Template:**
 {{ template }}
 

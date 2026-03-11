@@ -138,9 +138,10 @@ def check_context_multiple_llms(
         prompt_dataset_info_path = "src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json",
         llm_models_path = "src\\curatedata\\resources\\prompts\\llm_list.json",
         logs_path = "src\\curatedata\\logs",
+        with_report = False,
         verbose = False
     ):
-    pattern_dict_list = get_context_patterns_multiple_llms(df, temperature, system_prompt_template_path, user_prompt_template_path, prompt_dataset_info_path, llm_models_path, logs_path, verbose)
+    pattern_dict_list = get_context_patterns_multiple_llms(df, temperature, system_prompt_template_path, user_prompt_template_path, prompt_dataset_info_path, llm_models_path, logs_path, with_report, verbose)
 
     if len(pattern_dict_list) == 0:
         raise ValueError("No patterns found.")
@@ -174,13 +175,13 @@ def check_context_multiple_llms(
         pattern_list = _get_top_5_patterns_using_clustering(similarity_matrix, pattern_dict_list, n_clusters=5, verbose=verbose)
 
         search_results = search_patterns_in_dataset(pattern_list, df)
-        print('Search results:')
+        print("Search results:")
         for pattern, result in search_results.items():
-            print(f'Pattern: {pattern}')
-            print(f'Count: {result["count"]}')
-            print(f'Percentage: {result["percentage"]:.2f}%')
-            print(f'Accuracy: {result["accuracy"]:.2f}%')
-            print(f'Occurrence: {result["occurrence"]}')
+            print(f"Pattern: {pattern}")
+            print(f"Count: {result["count"]}")
+            print(f"Percentage: {result["percentage"]:.2f}%")
+            print(f"Accuracy: {result["accuracy"]}%")
+            print(f"Occurrence: {result["occurrence"]}")
 
     return search_results
 
@@ -203,17 +204,17 @@ def check_context_single_llm(
 
     search_results = search_patterns_in_dataset(pattern_dict["patterns"], df)
 
-    print('Search results:')
+    print("Search results:")
     for pattern, result in search_results.items():
-        print(f'Pattern: {pattern}')
-        print(f'Count: {result["count"]}')
-        print(f'Percentage: {result["percentage"]:.2f}%')
-        print(f'Accuracy: {result["accuracy"]:.2f}%')
-        print(f'Occurrence: {result["occurrence"]}')
+        print(f"Pattern: {pattern}")
+        print(f"Count: {result["count"]}")
+        print(f"Percentage: {result["percentage"]:.2f}%")
+        print(f"Accuracy: {result["accuracy"]}%")
+        print(f"Occurrence: {result["occurrence"]}")
 
     return search_results
 
 
 if __name__ == "__main__":
-    dataset = pd.read_csv("datasets/bccoimbra.csv")
-    check_context_single_llm(dataset, prompt_dataset_info_path="src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json")
+    dataset = pd.read_csv("datasets/yeast.csv")
+    check_context_multiple_llms(dataset, with_report=True, prompt_dataset_info_path="src\\curatedata\\resources\\prompts\\dataset_info\\yeast.json")

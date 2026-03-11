@@ -24,7 +24,7 @@ PATTERN:
 					| RANGE 
 					| List[CATEGORICAL_VALUE]
 },
-"label": Int | null,
+"label": Int | String | null,
 "description": String,
 "occurrence": String "RARE" | "UNCOMMON" | "COMMON"
 }

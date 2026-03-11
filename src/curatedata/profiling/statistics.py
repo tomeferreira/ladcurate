@@ -46,15 +46,16 @@ def get_numeric_features(df: pd.DataFrame) -> list[str]:
 
 
 @typechecked
-def _summarize_numeric(df: pd.DataFrame, numerical_cols = list[str]) -> dict[str, dict[str, float]]:
+def summarize_numeric(df: pd.DataFrame, numerical_cols = list[str]) -> dict[str, dict[str, float]]:
     return (
         df[numerical_cols].describe()
         .transpose()
+        .round(3)
         .to_dict(orient="index")
     )
 
 @typechecked
-def _summarize_categorical(df: pd.DataFrame, categorical_cols = list[str]) -> dict:
+def summarize_categorical(df: pd.DataFrame, categorical_cols = list[str]) -> dict:
     summary = {}
     for col in categorical_cols:
         summary[col] = {}
@@ -110,13 +111,13 @@ def fetch_statistics(df: pd.DataFrame, target: str | None = None) -> DatasetStat
 
     numerical_cols = get_numeric_features(df)
     if len(numerical_cols) > 0:
-        numeric_summary = _summarize_numeric(df,numerical_cols)
+        numeric_summary = summarize_numeric(df,numerical_cols)
     else:
         numeric_summary = None
 
     categorical_cols = get_categorical_features(df)
     if len(categorical_cols) > 0:
-        categorical_summary = _summarize_categorical(df,categorical_cols)
+        categorical_summary = summarize_categorical(df,categorical_cols)
     else:
         categorical_summary = None
 

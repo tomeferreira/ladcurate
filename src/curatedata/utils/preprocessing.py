@@ -6,28 +6,53 @@ import pandas as pd
 from sklearn.preprocessing import MinMaxScaler, LabelEncoder
 from typeguard import typechecked
 
+from ..profiling.statistics import get_categorical_features
+
 @typechecked
 def preprocess_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     x = df.iloc[:, :-1]
+    for col in x.columns:
+        if x[col].dtype == "object":
+            le_x = LabelEncoder()
+            le_x.fit(x[col])
+            x[col] = pd.Series(le_x.transform(x[col]), index=x.index, name=col)
     y = df.iloc[:, -1]
-    x = one_hot_encode(x)
-    le = LabelEncoder()
-    le.fit(y)
-    y = pd.Series(le.transform(y), index=df.index, name=df.columns[-1])
+    le_y = LabelEncoder()
+    le_y.fit(y)
+    y = pd.Series(le_y.transform(y), index=df.index, name=df.columns[-1])
 
     return x, y
 
 @typechecked
-def one_hot_encode(x: pd.DataFrame) -> pd.DataFrame:
+def one_hot_encode(df: pd.DataFrame) -> pd.DataFrame:
     """
     One-hot encode the categorical features in the input DataFrame.
     
-    :param x: Dataframe to be one-hot encoded
-    :type x: pd.DataFrame
+    :param df: Dataframe to be one-hot encoded
+    :type df: pd.DataFrame
     :return: One-hot encoded DataFrame
     :rtype: DataFrame
     """
-    return pd.get_dummies(x, drop_first=False)
+
+    df = df.copy()
+
+    columns = get_categorical_features(df)
+
+    encoded_parts = []
+    nan_masks = {}
+
+    for col in columns:
+        nan_masks[col] = df[col].isna()
+        dummies = pd.get_dummies(df[col], prefix=col, drop_first=False)
+
+        dummies.loc[nan_masks[col]] = pd.NA
+
+        encoded_parts.append(dummies)
+
+    df = df.drop(columns=columns)
+    df_encoded = pd.concat([df] + encoded_parts, axis=1)
+
+    return df_encoded
 
 @typechecked
 def normalize(x_train: pd.DataFrame, x_test: pd.DataFrame | None) -> tuple[pd.DataFrame, pd.DataFrame | None]:
