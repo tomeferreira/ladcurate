@@ -1,0 +1,29 @@
+**Dataset Context:**
+{{ context }}
+
+**Input Features:**
+{{ features }}
+
+**Labels:**
+{{ labels }}
+
+**Additional Context:**
+{{ report }}
+
+Using domain knowledge and the information provided, identify any data issues likely to exist in this dataset.
+
+Strictly follow this schema:
+```json
+DATA_ISSUE:
+{
+	"data_issue": String,
+	"likely_occurs": Boolean,
+	"reasoning": String
+}
+DATASET:
+{
+	"data_issues": [DATA_ISSUE]
+}
+```
+
+**JSON Response:**

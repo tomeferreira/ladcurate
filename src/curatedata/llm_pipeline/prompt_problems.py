@@ -1,0 +1,138 @@
+
+import json
+import time
+import json5
+import re
+import os
+import pandas as pd
+from pathlib import Path
+from jinja2 import Template
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import SystemMessage, HumanMessage
+from jsonschema import validate, ValidationError
+from typeguard import typechecked
+
+from src.curatedata.loggers.loggers import RunLogger
+from src.curatedata.utils.load_data import load_dataset
+from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
+
+load_dotenv()
+
+@typechecked
+def _static_llm_call(
+            llm_model: str,
+            system_prompt: str,
+            user_prompt: str,
+            temperature: float = 0.1
+        ) -> str:
+    llm = ChatOpenAI(
+        model=llm_model,
+        base_url="https://openrouter.ai/api/v1",
+        api_key=os.getenv("OPEN_ROUTER_KEY"),
+        temperature=temperature,
+        extra_body={"reasoning": {"enabled": True}}
+    )
+    messages = [
+        SystemMessage(content=system_prompt),
+        HumanMessage(content=user_prompt)
+    ]
+    response = llm.invoke(messages)
+    return response.content
+
+@typechecked
+def get_data_problems(
+          df: pd.DataFrame,
+          llm_model: str,
+          logger: RunLogger,
+          temperature: float = 0.1,
+          system_prompt_template_path: str = "src\\curatedata\\resources\\prompts\\problems\\system_prompt.txt",
+          user_prompt_template_path: str = "src\\curatedata\\resources\\prompts\\problems\\user_prompt.txt",
+          prompt_dataset_info_path: str = "src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json",
+          with_report: bool = False,
+          verbose: bool = False
+    ) -> dict:
+
+    user_prompt_template = Path(user_prompt_template_path).read_text(encoding="utf-8")
+    system_prompt_template = Path(system_prompt_template_path).read_text(encoding="utf-8")
+    dataset_info = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
+    user_prompt = Template(user_prompt_template)
+    system_prompt = Template(system_prompt_template).render()
+
+    if with_report:
+        report = get_ydataprofiling_report_summary(df)
+
+        user_prompt = user_prompt.render(
+            context=dataset_info["Context"],
+            features=dataset_info["Features"],
+            labels=dataset_info["Labels"],
+            report=report
+        )
+    else:
+        user_prompt = user_prompt.render(
+            context=dataset_info["Context"],
+            features=dataset_info["Features"],
+            labels=dataset_info["Labels"],
+        )
+
+    with open("src\\curatedata\\resources\\schemas\\problem.json", "r", encoding="utf-8") as f:
+        schema = json.load(f)
+
+    valid = False
+    while not valid:
+
+        try:
+            response = _static_llm_call(llm_model, system_prompt, user_prompt, temperature)
+        except Exception as e:
+            print(f"Error getting response from model {llm_model}: {e}")
+            print("Waiting 30s and trying again...")
+            time.sleep(30)
+            continue
+
+        if verbose:
+            print("=" * 50)
+            print(f"{llm_model} response:")
+            print(response)
+
+        json_string_without_think = re.sub(r"<think>.*?</think>","",response, flags=re.DOTALL).strip()
+
+        start = json_string_without_think.find("{")
+        end = json_string_without_think.rfind("}")
+
+        if start != -1 and end != -1:
+            json_text = json_string_without_think[start:end+1]
+        else:
+            print("No JSON object found in response")
+            continue
+
+        data_dict = json5.loads(json_text)
+
+        if verbose:
+            print(f"{llm_model} parsed response:")
+            print(data_dict)
+
+        try:
+            validate(instance=data_dict, schema=schema)
+            valid = True
+        except ValidationError as e:
+            print(f"Validation error for model {llm_model}: {e}")
+            print("Trying again...")
+            continue
+
+        log = {
+            "model": llm_model,
+            "temp": temperature,
+            "top-k": None,
+            "system_prompt": system_prompt,
+            "user_prompt": user_prompt,
+            "response": data_dict
+        }
+
+        logger.log_step_json_report(step="problems", report=log)
+
+    return data_dict
+
+if __name__ == "__main__":
+    dataset = load_dataset("datasets\\bccoimbra.csv")
+    logger = RunLogger(run_id="test_problems")
+    get_data_problems(dataset, llm_model="openai/gpt-oss-120b:free", logger=logger, temperature=0.1, with_report=True, verbose=True)
