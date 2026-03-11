@@ -2,6 +2,7 @@
 Module for checking the context of a dataset using patterns extracted from LLM responses.
 """
 
+import json
 import pandas as pd
 import networkx as nx
 import numpy as np
@@ -9,9 +10,10 @@ import matplotlib.pyplot as plt
 from sklearn.cluster import AgglomerativeClustering
 from typeguard import typechecked
 
-from .prompt_context import get_context_patterns_multiple_llms, get_context_patterns_single_llm
+from .prompt_context import get_context_patterns
 from .search_patterns import search_patterns_in_dataset
 from .compare_patterns import compare_patterns
+from ..loggers.loggers import RunLogger
 
 @typechecked
 def _build_similarity_graph(
@@ -143,15 +145,24 @@ def check_context_multiple_llms(
         with_report = False,
         verbose = False
     ):
-    pattern_dict_list = get_context_patterns_multiple_llms(df,
-                                                           temperature,
-                                                           system_prompt_template_path,
-                                                           user_prompt_template_path,
-                                                           prompt_dataset_info_path,
-                                                           llm_models_path,
-                                                           logs_path,
-                                                           with_report,
-                                                           verbose)
+
+    with open(llm_models_path, "r", encoding="utf-8") as f:
+        models = json.load(f)["models"]
+
+    pattern_dict_list = []
+    for model in models:
+        logger = RunLogger(run_id=f"context_checking_{model}", base_log_dir=logs_path)
+        patterns = get_context_patterns(df,
+                                        model,
+                                        logger,
+                                        temperature,
+                                        system_prompt_template_path,
+                                        user_prompt_template_path,
+                                        prompt_dataset_info_path,
+                                        logs_path,
+                                        with_report,
+                                        verbose)
+        pattern_dict_list.append(patterns)
 
     if len(pattern_dict_list) == 0:
         raise ValueError("No patterns found.")
@@ -201,6 +212,7 @@ def check_context_multiple_llms(
 @typechecked
 def check_context_single_llm(
         df: pd.DataFrame,
+        logger: RunLogger,
         temperature: float = 0.1,
         llm_model: str = "openai/gpt-oss-120b:free",
         system_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\system_prompt.txt",
@@ -210,15 +222,16 @@ def check_context_single_llm(
         with_report = False,
         verbose = False
     ):
-    pattern_dict = get_context_patterns_single_llm(df,
-                                                   llm_model,
-                                                   temperature,
-                                                   system_prompt_template_path,
-                                                   user_prompt_template_path,
-                                                   prompt_dataset_info_path,
-                                                   logs_path,
-                                                   with_report,
-                                                   verbose)
+    pattern_dict = get_context_patterns(df,
+                                        llm_model,
+                                        logger,
+                                        temperature,
+                                        system_prompt_template_path,
+                                        user_prompt_template_path,
+                                        prompt_dataset_info_path,
+                                        logs_path,
+                                        with_report,
+                                        verbose)
 
     if pattern_dict is None:
         raise ValueError("No patterns found.")
@@ -238,6 +251,8 @@ def check_context_single_llm(
 
 if __name__ == "__main__":
     dataset = pd.read_csv("datasets/yeast.csv")
-    check_context_multiple_llms(dataset,
-                                with_report=True,
-                                prompt_dataset_info_path="src\\curatedata\\resources\\prompts\\dataset_info\\yeast.json")
+    logger = RunLogger(run_id="test_context_checking", base_log_dir="src\\curatedata\\logs")
+    check_context_single_llm(dataset,
+                             logger,
+                             with_report=True,
+                             prompt_dataset_info_path="src\\curatedata\\resources\\prompts\\dataset_info\\yeast.json")
