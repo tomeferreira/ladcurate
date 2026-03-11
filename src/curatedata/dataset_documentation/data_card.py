@@ -68,8 +68,10 @@ class DataCard():
         general_statistics += f"Nº features | {self.stats.n_features}\n"
         if target is not None:
             general_statistics += f"Nº classes | {self.stats.n_classes}\n"
-        general_statistics += f"Nº missing cells | {self.stats.missing_values_count}\n% of missing cells | {round(self.stats.missing_values_percentage,2)}\n"
-        general_statistics += f"Nº duplicate rows | {self.stats.duplicate_rows_count}\n% of duplicate rows | {round(self.stats.duplicate_rows_percentage,2)}\n"
+        general_statistics += f"Nº missing cells | {self.stats.missing_values_count}\n"
+        general_statistics += f"% of missing cells | {round(self.stats.missing_values_percentage,2)}\n"
+        general_statistics += f"Nº duplicate rows | {self.stats.duplicate_rows_count}\n"
+        general_statistics += f"% of duplicate rows | {round(self.stats.duplicate_rows_percentage,2)}\n"
 
         return general_statistics
 

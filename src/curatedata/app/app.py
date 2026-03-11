@@ -1,31 +1,28 @@
+import pandas as pd
+import missingno as msno
+import seaborn as sns
+import matplotlib
+import matplotlib.pyplot as plt
+import plotly.express as px
+import plotly.io as pio
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QStackedWidget,
-    QTableWidget, QTableWidgetItem, QHeaderView, QTextEdit, QVBoxLayout, QWidget,
-    QFileDialog
+    QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QPushButton,
+    QSizePolicy, QStackedWidget, QTableWidget, QTableWidgetItem, QHeaderView,
+    QTextEdit, QVBoxLayout, QWidget, QFileDialog
 )
 from PySide6.QtCore import QFile, Qt
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWebEngineWidgets import QWebEngineView
-
-import matplotlib
-matplotlib.use("QtAgg")
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-import matplotlib.pyplot as plt
-import plotly.express as px
-import plotly.io as pio
-
-import os
-import pandas as pd
-import missingno as msno
-import seaborn as sns
 from pathlib import Path
 from typeguard import typechecked
 from datetime import datetime
-
 from ..profiling.statistics import fetch_statistics, get_categorical_features, get_numeric_features
 from ..utils.load_data import load_dataset
-from ..utils.missing_data_generation import multivariate_md_generation
+# from ..utils.missing_data_generation import multivariate_md_generation
 from ..profiling.models import DatasetStatistics
+
+matplotlib.use("QtAgg")
 
 @typechecked
 def fit_table_to_contents(table) -> None:
@@ -131,7 +128,7 @@ def open_dataset_dialog(window):
         "",
         "Data Files (*.csv);"
     )
-    
+
     if file_path:  # user didn't cancel
         dataset = load_dataset(file_path)
         return dataset
@@ -199,7 +196,7 @@ def setup_overview(window: QWidget, statistics: DatasetStatistics) -> None:
     window.statistics_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
     fit_table_to_contents(window.statistics_table)
     window.insights_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-    fit_table_to_contents(window.insights_table) 
+    fit_table_to_contents(window.insights_table)
 
 @typechecked
 def setup_features(window: QWidget, statistics: DatasetStatistics) -> None:
@@ -281,7 +278,11 @@ def setup_missing_data_visualizations(window: QWidget, df: pd.DataFrame) -> None
     clear_layout(window.md_dendrogram_layout)
 
     if df.isnull().sum().sum() == 0:
-        for layout in [window.md_matrix_layout, window.md_bar_layout, window.md_heatmap_layout, window.md_dendrogram_layout]:
+        missing_data_layouts = [window.md_matrix_layout,
+                                window.md_bar_layout,
+                                window.md_heatmap_layout,
+                                window.md_dendrogram_layout]
+        for layout in missing_data_layouts:
             layout.addWidget(QLabel("No missing data found."))
         return
 

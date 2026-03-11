@@ -1,5 +1,6 @@
 """
-Module containing utility functions for preprocessing data, such as one-hot encoding and normalization.
+Module containing utility functions for preprocessing data, 
+such as one-hot encoding and normalization.
 """
 
 import pandas as pd
@@ -55,7 +56,10 @@ def one_hot_encode(df: pd.DataFrame) -> pd.DataFrame:
     return df_encoded
 
 @typechecked
-def normalize(x_train: pd.DataFrame, x_test: pd.DataFrame | None) -> tuple[pd.DataFrame, pd.DataFrame | None]:
+def normalize(
+    x_train: pd.DataFrame,
+    x_test: pd.DataFrame | None
+    ) -> tuple[pd.DataFrame, pd.DataFrame | None]:
     """
     Normalize the test and train data using MinMaxScaler,
     fitting the scaler only on the training data to prevent data leakage.

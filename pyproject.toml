@@ -1,0 +1,2 @@
+[tool.pylint.MASTER]
+ignore = ["src\curatedata\data_issues\missing_data\imputation_techniques\gain.py"]

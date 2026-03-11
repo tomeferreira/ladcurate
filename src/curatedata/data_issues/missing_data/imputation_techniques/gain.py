@@ -5,7 +5,7 @@ import numpy as np
 class GAIN:
 
     def normalization(self, data, parameters=None):
-        '''Normalize data in [0, 1] range.
+        """Normalize data in [0, 1] range.
 
     Args:
       - data: original data
@@ -13,7 +13,7 @@ class GAIN:
     Returns:
       - norm_data: normalized data
       - norm_parameters: min_val, max_val for each feature for renormalization
-    '''
+    """
 
         # Parameters
         _, dim = data.shape
@@ -33,12 +33,12 @@ class GAIN:
                 norm_data[:, i] = norm_data[:, i] / (np.nanmax(norm_data[:, i]) + 1e-6)
 
                 # Return norm_parameters for renormalization
-            norm_parameters = {'min_val': min_val,
-                               'max_val': max_val}
+            norm_parameters = {"min_val": min_val,
+                               "max_val": max_val}
 
         else:
-            min_val = parameters['min_val']
-            max_val = parameters['max_val']
+            min_val = parameters["min_val"]
+            max_val = parameters["max_val"]
 
             # For each dimension
             for i in range(dim):
@@ -50,7 +50,7 @@ class GAIN:
         return norm_data, norm_parameters
 
     def renormalization(self, norm_data, norm_parameters):
-        '''Renormalize data from [0, 1] range to the original range.
+        """Renormalize data from [0, 1] range to the original range.
 
     Args:
       - norm_data: normalized data
@@ -58,10 +58,10 @@ class GAIN:
 
     Returns:
       - renorm_data: renormalized original data
-    '''
+    """
 
-        min_val = norm_parameters['min_val']
-        max_val = norm_parameters['max_val']
+        min_val = norm_parameters["min_val"]
+        max_val = norm_parameters["max_val"]
 
         _, dim = norm_data.shape
         renorm_data = norm_data.copy()
@@ -73,7 +73,7 @@ class GAIN:
         return renorm_data
 
     def rounding(self, imputed_data, data_x):
-        '''Round imputed data for categorical variables.
+        """Round imputed data for categorical variables.
 
     Args:
       - imputed_data: imputed data
@@ -81,7 +81,7 @@ class GAIN:
 
     Returns:
       - rounded_data: rounded imputed data
-    '''
+    """
 
         _, dim = data_x.shape
         rounded_data = imputed_data.copy()
@@ -95,20 +95,20 @@ class GAIN:
         return rounded_data
 
     def xavier_init(self, size):
-        '''Xavier initialization.
+        """Xavier initialization.
 
     Args:
       - size: vector size
 
     Returns:
       - initialized random vector.
-    '''
+    """
         in_dim = size[0]
         xavier_stddev = 1. / tf.sqrt(in_dim / 2.)
         return tf.random_normal(shape=size, stddev=xavier_stddev)
 
     def binary_sampler(self, p, rows, cols):
-        '''Sample binary random variables.
+        """Sample binary random variables.
 
     Args:
       - p: probability of 1
@@ -117,13 +117,13 @@ class GAIN:
 
     Returns:
       - binary_random_matrix: generated binary random matrix.
-    '''
+    """
         unif_random_matrix = np.random.uniform(0., 1., size=[rows, cols])
         binary_random_matrix = 1 * (unif_random_matrix < p)
         return binary_random_matrix
 
     def uniform_sampler(self, low, high, rows, cols):
-        '''Sample uniform random variables.
+        """Sample uniform random variables.
 
     Args:
       - low: low limit
@@ -133,11 +133,11 @@ class GAIN:
 
     Returns:
       - uniform_random_matrix: generated uniform random matrix.
-    '''
+    """
         return np.random.uniform(low, high, size=[rows, cols])
 
     def sample_batch_index(self, total, batch_size):
-        '''Sample index of the mini-batch.
+        """Sample index of the mini-batch.
 
     Args:
       - total: total number of samples
@@ -145,7 +145,7 @@ class GAIN:
 
     Returns:
       - batch_idx: batch index
-    '''
+    """
         total_idx = np.random.permutation(total)
         batch_idx = total_idx[:batch_size]
         return batch_idx
@@ -163,10 +163,10 @@ class GAIN:
         data_m_train = 1 - np.isnan(data_train)
 
         # System parameters
-        batch_size = gain_parameters['batch_size']
-        hint_rate = gain_parameters['hint_rate']
-        alpha = gain_parameters['alpha']
-        iterations = gain_parameters['iterations']
+        batch_size = gain_parameters["batch_size"]
+        hint_rate = gain_parameters["hint_rate"]
+        alpha = gain_parameters["alpha"]
+        iterations = gain_parameters["iterations"]
 
         # Other parameters
         no_train, dim = data_train.shape
@@ -284,20 +284,6 @@ class GAIN:
             _, G_loss_curr, MSE_loss_curr = \
                 sess.run([G_solver, G_loss_temp, MSE_loss],
                          feed_dict={self.X: X_mb, self.M: M_mb, H: H_mb})
-            
-            if it % 50 == 0:  # Print every 100 iterations
-                print(f"Iter {it:5d} | D_loss: {D_loss_curr:.4f} | G_loss: {G_loss_curr:.4f}")
-                
-                # Check for NaN - this is collapse
-                if np.isnan(D_loss_curr) or np.isnan(G_loss_curr):
-                    print("WARNING: NaN detected - model has collapsed!")
-                    break
-                    
-                # Check for degenerate values
-                if D_loss_curr < 1e-6:
-                    print("WARNING: Discriminator loss near zero - possible collapse!")
-                if G_loss_curr > 1e4:
-                    print("WARNING: Generator loss exploding!")
 
     def predict(self, data_test):
         data_m_test = 1 - np.isnan(data_test)

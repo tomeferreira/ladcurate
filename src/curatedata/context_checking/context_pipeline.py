@@ -20,12 +20,12 @@ def _build_similarity_graph(
         similarity_threshold: float
     ) -> nx.Graph:
 
-    G = nx.Graph()
+    graph = nx.Graph()
 
     # Add nodes
     for i in range(n_patterns):
         # Assuming each response has 5 patterns, adjust as necessary
-        G.add_node(i, llm_id=i//5, pattern_id=i%5)
+        graph.add_node(i, llm_id=i//5, pattern_id=i%5)
 
     # Add edges based on threshold
     mask = np.triu(similarity_matrix >= similarity_threshold, k=1)
@@ -33,9 +33,9 @@ def _build_similarity_graph(
     edges = np.argwhere(mask)
 
     for i, j in edges:
-        G.add_edge(int(i), int(j), weight=float(similarity_matrix[i, j]))
+        graph.add_edge(int(i), int(j), weight=float(similarity_matrix[i, j]))
 
-    return G
+    return graph
 
 @typechecked
 def _count_features(pattern):
@@ -51,9 +51,11 @@ def _get_top_5_patterns_using_graph(
     counts = [len(resp["patterns"]) for resp in pattern_dict_list]
     total_patterns = sum(counts)
 
-    G = _build_similarity_graph(total_patterns, similarity_matrix, similarity_threshold=similarity_threshold)
+    graph = _build_similarity_graph(total_patterns,
+                                    similarity_matrix,
+                                    similarity_threshold=similarity_threshold)
 
-    components = list(nx.connected_components(G))
+    components = list(nx.connected_components(graph))
 
     top_5_groups = sorted(components, key=len, reverse=True)[:5]
 
@@ -65,7 +67,7 @@ def _get_top_5_patterns_using_graph(
         best_feature_count = float("inf")
 
         for node in group:
-            degree = G.degree(node)
+            degree = graph.degree(node)
 
             pattern = pattern_dict_list[node // 5]["patterns"][node % 5]
             feature_count = _count_features(pattern)
@@ -86,7 +88,7 @@ def _get_top_5_patterns_using_graph(
     ]
 
     if draw_graph:
-        nx.draw(G, with_labels=True)
+        nx.draw(graph, with_labels=True)
         plt.show()
 
     return pattern_list
@@ -141,7 +143,15 @@ def check_context_multiple_llms(
         with_report = False,
         verbose = False
     ):
-    pattern_dict_list = get_context_patterns_multiple_llms(df, temperature, system_prompt_template_path, user_prompt_template_path, prompt_dataset_info_path, llm_models_path, logs_path, with_report, verbose)
+    pattern_dict_list = get_context_patterns_multiple_llms(df,
+                                                           temperature,
+                                                           system_prompt_template_path,
+                                                           user_prompt_template_path,
+                                                           prompt_dataset_info_path,
+                                                           llm_models_path,
+                                                           logs_path,
+                                                           with_report,
+                                                           verbose)
 
     if len(pattern_dict_list) == 0:
         raise ValueError("No patterns found.")
@@ -172,7 +182,10 @@ def check_context_multiple_llms(
             print(f"Similarity matrix: {similarity_matrix}")
 
         # pattern_list = _get_top_5_patterns_using_graph(similarity_matrix, pattern_dict_list, draw_graph=False)
-        pattern_list = _get_top_5_patterns_using_clustering(similarity_matrix, pattern_dict_list, n_clusters=5, verbose=verbose)
+        pattern_list = _get_top_5_patterns_using_clustering(similarity_matrix,
+                                                            pattern_dict_list,
+                                                            n_clusters=5,
+                                                            verbose=verbose)
 
         search_results = search_patterns_in_dataset(pattern_list, df)
         print("Search results:")
@@ -197,7 +210,15 @@ def check_context_single_llm(
         with_report = False,
         verbose = False
     ):
-    pattern_dict = get_context_patterns_single_llm(df, llm_model, temperature, system_prompt_template_path, user_prompt_template_path, prompt_dataset_info_path, logs_path, with_report, verbose)
+    pattern_dict = get_context_patterns_single_llm(df,
+                                                   llm_model,
+                                                   temperature,
+                                                   system_prompt_template_path,
+                                                   user_prompt_template_path,
+                                                   prompt_dataset_info_path,
+                                                   logs_path,
+                                                   with_report,
+                                                   verbose)
 
     if pattern_dict is None:
         raise ValueError("No patterns found.")
@@ -217,4 +238,6 @@ def check_context_single_llm(
 
 if __name__ == "__main__":
     dataset = pd.read_csv("datasets/yeast.csv")
-    check_context_multiple_llms(dataset, with_report=True, prompt_dataset_info_path="src\\curatedata\\resources\\prompts\\dataset_info\\yeast.json")
+    check_context_multiple_llms(dataset,
+                                with_report=True,
+                                prompt_dataset_info_path="src\\curatedata\\resources\\prompts\\dataset_info\\yeast.json")

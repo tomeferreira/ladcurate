@@ -94,9 +94,12 @@ def compare_patterns(pattern_1: dict, pattern_2: dict):
     w_occurrence = 0.1
     w_feature_values = 0.7
 
-    feature_similarity = _jaccart_similarity(set(pattern_1["features"].keys()),set(pattern_2["features"].keys()))
-    occurrence_similarity = _compare_occurrence(pattern_1["occurrence"],pattern_2["occurrence"])
-    feature_values_similarity = _compare_feature_values(pattern_1["features"], pattern_2["features"])
+    feature_similarity = _jaccart_similarity(set(pattern_1["features"].keys()),
+                                             set(pattern_2["features"].keys()))
+    occurrence_similarity = _compare_occurrence(pattern_1["occurrence"],
+                                                pattern_2["occurrence"])
+    feature_values_similarity = _compare_feature_values(pattern_1["features"],
+                                                        pattern_2["features"])
 
     return w_feature * feature_similarity + \
            w_occurrence * occurrence_similarity + \

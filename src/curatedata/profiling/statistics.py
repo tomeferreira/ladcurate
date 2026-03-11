@@ -21,7 +21,9 @@ def _mising_statistics_general(df: pd.DataFrame) -> tuple[int | np.integer, floa
     return total_missing, missing_percentage
 
 @typechecked
-def _missing_statistics_per_feature(df: pd.DataFrame) -> tuple[dict[str, int | np.integer], dict[str,float]]:
+def _missing_statistics_per_feature(
+        df: pd.DataFrame
+    ) -> tuple[dict[str, int | np.integer], dict[str,float]]:
     missing_count = df.isna().sum().to_dict()
     missing_pct = ((df.isna().sum() / len(df)) * 100).to_dict()
     return missing_count, missing_pct
