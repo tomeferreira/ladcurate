@@ -1,4 +1,5 @@
 import pandas as pd
+import numpy as np
 import os
 import json
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
@@ -10,10 +11,9 @@ from sklearn.svm import SVC
 from sklearn.model_selection import StratifiedKFold
 from xgboost import XGBClassifier
 
-from src.curatedata.data_issues.missing_data.imputation_techniques.wrappers import GAINImputer
-from src.curatedata.dataset_documentation.data_card import DataCard
+from src.curatedata.data_issues.missing_data.imputation_techniques.gain_wrapper import WrapperGAIN
 from src.curatedata.visualisation.plot import pareto_curve, performance_comparison
-from src.curatedata.utils.preprocessing import normalize, apply_original_types
+from src.curatedata.utils.preprocessing import normalize, preprocess_data, one_hot_encode, apply_types
 from src.curatedata.utils.missing_data_generation import multivariate_md_generation
 from src.curatedata.utils.evaluate import evaluate_classification
 from src.curatedata.utils.load_data import load_dataset
@@ -39,51 +39,81 @@ def test_run():
         if dataset_name in ["liver"]:
             continue
 
-        card = DataCard(dataset_name,save_path="output")
+        print(f"Running dataset: {dataset_name}")
 
-        print(f"\n\nDataset: {dataset}")
+        df_general = load_dataset("datasets/" + dataset)
 
-        x, y = load_dataset("datasets/" + dataset)
+        x, y = preprocess_data(df_general)
+        # Needed to calculate MAE scores for imputation evaluation, since after one-hot encoding the original values are not directly comparable with the imputed ones
+        x_original_encoded, encoded_columns = one_hot_encode(x, x)
+        dtypes_to_cast = {col: "Float64" if col not in encoded_columns else "Int64" for col in x_original_encoded.columns}
 
-        x_missing, y_missing = multivariate_md_generation(x, y, method="MCAR", missing_rate=7)
+        ### Impute missing values ###
 
-        x_norm, x_original_norm = normalize(x_missing, x)
+        x_missing = multivariate_md_generation(x, y, method="MCAR", missing_rate=21)
 
-        x_preproc = apply_original_types(x_norm, x)
-        y_preproc = y_missing
+        ### One-hot encode data ###
 
-        df = x_preproc.copy()
-        df["target"] = y_preproc
+        x_encoded, encoded_columns = one_hot_encode(x_missing, x)
+        
 
-        card.update_overview(df, target="target")
+        ### Stratified K-Fold Cross Validation ###
 
         skf = StratifiedKFold(n_splits=5)
 
         scores_list = {}
+        mean_error_scores = {}
 
-        for _, (train_index, test_index) in enumerate(skf.split(x_preproc, y_preproc)):
+        for _, (train_index, test_index) in enumerate(skf.split(x_encoded, y)):
+            _, x_test_original, _, _ = split_data(x_original_encoded, y, train_index, test_index)
 
-            _, x_test_original, _, _ = split_data(x_original_norm, y, train_index, test_index)
+            x_train, x_test, y_train, y_test = split_data(x_encoded, y, train_index, test_index)
 
-            x_train, x_test, y_train, y_test = split_data(x_preproc, y_preproc, train_index, test_index)
+            x_train = x_train.reset_index(drop=True)
+            x_test = x_test.reset_index(drop=True)
+            y_train = y_train.reset_index(drop=True)
+            y_test = y_test.reset_index(drop=True)
+
+            ### Normalize data ###
+
+            x_train_normalized, scaler, _ = normalize(x_train)
+
+            x_test_normalized = scaler.transform(x_test)
+            x_test_normalized = pd.DataFrame(x_test_normalized, columns=x_test.columns)
+            x_test_original_normalized = scaler.transform(x_test_original)
+            x_test_original_normalized = pd.DataFrame(x_test_original_normalized, columns=x_test_original.columns)
+
+            ### Impute missing values ###
 
             data = impute_missing_values(imputers = {
                                                     "MICE": IterativeImputer(),
-                                                    # "GAIN": GAINImputer(batch_size=32, iterations=100),
+                                                    "GAIN": WrapperGAIN(),
                                                     "missForest": IterativeImputer(estimator=RandomForestRegressor(n_jobs=N_JOBS)),
-                                                    "kNN": KNNImputer(n_neighbors=5),
-                                                    "SimpleImputation": SimpleImputer(strategy="mean"),
+                                                    "kNN": KNNImputer(),
+                                                    "Mean Imputation": SimpleImputer(strategy="mean"),
                                                     "Deletion": None
                                                 },
-                                                x_train = x_train,
-                                                x_test = x_test,
+                                                x_train = x_train_normalized,
+                                                x_test = x_test_normalized,
                                                 y_train = y_train,
                                                 y_test = y_test)
 
             for imputer_name, (x_train_imputed, x_test_imputed, y_train_impute, y_test_impute) in data.items():
-                print(f"Imputer: {imputer_name}")
-                print(x_test_imputed)
-                print(y_test_impute)
+                x_train_imputed = apply_types(x_train_imputed, dtypes_to_cast)
+                x_test_imputed = apply_types(x_test_imputed, dtypes_to_cast)
+
+                ### Evaluate classification performance ###
+
+                # Change column names so there is no problem with XGBoost and [ characters in column names
+                columns = []
+                for i,col in enumerate(x_train_imputed.columns):
+                    if x_train_imputed[col].dtype == "object" or (x_train_imputed[col].dtype.name in ["int",np.integer] and len(x_train_imputed[col].unique()) <= 5):
+                        columns.append("cat_" + str(i))
+                    else:
+                        columns.append("cont_"+ str(i))
+                x_train_imputed.columns = columns
+                x_test_imputed.columns = columns
+
                 scores = evaluate_classification(
                     classifiers={
                         "XGBoost": XGBClassifier(n_jobs=N_JOBS),
@@ -102,7 +132,15 @@ def test_run():
                     scores_list[imputer_name] = []
                 scores_list[imputer_name].append(scores)
 
-        mae_scores = evaluate_imputation_quality_for_all({k: x_test_eval for k, (x_train_eval, x_test_eval, y_train_eval, y_test_eval) in data.items() if k != "Deletion"}, x_test_original)
+            ### Evaluate imputation quality ###
+
+            mae_scores = evaluate_imputation_quality_for_all({k: x_test_eval for k, (x_train_eval, x_test_eval, y_train_eval, y_test_eval) in data.items() if k != "Deletion"}, x_test_original_normalized)
+            for imputer_name, mae_score in mae_scores.items():
+                if imputer_name not in mean_error_scores:
+                    mean_error_scores[imputer_name] = []
+                mean_error_scores[imputer_name].append(mae_score)
+
+        ### Average scores across folds and save results and plots ###
 
         avg_scores = {}
         for imputer_name, scores in scores_list.items():
@@ -119,13 +157,11 @@ def test_run():
             mean_score = sum(scores.values()) / len(scores)
             mean_scores_per_imputer[imputer_name] = mean_score
 
-        # Save related data and plots to use in data card
-
         fig = performance_comparison(mean_scores_per_imputer, "Imputation Method", "Average F1 Score")
-        fig.savefig(f"output/{dataset_name}_performance_comparison.png")
+        fig.write_image(f"output/{dataset_name}_performance_comparison.png")
 
         fig = pareto_curve(mae_scores, "Imputation Method", "MAE Score")
-        fig.savefig(f"output/{dataset_name}_pareto_curve.png")
+        fig.write_image(f"output/{dataset_name}_pareto_curve.png")
 
         file_to_save = {
             "dataset": dataset,
@@ -140,15 +176,4 @@ def test_run():
         with open(f"output/{dataset_name}_results.json", "w", encoding="utf-8") as f:
             json.dump(file_to_save, f, indent=4)
 
-        card.update_missing_data(
-            results_path=f"output/{dataset_name}_results.json",
-            pareto_path=f"{dataset_name}_pareto_curve.png",
-            performance_path=f"{dataset_name}_performance_comparison.png"
-        )
-
-        card.render()
-
     return
-
-if __name__=="__main__":
-    test_run()

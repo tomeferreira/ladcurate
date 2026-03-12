@@ -5,8 +5,6 @@ Module for handling missing data imputation.
 import pandas as pd
 from typeguard import typechecked
 
-from ...utils.preprocessing import apply_original_types
-
 @typechecked
 def impute_missing_values(
         imputers: dict,
@@ -40,9 +38,6 @@ def impute_missing_values(
             imputer.fit(x_train)
             x_train_imputed = pd.DataFrame(imputer.transform(x_train), columns=x_train.columns)
             x_test_imputed = pd.DataFrame(imputer.transform(x_test), columns=x_test.columns)
-
-            x_train_imputed = apply_original_types(x_train_imputed, x_train)
-            x_test_imputed = apply_original_types(x_test_imputed, x_test)
 
             data[name] = (x_train_imputed, x_test_imputed, y_train, y_test)
         else:

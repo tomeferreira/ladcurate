@@ -18,7 +18,7 @@ def multivariate_md_generation(
         method: str = "MCAR",
         missing_rate: float = 20,
         n_xmiss: int = 2
-    ) -> tuple[pd.DataFrame, pd.Series]:
+    ) -> pd.DataFrame:
     """
     Introduce missing values into data using the specified missingness mechanism
     and missing rate in multiple features.
@@ -76,4 +76,4 @@ def multivariate_md_generation(
         x_missing = generator.random(missing_rate=missing_rate, deterministic=True)
 
 
-    return x_missing, y
+    return x_missing
