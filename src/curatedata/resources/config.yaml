@@ -11,4 +11,5 @@ paths:
   schemas:
     problem: "src\\curatedata\\resources\\schemas\\problem.json"
     pattern: "src\\curatedata\\resources\\schemas\\pattern.json"
+    advisor: "src\\curatedata\\resources\\schemas\\advisor.json"
   logs: "src\\curatedata\\logs"

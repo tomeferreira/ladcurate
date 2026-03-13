@@ -15,6 +15,7 @@ from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import IterativeImputer, KNNImputer, SimpleImputer
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import train_test_split
+from jsonschema import validate, ValidationError
 
 from src.curatedata.data_issues.missing_data.imputation_techniques.gain_wrapper import WrapperGAIN
 from src.curatedata.loggers.loggers import RunLogger, AgentLoggerCallback
@@ -91,6 +92,10 @@ class AdvisorAgent:
         user_prompt_template_path = config["paths"]["prompts"]["advisor_user"]
         prompt_dataset_info_path = os.path.join(config["paths"]["prompts"]["dataset_info"],
                                                 f"{dataset_name}.json")
+        
+        schema_path = config["paths"]["schemas"]["advisor"]
+        with open(schema_path, "r", encoding="utf-8") as f:
+            self.schema = json.load(f)
 
         llm = ChatOpenAI(
             model = llm_model,
@@ -133,6 +138,15 @@ class AdvisorAgent:
         while not step_done:
             try:
                 response = self.llm.invoke(messages)
+                if not response.tool_calls:
+                    try:
+                        validate(instance=json.loads(response.content), schema=self.schema)
+                    except (ValidationError, json.JSONDecodeError) as e:
+                        print(f"[AdvisorAgent] Invalid response format: {e}")
+                        print("[AdvisorAgent] Retrying LLM call...")
+                        time.sleep(10)
+                        continue
+
                 step_done = True
                 return {"messages": [response]}
             except Exception as e:

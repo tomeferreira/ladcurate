@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "required": ["issues"],
+  "properties": {
+    "issues": {
+      "type": "array",
+      "items": {
+        "title": "Issue",
+        "type": "object",
+        "required": ["issue", "technique", "explanation", "Additional Notes / Warnings"],
+        "properties": {
+          "issue": {
+            "type": "string",
+			"enum": ["Missing Data", "Imbalanced Data"]
+          },
+          "technique": {
+            "type": "string",
+            "enum": ["MICE", "missForest", "GAIN", "Mean Imputation", "Deletion"]
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "Additional Notes / Warnings": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

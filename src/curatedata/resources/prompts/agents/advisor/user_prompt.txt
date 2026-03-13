@@ -19,7 +19,7 @@ Follow this schema:
 ```json
 ISSUE:
 {
-	"issue": String,
+	"issue": String "Missing Data" | "Imbalanced Data",
 	"technique": String "MICE" | "missForest" | "GAIN" | "Mean Imputation" | "Deletion",
 	"explanation": String,
 	"Additional Notes / Warnings": String
