@@ -42,7 +42,7 @@ def _simplify_report(report_descriptor: dict) -> dict:
             for k, v in stats.items()
             if k not in REMOVE_KEYS
         }
-    
+
     simplified_report = {
         "variables": slimmed,
         "correlations": _sanitize(report_descriptor["correlations"]),
@@ -51,7 +51,7 @@ def _simplify_report(report_descriptor: dict) -> dict:
     return simplified_report
 
 @typechecked
-def get_ydataprofiling_report_summary(df: pd.DataFrame) -> dict:
+def get_ydataprofiling_report_summary(df: pd.DataFrame) -> str:
     report = yd.ProfileReport(
         df,
         title="Dataset Profiling Report"

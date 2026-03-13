@@ -1,9 +1,8 @@
 import sys
 import pathlib
+import pandas as pd
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
-
-import pandas as pd
 
 from curatedata.utils.missing_data_generation import multivariate_md_generation
 
@@ -21,10 +20,9 @@ def test_multivariate_md_generation_mcar():
 
     y = pd.Series([0, 0, 1, 1, 1])
 
-    x_missing, y_missing = multivariate_md_generation(x, y, method="MCAR", missing_rate=40)
+    x_missing = multivariate_md_generation(x, y, method="MCAR", missing_rate=40)
 
     assert x_missing.isna().sum().sum() > 0
-    assert y_missing.isna().sum() == 0
 
 def test_multivariate_md_generation_mar():
 
@@ -35,10 +33,9 @@ def test_multivariate_md_generation_mar():
 
     y = pd.Series([0, 0, 1, 1, 1])
 
-    x_missing, y_missing = multivariate_md_generation(x, y, method="MAR", missing_rate=40)
+    x_missing = multivariate_md_generation(x, y, method="MAR", missing_rate=40)
 
     assert x_missing.isna().sum().sum() > 0
-    assert y_missing.isna().sum() == 0
 
 def test_multivariate_md_generation_mnar():
 
@@ -49,10 +46,9 @@ def test_multivariate_md_generation_mnar():
 
     y = pd.Series([0, 0, 1, 1, 1])
 
-    x_missing, y_missing = multivariate_md_generation(x, y, method="MNAR", missing_rate=40)
+    x_missing = multivariate_md_generation(x, y, method="MNAR", missing_rate=40)
 
     assert x_missing.isna().sum().sum() > 0
-    assert y_missing.isna().sum() == 0
 
 def test_multivariate_md_generation_invalid_method():
     x = pd.DataFrame({

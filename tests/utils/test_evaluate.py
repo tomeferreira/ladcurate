@@ -1,10 +1,9 @@
 import sys
 import pathlib
-
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
-
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
 
 from curatedata.utils.evaluate import evaluate_classification
 
@@ -35,7 +34,8 @@ def test_evaluate_classification_binary():
     scores = evaluate_classification(classifiers, x_train, x_test, y_train, y_test)
 
     assert "Logistic Regression" in scores
-    assert isinstance(scores["Logistic Regression"], float)
+    assert ["f1", "g_mean", "accuracy"] == list(scores["Logistic Regression"].keys())
+    assert isinstance(scores["Logistic Regression"]["f1"], float)
 
 def test_evaluate_classification_multiclass():
 
@@ -60,4 +60,5 @@ def test_evaluate_classification_multiclass():
     scores = evaluate_classification(classifiers, x_train, x_test, y_train, y_test)
 
     assert "Logistic Regression" in scores
-    assert isinstance(scores["Logistic Regression"], float)
+    assert ["f1", "g_mean", "accuracy"] == list(scores["Logistic Regression"].keys())
+    assert isinstance(scores["Logistic Regression"]["f1"], float)

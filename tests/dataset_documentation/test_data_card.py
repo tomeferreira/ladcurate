@@ -103,3 +103,56 @@ def test_render_writes_rendered_file(tmp_path):
     assert "GEN" in content
     assert "FEAT" in content
     assert "CTX" in content
+
+def test_uncommon_pattern_formatting():
+    card = DataCard("x", card_path="template.md", save_path="output")
+    pattern_info = {
+        "occurrence": "UNCOMMON",
+        "count": 1,
+        "percentage": 10.0,
+        "count_not_label": 2,
+        "accuracy": 50.0,
+        "features": {"f1": "A"},
+        "matching_rows": [{"a": 1, "b": 2}]
+    }
+
+    card.update_context_checking({"p1": pattern_info})
+
+    assert "Count" in card.info.context
+    assert "Matching Rows" in card.info.context
+    assert "UNCOMMON" in card.info.context
+
+def test_rare_pattern_formatting():
+    card = DataCard("x", card_path="template.md", save_path="output")
+    pattern_info = {
+        "occurrence": "RARE",
+        "count": 1,
+        "percentage": 10.0,
+        "count_not_label": 2,
+        "accuracy": 50.0,
+        "features": {"f1": "A"},
+        "matching_rows": [{"a": 1, "b": 2}]
+    }
+
+    card.update_context_checking({"p1": pattern_info})
+
+    assert "Count" in card.info.context
+    assert "Matching Rows" in card.info.context
+    assert "RARE" in card.info.context
+
+def test_unknown_occurrence_pattern_formatting():
+    card = DataCard("x", card_path="template.md", save_path="output")
+    pattern_info = {
+        "occurrence": "UNKNOWN",
+        "count": 1,
+        "percentage": 10.0,
+        "count_not_label": 2,
+        "accuracy": 50.0,
+        "features": {"f1": "A"},
+        "matching_rows": [{"a": 1, "b": 2}]
+    }
+
+    try:
+        card.update_context_checking({"p1": pattern_info})
+    except ValueError as e:
+        assert str(e) == "Unknown occurrence type: UNKNOWN"

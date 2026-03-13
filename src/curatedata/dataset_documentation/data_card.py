@@ -169,8 +169,10 @@ class DataCard():
                 color = "#2ca24c"
             elif pattern_info["occurrence"] == "UNCOMMON":
                 color = "#e6a23c"
-            else:
+            elif pattern_info["occurrence"] == "RARE":
                 color = "#e83838"
+            else:
+                raise ValueError(f"Unknown occurrence type: {pattern_info['occurrence']}")
             context_str += f"""<div style="
     width: 120px;
     height: 120px;

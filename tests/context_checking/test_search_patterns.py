@@ -1,10 +1,9 @@
 import sys
 import pathlib
-
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
-
 import pytest
 import pandas as pd
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
 
 from curatedata.context_checking.search_patterns import search_patterns_in_dataset
 
@@ -102,3 +101,18 @@ def test_search_no_matches_returns_zero(sample_dataset):
     assert entry["percentage"] == 0
     assert entry["accuracy"] == 0
     assert entry["matching_rows"] == []
+
+def test_search_pattern_without_label(sample_dataset):
+    patterns = [
+        {
+            "features": {"color": "red"},
+            "label": None,
+            "description": "red_users_no_label",
+            "occurrence": "COMMON",
+        }
+    ]
+
+    info = search_patterns_in_dataset(patterns, sample_dataset)
+    entry = info["red_users_no_label"]
+    assert entry["count_not_label"] == "N/A"
+    assert entry["accuracy"] == "N/A"

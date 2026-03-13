@@ -24,7 +24,10 @@ def preprocess_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     return x, y
 
 @typechecked
-def one_hot_encode(df: pd.DataFrame, categorical_columns: list[str]) -> tuple[pd.DataFrame, list[str]]:
+def one_hot_encode(
+        df: pd.DataFrame,
+        categorical_columns: list[str]
+    ) -> tuple[pd.DataFrame, list[str]]:
     """
     One-hot encode the given DataFrame, ensuring that the resulting columns match those of the
     original DataFrame's one-hot encoding, and that missing values are preserved as NA.
@@ -69,12 +72,13 @@ def normalize(
     x_train_numeric = x_train.copy()[numeric_features]
     scaler = MinMaxScaler()
     scaler.fit(x_train_numeric)
-    x_train_numeric_scaled = pd.DataFrame(scaler.transform(x_train_numeric), columns=x_train_numeric.columns)
+    x_train_numeric_scaled = pd.DataFrame(scaler.transform(x_train_numeric),
+                                          columns=x_train_numeric.columns)
     x_train_scaled = pd.concat([x_train.drop(columns=numeric_features), x_train_numeric_scaled], axis=1)
     return x_train_scaled, scaler
 
 @typechecked
-def apply_types(x: pd.DataFrame, types) -> pd.DataFrame:
+def apply_types(x: pd.DataFrame, types: dict) -> pd.DataFrame:
     """
     Apply the original data types from the original DataFrame to the given DataFrame.
     
@@ -89,12 +93,17 @@ def apply_types(x: pd.DataFrame, types) -> pd.DataFrame:
     x_copy = x.copy()
 
     for col, dtype in types.items():
+        if col not in x_copy.columns:
+            raise ValueError(f"Column '{col}' not found in the DataFrame.")
 
-        if dtype == "boolean":
-            x_copy[col] = x_copy[col].round().astype("boolean")
-        if pd.api.types.is_integer_dtype(dtype):
-            x_copy[col] = x_copy[col].round().astype("Int64")
+        series = x_copy[col]
+
+        if isinstance(dtype, pd.Int64Dtype) or pd.api.types.is_integer_dtype(dtype) or \
+             isinstance(dtype, pd.BooleanDtype) or str(dtype) == "boolean":
+            x_copy[col] = pd.to_numeric(series, errors="raise").round().astype(dtype)
+        elif pd.api.types.is_float_dtype(dtype):
+            x_copy[col] = pd.to_numeric(series, errors="raise").astype(dtype)
         else:
-            x_copy[col] = x_copy[col].astype(dtype)
+            x_copy[col] = series.astype(dtype)
 
     return x_copy

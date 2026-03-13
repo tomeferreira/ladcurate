@@ -1,9 +1,9 @@
 import sys
 import pathlib
+import plotly.graph_objects as go
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
 
-import plotly.graph_objects as go
 from curatedata.visualisation.plot import performance_comparison, pareto_curve
 
 

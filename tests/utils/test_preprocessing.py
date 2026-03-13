@@ -1,12 +1,32 @@
 import sys
 import pathlib
-
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
-
+import pytest
 import pandas as pd
 import pandas.testing as pdt
 
-from curatedata.utils.preprocessing import apply_original_types, normalize, one_hot_encode
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
+
+from curatedata.utils.preprocessing import normalize, one_hot_encode, apply_types, preprocess_data
+
+##########################
+#    Preprocess tests    #
+##########################
+
+def test_preprocess():
+    df = pd.DataFrame({
+        "feature1": [1.0, 2.0, 3.0],
+        "feature2": ["a", "b", "c"],
+        "target": ["yes", "no", "yes"]
+    })
+
+    x, y = preprocess_data(df)
+
+    assert x.shape == (3, 2)
+    assert y.shape == (3,)
+    assert set(x.columns) == {"feature1", "feature2"}
+    assert x["feature1"].dtype == float
+    assert x["feature2"].dtype == int
+    assert y.dtype == int
 
 ################################
 #    One Hot Encoding tests    #
@@ -18,11 +38,11 @@ def test_one_hot_encode():
         "shape": ["circle", "square", "triangle"]
     })
 
-    result = one_hot_encode(df)
+    result, encoded_columns = one_hot_encode(df, categorical_columns=["color", "shape"])
 
     expected_columns = {"color_red", "color_blue", "color_green",
                          "shape_circle", "shape_square", "shape_triangle"}
-    assert set(result.columns) == expected_columns
+    assert set(encoded_columns) == expected_columns
     assert result.shape == (3, 6)
     assert result.loc[0, "color_red"] == 1
     assert result.loc[0, "color_blue"] == 0
@@ -46,7 +66,8 @@ def test_normalize_normal_dataframe():
         "feature2": [40, 50]
     })
 
-    x_train_scaled, x_test_scaled = normalize(x_train, x_test)
+    x_train_scaled, scaler = normalize(x_train, numeric_features=["feature1", "feature2"])
+    x_test_scaled = pd.DataFrame(scaler.transform(x_test), columns=x_test.columns)
 
     expected_x_train_scaled = pd.DataFrame({
         "feature1": [0.0, 0.25, 0.5, 0.75, 1.0],
@@ -61,65 +82,34 @@ def test_normalize_normal_dataframe():
     pdt.assert_frame_equal(x_train_scaled, expected_x_train_scaled)
     pdt.assert_frame_equal(x_test_scaled, expected_x_test_scaled)
 
-def test_normalize_with_none_test():
-    x_train = pd.DataFrame({
-        "feature1": [1, 2, 3, 4, 5],
-        "feature2": [10, 20, 30, 40, 50]
+##########################
+#    Apply type tests    #
+##########################
+
+def test_apply_types():
+    df = pd.DataFrame({
+        "feature1": [1.0, 2.0, 3.0],
+        "feature2": ["a", "b", "c"],
+        "feature3": [0.0, 1.0, 0.0],
+        "feature4": [1, 2, 3]
     })
 
-    x_test = None
+    types = {"feature1": "Int64", "feature2": "object", "feature3": "boolean", "feature4": "Float64"}
 
-    x_train_scaled, x_test_scaled = normalize(x_train, x_test)
+    result = apply_types(df, types)
 
-    expected_x_train_scaled = pd.DataFrame({
-        "feature1": [0.0, 0.25, 0.5, 0.75, 1.0],
-        "feature2": [0.0, 0.25, 0.5, 0.75, 1.0]
+    assert result["feature1"].dtype == "Int64"
+    assert result["feature2"].dtype == "object"
+    assert result["feature3"].dtype == "boolean"
+    assert result["feature4"].dtype == "Float64"
+
+def test_apply_types_with_missing_column():
+    df = pd.DataFrame({
+        "feature1": [1.0, 2.0, 3.0],
+        "feature2": ["a", "b", "c"]
     })
 
-    pdt.assert_frame_equal(x_train_scaled, expected_x_train_scaled)
-    assert x_test_scaled is None
+    types = {"feature3": "boolean"}
 
-####################################
-#    Apply original types tests    #
-####################################
-
-def test_apply_original_types_preserves_dtypes_and_rounds_ints():
-    x_original = pd.DataFrame(
-        {
-            "a": pd.Series([1, 2, 3], dtype="int64"),
-            "b": pd.Series([1.1, 2.2, 3.3], dtype="float64"),
-            "c": pd.Series(["x", "y", "z"], dtype="object"),
-        }
-    )
-
-    x = pd.DataFrame(
-        {
-            "a": [1.0, 2.9, 3.4],
-            "b": [1.5, 2.5, 3.5],
-            "c": ["x", "y", "z"],
-        }
-    )
-
-    result = apply_original_types(x, x_original)
-
-    expected_a = pd.Series([1, 3, 3], dtype="Int64", name="a")
-    expected_b = pd.Series([1.5, 2.5, 3.5], dtype="float64", name="b")
-    expected_c = pd.Series(["x", "y", "z"], dtype="object", name="c")
-
-    pdt.assert_series_equal(result["a"], expected_a)
-    pdt.assert_series_equal(result["b"], expected_b)
-    pdt.assert_series_equal(result["c"], expected_c)
-
-
-def test_apply_original_types_handles_nullable_ints_and_nans():
-    x_original = pd.DataFrame({"a": pd.Series([1, pd.NA, 3], dtype="Int64")})
-
-    x = pd.DataFrame({"a": [1.2, float("nan"), 2.7]})
-
-    result = apply_original_types(x, x_original)
-
-    assert str(result["a"].dtype) == "Int64"
-
-    assert result.loc[0, "a"] == 1
-    assert pd.isna(result.loc[1, "a"])
-    assert result.loc[2, "a"] == 3
+    with pytest.raises(ValueError, match="Column 'feature3' not found in the DataFrame."):
+        _ = apply_types(df, types)

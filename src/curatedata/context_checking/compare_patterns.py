@@ -50,18 +50,7 @@ def _compare_feature_values(features_dict_1, features_dict_2) -> float:
     return sum(similarity) / len(similarity)
 
 @typechecked
-def _validate_occurrence(occurrence: Occurrence) -> Occurrence:
-    if occurrence not in _ALLOWED:
-        raise ValueError(
-            f"Invalid occurrence '{occurrence}'. "
-            f"Must be one of {_ALLOWED}."
-        )
-    return occurrence
-
-@typechecked
 def _compare_occurrence(occurrence_1: Occurrence, occurrence_2: Occurrence) -> float:
-    occurrence_1 = _validate_occurrence(occurrence_1)
-    occurrence_2 = _validate_occurrence(occurrence_2)
     if occurrence_1 == occurrence_2:
         return 1.0
     elif occurrence_1 == "UNCOMMON" or occurrence_2 == "UNCOMMON":
