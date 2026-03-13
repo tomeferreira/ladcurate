@@ -5,7 +5,8 @@ Module for evaluating the performance of classifiers on a given dataset.
 import pandas as pd
 import numpy as np
 from sklearn.base import BaseEstimator
-from sklearn.metrics import f1_score
+from sklearn.metrics import f1_score, accuracy_score
+from imblearn.metrics import geometric_mean_score
 from typeguard import typechecked
 
 @typechecked
@@ -15,7 +16,7 @@ def evaluate_classification(
         x_test: pd.DataFrame,
         y_train: pd.Series,
         y_test: pd.Series
-    ) -> dict[str,float]:
+    ) -> dict[str,dict[str, float]]:
     """
     Function to evaluate the performance of multiple classifiers on a given dataset.
 
@@ -42,9 +43,13 @@ def evaluate_classification(
         clf.fit(x_train, y_train)
         y_pred = clf.predict(x_test)
         if len(labels) == 2:
-            score = f1_score(y_test, y_pred, average='binary')
+            score_f1 = f1_score(y_test, y_pred, average='binary')
+            score_g_mean = geometric_mean_score(y_test, y_pred, average='binary')
+            score_acc = accuracy_score(y_test, y_pred)
         else:
-            score = f1_score(y_test, y_pred, average='macro')
-        scores[name] = score
+            score_f1 = f1_score(y_test, y_pred, average='macro')
+            score_g_mean = geometric_mean_score(y_test, y_pred, average='multiclass')
+            score_acc = accuracy_score(y_test, y_pred)
+        scores[name] = {"f1": round(score_f1,4), "g_mean": round(score_g_mean,4), "accuracy": round(score_acc,4)}
 
     return scores

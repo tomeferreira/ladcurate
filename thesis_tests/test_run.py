@@ -6,10 +6,13 @@ from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import LogisticRegression
 from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import IterativeImputer, KNNImputer, SimpleImputer
+from sklearn.metrics import mean_absolute_error
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.svm import SVC
 from sklearn.model_selection import StratifiedKFold
 from xgboost import XGBClassifier
+from typeguard import typechecked
+from datetime import datetime
 
 from src.curatedata.data_issues.missing_data.imputation_techniques.gain_wrapper import WrapperGAIN
 from src.curatedata.visualisation.plot import pareto_curve, performance_comparison
@@ -17,8 +20,8 @@ from src.curatedata.utils.preprocessing import normalize, preprocess_data, one_h
 from src.curatedata.utils.missing_data_generation import multivariate_md_generation
 from src.curatedata.utils.evaluate import evaluate_classification
 from src.curatedata.utils.load_data import load_dataset
-from src.curatedata.data_issues.missing_data.imputation_evaluation import evaluate_imputation_quality_for_all
 from src.curatedata.data_issues.missing_data.imputation import impute_missing_values
+from src.curatedata.profiling.statistics import get_categorical_features, get_numeric_features
 
 N_JOBS = 10
 
@@ -30,7 +33,88 @@ def split_data(x: pd.DataFrame, y, train_index: list, test_index: list) -> tuple
 
     return x_train, x_test, y_train, y_test
 
-def test_run():
+def _reverse_one_hot_encode(df: pd.DataFrame, encoded_columns: list[str]) -> pd.DataFrame:
+    df = df.copy()
+
+    prefixes = set("_".join(col.split("_")[:-1]) for col in encoded_columns)
+
+    for prefix in prefixes:
+        cols = [c for c in encoded_columns if "_".join(c.split("_")[:-1]) == prefix]
+        df[prefix] = df[cols].idxmax(axis=1).str.replace(f"{prefix}_", "", regex=False)
+        df = df.drop(columns=cols)
+    
+    return df
+
+def _denormalize(df: pd.DataFrame, scaler, numerical_features: list[str]) -> pd.DataFrame:
+    df = df.copy()
+    df[numerical_features] = scaler.inverse_transform(df[numerical_features])
+    return df
+
+def avg_classification_metric_per_imputer(results, dataset, metric):
+    imputer_scores = {}
+    
+    for run in results[dataset].values():
+        for fold in run.values():
+            for imputer, classifiers in fold["classification"].items():
+                if imputer not in imputer_scores:
+                    imputer_scores[imputer] = []
+                for classifier_scores in classifiers.values():
+                    imputer_scores[imputer].append(classifier_scores[metric])
+    
+    return {imputer: np.mean(scores) for imputer, scores in imputer_scores.items()}
+
+def avg_error_metric_per_imputer(results, dataset, metric):
+    imputer_scores = {}
+    
+    for run in results[dataset].values():
+        for fold in run.values():
+            for imputer, metrics in fold["error"].items():
+                if imputer == "Deletion":
+                    continue
+                if imputer not in imputer_scores:
+                    imputer_scores[imputer] = []
+                imputer_scores[imputer].append(metrics[metric])
+    
+    return {imputer: np.mean(scores) for imputer, scores in imputer_scores.items()}
+
+def save_data(df: pd.DataFrame, name: str, save_path: str) -> None:
+    os.makedirs(save_path, exist_ok=True)
+    path = os.path.join(save_path,f'{name}.csv')
+    df.to_csv(path, index=False)
+    return
+
+@typechecked
+def run_experiment(
+        number_of_runs: int,
+        missing_mechanism: str,
+        missing_rate: int,
+        imputers: dict,
+        classifiers: dict,
+        output_path: str
+    ) -> None:
+
+    save_path = os.path.join(output_path, f"run_{datetime.now().strftime("y%Y-m%m-d%d_h%H-m%M")}")
+    data_save_path = os.path.join(save_path, "data")
+    os.makedirs(save_path, exist_ok=True)
+
+    experiment_results = {}
+    summary_results = {
+        "missing_mechanism": missing_mechanism,
+        "missing_rate": missing_rate,
+        "imputers": {
+            name: imputer.get_params() if imputer is not None else None
+            for name, imputer in imputers.items()
+        },
+        "classifiers": {
+            name: classifier.get_params()
+            for name, classifier in classifiers.items()
+        }
+    }
+    for imputer_name, imputer in imputers.items():
+        if imputer is not None:
+            summary_results["imputers"][imputer_name] = str(imputer.get_params())
+    for classifier_name, classifier in classifiers.items():
+        summary_results["classifiers"][classifier_name] = classifier.get_params()
 
     for dataset in os.listdir("datasets"):
 
@@ -39,141 +123,164 @@ def test_run():
         if dataset_name in ["liver"]:
             continue
 
+        dataset_data_save_path = os.path.join(data_save_path, dataset_name)
+        os.makedirs(dataset_data_save_path, exist_ok=True)
+        
+        experiment_results[dataset] = {}
+        summary_results[dataset] = {}
+
         print(f"Running dataset: {dataset_name}")
 
         df_general = load_dataset("datasets/" + dataset)
 
         x, y = preprocess_data(df_general)
-        # Needed to calculate MAE scores for imputation evaluation, since after one-hot encoding the original values are not directly comparable with the imputed ones
-        x_original_encoded, encoded_columns = one_hot_encode(x, x)
-        dtypes_to_cast = {col: "Float64" if col not in encoded_columns else "Int64" for col in x_original_encoded.columns}
+        categorical_features = get_categorical_features(x)
+        numerical_features = get_numeric_features(x)
 
-        ### Impute missing values ###
+        for i in range(number_of_runs):
 
-        x_missing = multivariate_md_generation(x, y, method="MCAR", missing_rate=21)
+            run_data_save_path = os.path.join(dataset_data_save_path, f"run_{i}")
+            os.makedirs(run_data_save_path, exist_ok=True)
 
-        ### One-hot encode data ###
+            experiment_results[dataset][f"run_{i}"] = {}
 
-        x_encoded, encoded_columns = one_hot_encode(x_missing, x)
-        
+            x_missing = multivariate_md_generation(x, y, method=missing_mechanism, missing_rate=missing_rate)
+            save_data(pd.concat([x_missing, y], axis=1), f"x_missing", run_data_save_path)
 
-        ### Stratified K-Fold Cross Validation ###
+            ### One-hot encode data ###
 
-        skf = StratifiedKFold(n_splits=5)
+            x_encoded, encoded_columns = one_hot_encode(x_missing, categorical_features)
+            dtypes_to_cast = {col: "Float64" if col not in encoded_columns else "Int64" for col in x_encoded.columns}
 
-        scores_list = {}
-        mean_error_scores = {}
+            ### Stratified K-Fold Cross Validation ###
 
-        for _, (train_index, test_index) in enumerate(skf.split(x_encoded, y)):
-            _, x_test_original, _, _ = split_data(x_original_encoded, y, train_index, test_index)
+            skf = StratifiedKFold(n_splits=5)
 
-            x_train, x_test, y_train, y_test = split_data(x_encoded, y, train_index, test_index)
+            for l, (train_index, test_index) in enumerate(skf.split(x_encoded, y)):
+                print(f"Run {i}, Fold {l}")
+                experiment_results[dataset][f"run_{i}"][f"fold_{l}"] = {}
+                experiment_results[dataset][f"run_{i}"][f"fold_{l}"]["classification"] = {}
+                experiment_results[dataset][f"run_{i}"][f"fold_{l}"]["error"] = {}
 
-            x_train = x_train.reset_index(drop=True)
-            x_test = x_test.reset_index(drop=True)
-            y_train = y_train.reset_index(drop=True)
-            y_test = y_test.reset_index(drop=True)
+                _, x_test_original, _, _ = split_data(x, y, train_index, test_index)
 
-            ### Normalize data ###
+                save_data(pd.concat([x_test_original, y[test_index]], axis=1), f"x_test_fold_{l}_original", run_data_save_path)
 
-            x_train_normalized, scaler, _ = normalize(x_train)
+                x_train, x_test, y_train, y_test = split_data(x_encoded, y, train_index, test_index)
 
-            x_test_normalized = scaler.transform(x_test)
-            x_test_normalized = pd.DataFrame(x_test_normalized, columns=x_test.columns)
-            x_test_original_normalized = scaler.transform(x_test_original)
-            x_test_original_normalized = pd.DataFrame(x_test_original_normalized, columns=x_test_original.columns)
+                x_train = x_train.reset_index(drop=True)
+                x_test = x_test.reset_index(drop=True)
+                y_train = y_train.reset_index(drop=True)
+                y_test = y_test.reset_index(drop=True)
 
-            ### Impute missing values ###
+                ### Normalize data ###
 
-            data = impute_missing_values(imputers = {
-                                                    "MICE": IterativeImputer(),
-                                                    "GAIN": WrapperGAIN(),
-                                                    "missForest": IterativeImputer(estimator=RandomForestRegressor(n_jobs=N_JOBS)),
-                                                    "kNN": KNNImputer(),
-                                                    "Mean Imputation": SimpleImputer(strategy="mean"),
-                                                    "Deletion": None
-                                                },
-                                                x_train = x_train_normalized,
-                                                x_test = x_test_normalized,
-                                                y_train = y_train,
-                                                y_test = y_test)
+                x_train_normalized, scaler = normalize(x_train, numerical_features)
 
-            for imputer_name, (x_train_imputed, x_test_imputed, y_train_impute, y_test_impute) in data.items():
-                x_train_imputed = apply_types(x_train_imputed, dtypes_to_cast)
-                x_test_imputed = apply_types(x_test_imputed, dtypes_to_cast)
+                x_test_normalized_helper = scaler.transform(x_test[numerical_features])
+                x_test_normalized = pd.concat([x_test.drop(columns=numerical_features).reset_index(drop=True), pd.DataFrame(x_test_normalized_helper, columns=numerical_features)], axis=1)
 
-                ### Evaluate classification performance ###
+                save_data(pd.concat([x_train_normalized, y_train], axis=1), f"x_train_fold_{l}_normalized", run_data_save_path)
+                save_data(pd.concat([x_test_normalized, y_test], axis=1), f"x_test_fold_{l}_normalized", run_data_save_path)
 
-                # Change column names so there is no problem with XGBoost and [ characters in column names
-                columns = []
-                for i,col in enumerate(x_train_imputed.columns):
-                    if x_train_imputed[col].dtype == "object" or (x_train_imputed[col].dtype.name in ["int",np.integer] and len(x_train_imputed[col].unique()) <= 5):
-                        columns.append("cat_" + str(i))
-                    else:
-                        columns.append("cont_"+ str(i))
-                x_train_imputed.columns = columns
-                x_test_imputed.columns = columns
+                ### Impute missing values ###
 
-                scores = evaluate_classification(
-                    classifiers={
-                        "XGBoost": XGBClassifier(n_jobs=N_JOBS),
-                        "Random Forest": RandomForestClassifier(n_jobs=N_JOBS),
-                        "SVC": SVC(max_iter=100000000,probability=True),
-                        "Logistic Regression": LogisticRegression(),
-                        "kNN": KNeighborsClassifier(n_jobs=N_JOBS)
-                    },
-                    x_train=x_train_imputed,
-                    x_test=x_test_imputed,
-                    y_train=y_train_impute,
-                    y_test=y_test_impute
-                )
-                print(f"Scores: {scores}")
-                if imputer_name not in scores_list:
-                    scores_list[imputer_name] = []
-                scores_list[imputer_name].append(scores)
+                data = impute_missing_values(imputers = imputers,
+                                             x_train = x_train_normalized,
+                                             x_test = x_test_normalized,
+                                             y_train = y_train,
+                                             y_test = y_test)
 
-            ### Evaluate imputation quality ###
+                for imputer_name, (x_train_imputed, x_test_imputed, y_train_impute, y_test_impute) in data.items():
+                    print(f"Evaluating imputer: {imputer_name}")
+                    experiment_results[dataset][f"run_{i}"][f"fold_{l}"]["classification"][imputer_name] = {}
+                    experiment_results[dataset][f"run_{i}"][f"fold_{l}"]["error"][imputer_name] = {}
 
-            mae_scores = evaluate_imputation_quality_for_all({k: x_test_eval for k, (x_train_eval, x_test_eval, y_train_eval, y_test_eval) in data.items() if k != "Deletion"}, x_test_original_normalized)
-            for imputer_name, mae_score in mae_scores.items():
-                if imputer_name not in mean_error_scores:
-                    mean_error_scores[imputer_name] = []
-                mean_error_scores[imputer_name].append(mae_score)
+                    x_train_imputed = apply_types(x_train_imputed, dtypes_to_cast)
+                    x_test_imputed = apply_types(x_test_imputed, dtypes_to_cast)
 
-        ### Average scores across folds and save results and plots ###
+                    save_data(pd.concat([x_train_imputed, y_train_impute], axis=1), f"x_train_fold_{l}_imputed_{imputer_name}", run_data_save_path)
+                    save_data(pd.concat([x_test_imputed, y_test_impute], axis=1), f"x_test_fold_{l}_imputed_{imputer_name}", run_data_save_path)
 
-        avg_scores = {}
-        for imputer_name, scores in scores_list.items():
-            avg_scores[imputer_name] = {name: sum(score[name] for score in scores) / len(scores) for name in scores[0].keys()}
+                    ### Evaluate classification performance ###
 
-        print("\nAverage Scores:")
-        for imputer_name, scores in avg_scores.items():
-            print(f"Imputer: {imputer_name}")
-            print(f"Scores: {scores}")
+                    # Change column names so there is no problem with XGBoost and [ characters in column names
+                    columns = []
+                    for j,col in enumerate(x_train_imputed.columns):
+                        if x_train_imputed[col].dtype == "object" or (x_train_imputed[col].dtype.name in ["int",np.integer] and len(x_train_imputed[col].unique()) <= 5):
+                            columns.append("cat_" + str(j))
+                        else:
+                            columns.append("cont_"+ str(j))
+                    train_cols = x_train_imputed.columns
+                    test_cols = x_test_imputed.columns
+                    x_train_imputed.columns = columns
+                    x_test_imputed.columns = columns
 
-        mean_scores_per_imputer = {}
+                    scores = evaluate_classification(
+                        classifiers=classifiers,
+                        x_train=x_train_imputed,
+                        x_test=x_test_imputed,
+                        y_train=y_train_impute,
+                        y_test=y_test_impute
+                    )
+                    experiment_results[dataset][f"run_{i}"][f"fold_{l}"]["classification"][imputer_name] = scores
 
-        for imputer_name, scores in avg_scores.items():
-            mean_score = sum(scores.values()) / len(scores)
-            mean_scores_per_imputer[imputer_name] = mean_score
+                    x_train_imputed.columns = train_cols
+                    x_test_imputed.columns = test_cols
+                    ### Evaluate imputation quality ###
 
-        fig = performance_comparison(mean_scores_per_imputer, "Imputation Method", "Average F1 Score")
+                    x_test_denorm = _denormalize(x_test_imputed, scaler, numerical_features)
+                    x_test_denorm = _reverse_one_hot_encode(x_test_denorm, encoded_columns)
+
+                    save_data(pd.concat([x_test_denorm, y_test_impute], axis=1), f"x_test_fold_{l}_imputed_{imputer_name}_denormalized", run_data_save_path)
+
+                    if imputer_name != "Deletion":
+                        mae_score = mean_absolute_error(x_test_denorm, x_test_original)
+                        experiment_results[dataset][f"run_{i}"][f"fold_{l}"]["error"][imputer_name]["mae"] = round(mae_score, 4)
+
+        classification_averages = avg_classification_metric_per_imputer(experiment_results, dataset, "f1")
+        summary_results[dataset]["classification_averages"] = classification_averages
+        print(f"Averages for dataset {dataset}: {classification_averages}")
+        error_averages = avg_error_metric_per_imputer(experiment_results, dataset, "mae")
+        summary_results[dataset]["error_averages"] = error_averages
+        print(f"Error Averages for dataset {dataset}: {error_averages}")
+
+        fig = performance_comparison(classification_averages, "Imputation Method", "Average F1 Score")
         fig.write_image(f"output/{dataset_name}_performance_comparison.png")
 
-        fig = pareto_curve(mae_scores, "Imputation Method", "MAE Score")
+        fig = pareto_curve(error_averages, "Imputation Method", "MAE Score")
         fig.write_image(f"output/{dataset_name}_pareto_curve.png")
 
-        file_to_save = {
-            "dataset": dataset,
-            "imputers": list(scores_list.keys()),
-            "classifiers": list(scores_list[scores_list.keys().__iter__().__next__()][0].keys()),
-            "best_imputer": max(mean_scores_per_imputer, key=mean_scores_per_imputer.get),
-            "avg_scores": avg_scores,
-            "mean_scores_per_imputer": mean_scores_per_imputer,
-            "mae_scores": mae_scores
-        }
+    with open(f"{save_path}/complete_results.json", "w", encoding="utf-8") as f:
+        json.dump(experiment_results, f, indent=4)
+    with open(f"{save_path}/summary_results.json", "w", encoding="utf-8") as f:
+        json.dump(summary_results, f, indent=4)
 
-        with open(f"output/{dataset_name}_results.json", "w", encoding="utf-8") as f:
-            json.dump(file_to_save, f, indent=4)
+
+def test_run():
+
+    for mechanism in ["MCAR"]:#, "MAR", "MNAR"]:
+        for rate in [7]:#, 14, 21, 28]:
+            print(f"Running mechanism: {mechanism}, rate: {rate}")
+            run_experiment(number_of_runs=5,
+                           missing_mechanism=mechanism,
+                           missing_rate=rate,
+                           imputers = {
+                                        "MICE": IterativeImputer(),
+                                        "GAIN": WrapperGAIN(),
+                                        "missForest": IterativeImputer(estimator=RandomForestRegressor(n_jobs=N_JOBS)),
+                                        "kNN": KNNImputer(),
+                                        "Mean Imputation": SimpleImputer(strategy="mean"),
+                                        "Deletion": None
+                                    },
+                            classifiers={
+                                        "XGBoost": XGBClassifier(n_jobs=N_JOBS),
+                                        "Random Forest": RandomForestClassifier(n_jobs=N_JOBS),
+                                        "SVC": SVC(max_iter=100000000,probability=True),
+                                        "Logistic Regression": LogisticRegression(),
+                                        "kNN": KNeighborsClassifier(n_jobs=N_JOBS)
+                                    },
+                            output_path = "output"
+                            )
 
     return
