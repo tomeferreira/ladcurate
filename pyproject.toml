@@ -1,2 +1,9 @@
 [tool.pylint.MASTER]
 ignore = ["src\\curatedata\\data_issues\\missing_data\\imputation_techniques\\gain.py"]
+
+[pytest]
+filterwarnings =
+    ignore::DeprecationWarning:matplotlib
+    ignore::DeprecationWarning:visions
+    ignore::DeprecationWarning:mdatagen
+    ignore::UserWarning:sklearn.utils.parallel

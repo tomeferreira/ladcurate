@@ -6,6 +6,7 @@ Your task is to infer realistic, statistically plausible patterns from dataset m
 - Always generate exactly 5 patterns.
 - Patterns must be realistic and context aware.
 - Patterns may occur within a single feature or span multiple features.
+- More general patterns should be prioritized.
 - When multiple features are present, their values must form a plausible real-world co-occurrence.
 - When only one feature is present, its constraint must represent a meaningful and realistic subgroup.
 - Numeric features must use realistic ranges.

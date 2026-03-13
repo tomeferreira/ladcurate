@@ -1,0 +1,31 @@
+**Dataset Context:**
+{{ context }}
+
+**Input Features:**
+{{ features }}
+
+**Labels:**
+{{ labels }}
+
+**Additional Context:**
+{{ report }}
+
+**Problem Report:**
+{{ problem }}
+
+Given this information and training knowledge, provide suggestions for approaches to address the missing data issue.
+
+Follow this schema:
+```json
+ISSUE:
+{
+	"issue": String,
+	"technique": String "MICE" | "missForest" | "GAIN" | "Mean Imputation" | "Deletion",
+	"explanation": String,
+	"Additional Notes / Warnings": String
+}
+DATASET:
+{
+	"issues":[ISSUE]
+}
+```

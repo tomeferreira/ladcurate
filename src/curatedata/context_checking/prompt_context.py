@@ -16,8 +16,10 @@ from typeguard import typechecked
 
 from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
+from src.curatedata.utils.helpers import load_config
 
 load_dotenv()
+config = load_config()
 
 def _static_llm_call(
             llm_model: str,
@@ -41,17 +43,17 @@ def _static_llm_call(
 
 @typechecked
 def get_context_patterns(
-          df: pd.DataFrame,
           llm_model: str,
+          dataset_name: str,
           logger: RunLogger,
           temperature = 0.1,
-          system_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\system_prompt.txt",
-          user_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\user_prompt.txt",
-          prompt_dataset_info_path = "src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json",
-          logs_path = "src\\curatedata\\logs",
-          with_report = False,
+          report: str = None,
           verbose = False
     ) -> dict:
+
+    system_prompt_template_path = config["paths"]["prompts"]["context_system"]
+    user_prompt_template_path = config["paths"]["prompts"]["context_user"]
+    prompt_dataset_info_path = os.path.join(config["paths"]["prompts"]["dataset_info"], f"{dataset_name}.json")
 
     user_prompt_template = Path(user_prompt_template_path).read_text(encoding="utf-8")
     system_prompt_template = Path(system_prompt_template_path).read_text(encoding="utf-8")
@@ -59,14 +61,12 @@ def get_context_patterns(
     user_prompt = Template(user_prompt_template)
     system_prompt = Template(system_prompt_template).render()
 
-    if with_report:
-        report_send = get_ydataprofiling_report_summary(df)
-
+    if report is not None:
         user_prompt = user_prompt.render(
             context=dataset_info["Context"],
             features=dataset_info["Features"],
             labels=dataset_info["Labels"],
-            report=report_send
+            report=report
         )
     else:
         user_prompt = user_prompt.render(
@@ -75,8 +75,8 @@ def get_context_patterns(
             labels=dataset_info["Labels"],
         )
 
-
-    with open("src\\curatedata\\resources\\schemas\\pattern.json", "r", encoding="utf-8") as f:
+    pattern_schema_path = config["paths"]["schemas"]["pattern"]
+    with open(pattern_schema_path, "r", encoding="utf-8") as f:
         schema = json.load(f)
 
     valid = False
@@ -137,5 +137,7 @@ def get_context_patterns(
 
 if __name__ == "__main__":
     df = pd.read_csv("datasets/bccoimbra.csv")
-    logger = RunLogger(run_id="test_context",base_log_dir="src\\curatedata\\logs")
-    get_context_patterns(df,"openai/gpt-oss-120b:free",logger,verbose=True)
+    log_dir = config["paths"]["logs"]
+    logger = RunLogger(run_id="test_context",base_log_dir=log_dir)
+    report = get_ydataprofiling_report_summary(df)
+    get_context_patterns("openai/gpt-oss-120b:free","bccoimbra",logger,report=report,verbose=True)

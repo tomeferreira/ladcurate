@@ -39,17 +39,23 @@ def evaluate_classification(
 
     labels = np.unique(y_test)
 
-    for name, clf in classifiers.items():
-        clf.fit(x_train, y_train)
-        y_pred = clf.predict(x_test)
-        if len(labels) == 2:
-            score_f1 = f1_score(y_test, y_pred, average='binary')
-            score_g_mean = geometric_mean_score(y_test, y_pred, average='binary')
-            score_acc = accuracy_score(y_test, y_pred)
-        else:
-            score_f1 = f1_score(y_test, y_pred, average='macro')
-            score_g_mean = geometric_mean_score(y_test, y_pred, average='multiclass')
-            score_acc = accuracy_score(y_test, y_pred)
-        scores[name] = {"f1": round(score_f1,4), "g_mean": round(score_g_mean,4), "accuracy": round(score_acc,4)}
+    if len(y_test) == 0 or len(y_train) == 0:
+        for name in classifiers.keys():
+            scores[name] = {"f1": 0.0, "g_mean": 0.0, "accuracy": 0.0}
+    else:
+        for name, clf in classifiers.items():
+            clf.fit(x_train, y_train)
+            y_pred = clf.predict(x_test)
+            if len(labels) == 2:
+                score_f1 = f1_score(y_test, y_pred, average="binary")
+                score_g_mean = geometric_mean_score(y_test, y_pred, average="binary")
+                score_acc = accuracy_score(y_test, y_pred)
+            else:
+                score_f1 = f1_score(y_test, y_pred, average="macro")
+                score_g_mean = geometric_mean_score(y_test, y_pred, average="multiclass")
+                score_acc = accuracy_score(y_test, y_pred)
+            scores[name] = {"f1": round(score_f1,4),
+                            "g_mean": round(score_g_mean,4),
+                            "accuracy": round(score_acc,4)}
 
     return scores

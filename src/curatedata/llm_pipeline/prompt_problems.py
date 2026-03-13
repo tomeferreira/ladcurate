@@ -16,8 +16,11 @@ from typeguard import typechecked
 from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
+from src.curatedata.utils.helpers import load_config
 
 load_dotenv()
+
+config = load_config()
 
 @typechecked
 def _static_llm_call(
@@ -42,16 +45,17 @@ def _static_llm_call(
 
 @typechecked
 def get_data_problems(
-          df: pd.DataFrame,
           llm_model: str,
+          dataset_name: str,
           logger: RunLogger,
           temperature: float = 0.1,
-          system_prompt_template_path: str = "src\\curatedata\\resources\\prompts\\problems\\system_prompt.txt",
-          user_prompt_template_path: str = "src\\curatedata\\resources\\prompts\\problems\\user_prompt.txt",
-          prompt_dataset_info_path: str = "src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json",
-          with_report: bool = False,
+          report: str = None,
           verbose: bool = False
     ) -> dict:
+
+    system_prompt_template_path = config["paths"]["prompts"]["problems_system"]
+    user_prompt_template_path = config["paths"]["prompts"]["problems_user"]
+    prompt_dataset_info_path = os.path.join(config["paths"]["prompts"]["dataset_info"], f"{dataset_name}.json")
 
     user_prompt_template = Path(user_prompt_template_path).read_text(encoding="utf-8")
     system_prompt_template = Path(system_prompt_template_path).read_text(encoding="utf-8")
@@ -59,9 +63,7 @@ def get_data_problems(
     user_prompt = Template(user_prompt_template)
     system_prompt = Template(system_prompt_template).render()
 
-    if with_report:
-        report = get_ydataprofiling_report_summary(df)
-
+    if report is not None:
         user_prompt = user_prompt.render(
             context=dataset_info["Context"],
             features=dataset_info["Features"],
@@ -75,7 +77,8 @@ def get_data_problems(
             labels=dataset_info["Labels"],
         )
 
-    with open("src\\curatedata\\resources\\schemas\\problem.json", "r", encoding="utf-8") as f:
+    problem_schema_path = config["paths"]["schemas"]["problem"]
+    with open(problem_schema_path, "r", encoding="utf-8") as f:
         schema = json.load(f)
 
     valid = False
@@ -134,5 +137,6 @@ def get_data_problems(
 
 if __name__ == "__main__":
     dataset = load_dataset("datasets\\bccoimbra.csv")
+    report = get_ydataprofiling_report_summary(dataset)
     logger = RunLogger(run_id="test_problems")
-    get_data_problems(dataset, llm_model="openai/gpt-oss-120b:free", logger=logger, temperature=0.1, with_report=True, verbose=True)
+    get_data_problems(llm_model="openai/gpt-oss-120b:free", dataset_name="bccoimbra", logger=logger, temperature=0.1, report=report, verbose=True)

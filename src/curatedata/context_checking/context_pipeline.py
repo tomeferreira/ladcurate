@@ -14,6 +14,10 @@ from .prompt_context import get_context_patterns
 from .search_patterns import search_patterns_in_dataset
 from .compare_patterns import compare_patterns
 from ..loggers.loggers import RunLogger
+from ..utils.helpers import load_config
+from ..profiling.overview import get_ydataprofiling_report_summary
+
+config = load_config()
 
 @typechecked
 def _build_similarity_graph(
@@ -136,31 +140,26 @@ def _get_top_5_patterns_using_clustering(
 @typechecked
 def check_context_multiple_llms(
         df: pd.DataFrame,
+        dataset_name: str,
         temperature = 0.1,
-        system_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\system_prompt.txt",
-        user_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\user_prompt_report.txt",
-        prompt_dataset_info_path = "src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json",
-        llm_models_path = "src\\curatedata\\resources\\prompts\\llm_list.json",
-        logs_path = "src\\curatedata\\logs",
-        with_report = False,
+        report: str = None,
         verbose = False
     ):
+
+    llm_models_path = config["paths"]["prompts"]["llm_list"]
 
     with open(llm_models_path, "r", encoding="utf-8") as f:
         models = json.load(f)["models"]
 
     pattern_dict_list = []
     for model in models:
+        logs_path = config["paths"]["logs"]
         logger = RunLogger(run_id=f"context_checking_{model}", base_log_dir=logs_path)
-        patterns = get_context_patterns(df,
-                                        model,
+        patterns = get_context_patterns(model,
+                                        dataset_name,
                                         logger,
                                         temperature,
-                                        system_prompt_template_path,
-                                        user_prompt_template_path,
-                                        prompt_dataset_info_path,
-                                        logs_path,
-                                        with_report,
+                                        report,
                                         verbose)
         pattern_dict_list.append(patterns)
 
@@ -212,25 +211,18 @@ def check_context_multiple_llms(
 @typechecked
 def check_context_single_llm(
         df: pd.DataFrame,
+        dataset_name: str,
         logger: RunLogger,
         temperature: float = 0.1,
         llm_model: str = "openai/gpt-oss-120b:free",
-        system_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\system_prompt.txt",
-        user_prompt_template_path = "src\\curatedata\\resources\\prompts\\context\\user_prompt_report.txt",
-        prompt_dataset_info_path = "src\\curatedata\\resources\\prompts\\dataset_info\\bccoimbra.json",
-        logs_path = "src\\curatedata\\logs",
-        with_report = False,
+        report: str = None,
         verbose = False
     ):
-    pattern_dict = get_context_patterns(df,
-                                        llm_model,
+    pattern_dict = get_context_patterns(llm_model,
+                                        dataset_name,
                                         logger,
                                         temperature,
-                                        system_prompt_template_path,
-                                        user_prompt_template_path,
-                                        prompt_dataset_info_path,
-                                        logs_path,
-                                        with_report,
+                                        report,
                                         verbose)
 
     if pattern_dict is None:
@@ -251,8 +243,10 @@ def check_context_single_llm(
 
 if __name__ == "__main__":
     dataset = pd.read_csv("datasets/yeast.csv")
-    logger = RunLogger(run_id="test_context_checking", base_log_dir="src\\curatedata\\logs")
+    logs_path = config["paths"]["logs"]
+    logger = RunLogger(run_id="test_context_checking", base_log_dir=logs_path)
+    report = get_ydataprofiling_report_summary(dataset)
     check_context_single_llm(dataset,
+                             "yeast",                             
                              logger,
-                             with_report=True,
-                             prompt_dataset_info_path="src\\curatedata\\resources\\prompts\\dataset_info\\yeast.json")
+                             report=report)

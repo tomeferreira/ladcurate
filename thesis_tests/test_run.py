@@ -120,7 +120,7 @@ def run_experiment(
 
         dataset_name = dataset.split(".")[0]
 
-        if dataset_name in ["liver"]:
+        if dataset_name in ["liver", "bccoimbra", "german", "glass", "hcv_egypt", "image_segmentation", "ionosphere", "iris"]:
             continue
 
         dataset_data_save_path = os.path.join(data_save_path, dataset_name)
@@ -207,7 +207,9 @@ def run_experiment(
                     # Change column names so there is no problem with XGBoost and [ characters in column names
                     columns = []
                     for j,col in enumerate(x_train_imputed.columns):
-                        if x_train_imputed[col].dtype == "object" or (x_train_imputed[col].dtype.name in ["int",np.integer] and len(x_train_imputed[col].unique()) <= 5):
+                        if (x_train_imputed[col].dtype == "object" or 
+                             (pd.api.types.is_integer_dtype(x_train_imputed[col]) and 
+                             x_train_imputed[col].nunique() <= 5)):
                             columns.append("cat_" + str(j))
                         else:
                             columns.append("cont_"+ str(j))
@@ -246,15 +248,15 @@ def run_experiment(
         print(f"Error Averages for dataset {dataset}: {error_averages}")
 
         fig = performance_comparison(classification_averages, "Imputation Method", "Average F1 Score")
-        fig.write_image(f"output/{dataset_name}_performance_comparison.png")
+        fig.write_image(f"{save_path}/{dataset_name}_performance_comparison.png")
 
         fig = pareto_curve(error_averages, "Imputation Method", "MAE Score")
-        fig.write_image(f"output/{dataset_name}_pareto_curve.png")
+        fig.write_image(f"{save_path}/{dataset_name}_pareto_curve.png")
 
-    with open(f"{save_path}/complete_results.json", "w", encoding="utf-8") as f:
-        json.dump(experiment_results, f, indent=4)
-    with open(f"{save_path}/summary_results.json", "w", encoding="utf-8") as f:
-        json.dump(summary_results, f, indent=4)
+        with open(f"{save_path}/complete_results.json", "w", encoding="utf-8") as f:
+            json.dump(experiment_results, f, indent=4)
+        with open(f"{save_path}/summary_results.json", "w", encoding="utf-8") as f:
+            json.dump(summary_results, f, indent=4)
 
 
 def test_run():
@@ -284,3 +286,6 @@ def test_run():
                             )
 
     return
+
+if __name__ == "__main__":
+    test_run()
