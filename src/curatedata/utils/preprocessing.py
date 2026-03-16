@@ -10,13 +10,13 @@ from typeguard import typechecked
 
 @typechecked
 def preprocess_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
-    x = df.iloc[:, :-1]
+    x = df.iloc[:, :-1].copy()
     for col in x.columns:
         if x[col].dtype == "object":
             le_x = LabelEncoder()
             le_x.fit(x[col])
             x[col] = pd.Series(le_x.transform(x[col]), index=x.index, name=col)
-    y = df.iloc[:, -1]
+    y = df.iloc[:, -1].copy()
     le_y = LabelEncoder()
     le_y.fit(y)
     y = pd.Series(le_y.transform(y), index=df.index, name=df.columns[-1])

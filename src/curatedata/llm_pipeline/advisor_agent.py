@@ -7,9 +7,10 @@ import time
 from dotenv import load_dotenv
 from langgraph.graph import MessagesState, StateGraph, START, END
 from langchain_openai import ChatOpenAI
-from langchain_core.messages import HumanMessage
-from langchain_core.messages import SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.types import interrupt, Command
+from langgraph.checkpoint.memory import MemorySaver
 from jinja2 import Template
 from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import IterativeImputer, KNNImputer, SimpleImputer
@@ -114,20 +115,21 @@ class AdvisorAgent:
             report=original_report,
             problem=problems_report
         )
+        self.iteration = 0
         self.logger = logger
         self.callback = AgentLoggerCallback(logger, agent="advisor")
 
         builder = StateGraph(MessagesState)
         builder.add_node("llm_step", self._llm_step)
         builder.add_node("tools", ToolNode(tools))
+        builder.add_node("human_feedback", self._human_feedback_node)
 
         builder.add_edge(START, "llm_step")
         builder.add_conditional_edges("llm_step", tools_condition)
         builder.add_edge("tools", "llm_step")
+        builder.add_edge("llm_step", "human_feedback")
 
-        builder.add_edge("llm_step", END)
-
-        self.graph = builder.compile()
+        self.graph = builder.compile(checkpointer=MemorySaver())
 
     def _llm_step(self, state: MessagesState) -> MessagesState:
         messages = state["messages"]
@@ -154,12 +156,66 @@ class AdvisorAgent:
                 print("[AdvisorAgent] Retrying in 30 seconds...")
                 time.sleep(30)
 
+    def _human_feedback_node(self, state: MessagesState) -> Command:
+        """Pauses graph, surfaces suggestions to human, resumes with feedback."""
+        last_message = state["messages"][-1]
+        
+        llm_output = {
+            "suggestions": last_message.content
+        }
+
+        feedback = interrupt({
+            "suggestions": last_message.content,
+            "instruction": "Review the suggestions. Type 'approve' to accept, or provide revision notes."
+        })
+        
+        self.logger.log_human_feedback(
+            agent="advisor",
+            llm_question=llm_output,
+            response={"action": feedback["action"],
+                    "notes": feedback.get("notes", "")},
+            iteration=self.iteration
+        )
+
+        self.iteration += 1
+
+        if feedback.get("action") == "approve":
+            return Command(goto=END)
+        else:
+            revision_message = HumanMessage(
+                content=f"Please revise your suggestions based on this feedback: {feedback['notes']}"
+            )
+            return Command(goto="llm_step", update={"messages": [revision_message]})
+
     def run(self):
+        self.iteration = 0
+        thread_config = {"configurable": {"thread_id": self.logger.run_id}}
+
         self.user_prompt = Template(self.user_prompt_template).render()
         suggestions = self.graph.invoke({"messages": [HumanMessage(content=self.user_prompt_template)]},
-                                        config={"callbacks": [self.callback]})
+                                        config={**thread_config, "callbacks": [self.callback]})
 
-        final_suggestion = suggestions["messages"][-1]
-        self.logger.log_step_json_report("advisor", {"report": final_suggestion.content})
+        while True:
+            state = self.graph.get_state(thread_config)
+            if not state.next:
+                break
 
-        return final_suggestion.content
+            suggestions = state.values["messages"][-1].content
+            print(f"\n--- Suggestions (iteration {self.iteration}) ---\n{suggestions}")
+
+            action = input("Action [approve / revise]: ").strip().lower()
+            if action == "approve":
+                feedback = {"action": "approve"}
+            else:
+                notes = input("Revision notes: ").strip()
+                feedback = {"action": "revise", "notes": notes}
+
+            result = self.graph.invoke(
+                Command(resume=feedback),
+                config={**thread_config, "callbacks": [self.callback]}
+            )
+
+        final = result["messages"][-1].content
+        self.logger.log_step_json_report("advisor", {"report": final})
+
+        return final

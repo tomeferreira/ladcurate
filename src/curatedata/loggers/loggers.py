@@ -100,7 +100,6 @@ class RunLogger:
         agent: str,
         llm_question: dict | None,
         response: dict,
-        reasoning: str = "",
         iteration: int | None = None
     ):
         """Appends a human feedback entry to the agent's human_feedback*.jsonl file."""
@@ -110,8 +109,7 @@ class RunLogger:
             "timestamp": datetime.now().isoformat(),
             "agent": agent,
             "llm_question": llm_question,
-            "response": response,
-            "reasoning": reasoning
+            "response": response
         }
         self._append_jsonl(f"{agent}/human_feedback{it_suffix}.jsonl", entry)
 

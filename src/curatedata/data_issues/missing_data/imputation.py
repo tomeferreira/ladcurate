@@ -41,9 +41,9 @@ def impute_missing_values(
 
             data[name] = (x_train_imputed, x_test_imputed, y_train, y_test)
         else:
-            x_train_deleted = x_train.dropna()
+            x_train_deleted = x_train.copy().dropna()
             y_train_deleted = y_train[x_train_deleted.index]
-            x_test_deleted = x_test.dropna()
+            x_test_deleted = x_test.copy().dropna()
             y_test_deleted = y_test[x_test_deleted.index]
             data[name] = (x_train_deleted, x_test_deleted, y_train_deleted, y_test_deleted)
 

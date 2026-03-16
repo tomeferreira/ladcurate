@@ -26,6 +26,12 @@ ISSUE:
 }
 DATASET:
 {
-	"issues":[ISSUE]
+"issues": [ISSUE]
 }
 ```
+
+**Constraints:**
+- DO NOT include a 'DATASET' key.
+- Response MUST contain a "issues" key.
+
+**JSON Response:**
