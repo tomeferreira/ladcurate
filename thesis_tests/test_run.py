@@ -25,7 +25,12 @@ from src.curatedata.profiling.statistics import get_categorical_features, get_nu
 
 N_JOBS = 10
 
-def split_data(x: pd.DataFrame, y, train_index: list, test_index: list) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
+def split_data(
+        x: pd.DataFrame,
+        y,
+        train_index: list,
+        test_index: list
+        ) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
     x_train = x.iloc[train_index]
     y_train = pd.Series(y[train_index], index=x_train.index)
     x_test = x.iloc[test_index]
@@ -42,7 +47,7 @@ def _reverse_one_hot_encode(df: pd.DataFrame, encoded_columns: list[str]) -> pd.
         cols = [c for c in encoded_columns if "_".join(c.split("_")[:-1]) == prefix]
         df[prefix] = df[cols].idxmax(axis=1).str.replace(f"{prefix}_", "", regex=False)
         df = df.drop(columns=cols)
-    
+
     return df
 
 def _denormalize(df: pd.DataFrame, scaler, numerical_features: list[str]) -> pd.DataFrame:
@@ -52,7 +57,7 @@ def _denormalize(df: pd.DataFrame, scaler, numerical_features: list[str]) -> pd.
 
 def avg_classification_metric_per_imputer(results, dataset, metric):
     imputer_scores = {}
-    
+
     for run in results[dataset].values():
         for fold in run.values():
             for imputer, classifiers in fold["classification"].items():
@@ -60,12 +65,12 @@ def avg_classification_metric_per_imputer(results, dataset, metric):
                     imputer_scores[imputer] = []
                 for classifier_scores in classifiers.values():
                     imputer_scores[imputer].append(classifier_scores[metric])
-    
+
     return {imputer: np.mean(scores) for imputer, scores in imputer_scores.items()}
 
 def avg_error_metric_per_imputer(results, dataset, metric):
     imputer_scores = {}
-    
+
     for run in results[dataset].values():
         for fold in run.values():
             for imputer, metrics in fold["error"].items():
@@ -74,7 +79,7 @@ def avg_error_metric_per_imputer(results, dataset, metric):
                 if imputer not in imputer_scores:
                     imputer_scores[imputer] = []
                 imputer_scores[imputer].append(metrics[metric])
-    
+
     return {imputer: np.mean(scores) for imputer, scores in imputer_scores.items()}
 
 def save_data(df: pd.DataFrame, name: str, save_path: str) -> None:
@@ -102,7 +107,7 @@ def run_experiment(
         "missing_mechanism": missing_mechanism,
         "missing_rate": missing_rate,
         "imputers": {
-            name: imputer.get_params() if imputer is not None else None
+            name: imputer.get_params() if imputer is not None else "Deletion"
             for name, imputer in imputers.items()
         },
         "classifiers": {
@@ -120,12 +125,12 @@ def run_experiment(
 
         dataset_name = dataset.split(".")[0]
 
-        if dataset_name in ["liver", "bccoimbra", "german", "glass", "hcv_egypt", "image_segmentation", "ionosphere", "iris"]:
+        if dataset_name not in ["parkinsons", "SAheart", "seeds", "spambase"]:#["liver"]:#, "bccoimbra", "german", "glass", "hcv_egypt", "image_segmentation", "ionosphere", "iris"]:
             continue
 
         dataset_data_save_path = os.path.join(data_save_path, dataset_name)
         os.makedirs(dataset_data_save_path, exist_ok=True)
-        
+
         experiment_results[dataset] = {}
         summary_results[dataset] = {}
 
@@ -145,7 +150,7 @@ def run_experiment(
             experiment_results[dataset][f"run_{i}"] = {}
 
             x_missing = multivariate_md_generation(x, y, method=missing_mechanism, missing_rate=missing_rate)
-            save_data(pd.concat([x_missing, y], axis=1), f"x_missing", run_data_save_path)
+            save_data(pd.concat([x_missing, y], axis=1), "x_missing", run_data_save_path)
 
             ### One-hot encode data ###
 
@@ -178,14 +183,24 @@ def run_experiment(
                 x_train_normalized, scaler = normalize(x_train, numerical_features)
 
                 x_test_normalized_helper = scaler.transform(x_test[numerical_features])
-                x_test_normalized = pd.concat([x_test.drop(columns=numerical_features).reset_index(drop=True), pd.DataFrame(x_test_normalized_helper, columns=numerical_features)], axis=1)
+                x_test_normalized = pd.concat([
+                                        x_test.drop(columns=numerical_features).reset_index(drop=True),
+                                        pd.DataFrame(x_test_normalized_helper, columns=numerical_features).reset_index(drop=True)
+                                    ], axis=1)
 
                 save_data(pd.concat([x_train_normalized, y_train], axis=1), f"x_train_fold_{l}_normalized", run_data_save_path)
                 save_data(pd.concat([x_test_normalized, y_test], axis=1), f"x_test_fold_{l}_normalized", run_data_save_path)
 
                 ### Impute missing values ###
 
-                data = impute_missing_values(imputers = imputers,
+                data = impute_missing_values(imputers = {
+                                                "MICE": IterativeImputer(),
+                                                "GAIN": WrapperGAIN(),
+                                                "missForest": IterativeImputer(estimator=RandomForestRegressor(n_jobs=N_JOBS)),
+                                                "kNN": KNNImputer(),
+                                                "Mean Imputation": SimpleImputer(strategy="mean"),
+                                                "Deletion": None
+                                            },
                                              x_train = x_train_normalized,
                                              x_test = x_test_normalized,
                                              y_train = y_train,
@@ -219,7 +234,15 @@ def run_experiment(
                     x_test_imputed.columns = columns
 
                     scores = evaluate_classification(
-                        classifiers=classifiers,
+                        classifiers={
+                                        "XGBoost": XGBClassifier(
+                                            n_jobs=N_JOBS
+                                        ),
+                                        "Random Forest": RandomForestClassifier(n_jobs=N_JOBS),
+                                        "SVC": SVC(max_iter=100000000,probability=True),
+                                        "Logistic Regression": LogisticRegression(),
+                                        "kNN": KNeighborsClassifier(n_jobs=N_JOBS)
+                                    },
                         x_train=x_train_imputed,
                         x_test=x_test_imputed,
                         y_train=y_train_impute,
