@@ -35,25 +35,15 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
                 mask = mask & (dataset[feature_name] >= min_val) & (dataset[feature_name] <= max_val)
             else:
                 mask = mask & (dataset[feature_name] == feature_values)
-        if pattern["label"] is not None:
-            mask_final = mask & (dataset[dataset.columns[-1]] == pattern["label"])
-        else:
-            mask_final = mask
 
-        if pattern["label"] is not None:
-            count_not_label = mask.sum()
-        else:
-            count_not_label = "N/A"
-        count = mask_final.sum()
+        count = mask.sum()
 
-        df_occurrence = dataset[mask_final]
+        df_occurrence = dataset[mask]
 
         pattern_info[pattern["description"]] = {
             "occurrence": pattern["occurrence"],
             "count": count,
             "percentage": count/len(dataset)*100,
-            "count_not_label": count_not_label,
-            "accuracy": "N/A" if count_not_label=="N/A" else (count/count_not_label*100 if count_not_label > 0 else 0),
             "features": pattern["features"],
             "matching_rows": df_occurrence.head().to_dict(orient="records")
         }

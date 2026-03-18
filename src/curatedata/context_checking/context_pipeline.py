@@ -142,7 +142,7 @@ def check_context_multiple_llms(
         df: pd.DataFrame,
         dataset_name: str,
         temperature = 0.1,
-        report: str = None,
+        report: str | None = None,
         verbose = False
     ):
 
@@ -203,7 +203,6 @@ def check_context_multiple_llms(
             print(f"Pattern: {pattern}")
             print(f"Count: {result["count"]}")
             print(f"Percentage: {result["percentage"]:.2f}%")
-            print(f"Accuracy: {result["accuracy"]}%")
             print(f"Occurrence: {result["occurrence"]}")
 
     return search_results
@@ -215,7 +214,7 @@ def check_context_single_llm(
         logger: RunLogger,
         temperature: float = 0.1,
         llm_model: str = "openai/gpt-oss-120b:free",
-        report: str = None,
+        report: str | None = None,
         verbose = False
     ):
     pattern_dict = get_context_patterns(llm_model,
@@ -235,7 +234,6 @@ def check_context_single_llm(
         print(f"Pattern: {pattern}")
         print(f"Count: {result["count"]}")
         print(f"Percentage: {result["percentage"]:.2f}%")
-        print(f"Accuracy: {result["accuracy"]}%")
         print(f"Occurrence: {result["occurrence"]}")
 
     return search_results

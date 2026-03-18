@@ -7,10 +7,9 @@
         "type": "object",
         "properties": {
           "data_issue": { "type": "string" },
-          "likely_occurs": { "type": "boolean" },
           "reasoning": { "type": "string" }
         },
-        "required": ["data_issue", "likely_occurs", "reasoning"]
+        "required": ["data_issue", "reasoning"]
       }
     }
   },

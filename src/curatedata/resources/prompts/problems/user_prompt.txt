@@ -10,14 +10,13 @@
 **Additional Context:**
 {{ report }}
 
-Using domain knowledge and the information provided, identify any data issues likely to exist in this dataset.
+Using domain knowledge and the information provided, identify any data quality issues, beyond the statistical alerts already flagged, likely to exist in this dataset.
 
 Strictly follow this schema:
 ```json
 DATA_ISSUE:
 {
 	"data_issue": String,
-	"likely_occurs": Boolean,
 	"reasoning": String
 }
 DATASET:

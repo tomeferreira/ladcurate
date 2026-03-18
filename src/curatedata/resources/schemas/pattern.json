@@ -5,8 +5,6 @@
   "properties": {
     "patterns": {
       "type": "array",
-      "minItems": 5,
-      "maxItems": 5,
       "items": {
         "$ref": "#/$defs/pattern"
       }
@@ -41,7 +39,7 @@
     "pattern": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["features", "label", "description", "occurrence"],
+      "required": ["features", "description", "occurrence"],
       "properties": {
         "features": {
           "type": "object",
@@ -49,9 +47,6 @@
           "additionalProperties": {
             "$ref": "#/$defs/featureValue"
           }
-        },
-        "label": {
-          "type": ["integer", "string", "null"]
         },
         "description": {
           "type": "string"

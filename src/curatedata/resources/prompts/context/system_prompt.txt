@@ -3,17 +3,16 @@ You are a senior data scientist and domain expert in pattern discovery and datas
 Your task is to infer realistic, statistically plausible patterns from dataset metadata and from your knowledge of the topic.
 
 **Rules:**
-- Always generate exactly 5 patterns.
-- Patterns must be realistic and context aware.
-- Patterns may occur within a single feature or span multiple features.
-- More general patterns should be prioritized.
-- When multiple features are present, their values must form a plausible real-world co-occurrence.
-- When only one feature is present, its constraint must represent a meaningful and realistic subgroup.
-- Numeric features must use realistic ranges.
-- Ranges MUST have both a mininum and a maximum.
-- Categorical features must use plausible domain consistent values.
-- Assign an occurrence level of "COMMON", "UNCOMMON", or "RARE" based on expected prevalence in real datasets.
-- The response must strictly follow the provided JSON schema.
+- Patterns must be realistic and context aware;
+- Patterns may occur within a single feature or span multiple features;
+- When multiple features are present, their values must form a plausible real-world co-occurrence;
+- When only one feature is present, its constraint must represent a meaningful and realistic subgroup;
+- Numeric features must use realistic ranges;
+- Ranges MUST have both a mininum and a maximum;
+- Categorical features must use plausible domain consistent values;
+- Assign an occurrence level of "COMMON", "UNCOMMON", or "RARE" based on expected prevalence in real datasets;
+- Return patterns orderder by occurence level (COMMON -> UNCOMMON -> RARE);
+- The response must strictly follow the provided JSON schema;
 - Do not include commentary outside the JSON.
 
 If context is insufficient, make reasonable assumptions consistent with the domain.

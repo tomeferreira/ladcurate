@@ -17,6 +17,8 @@ from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.helpers import load_config
+from src.curatedata.utils.preprocessing import preprocess_data
+from src.curatedata.utils.missing_data_generation import multivariate_md_generation
 
 load_dotenv()
 
@@ -49,7 +51,7 @@ def get_data_problems(
           dataset_name: str,
           logger: RunLogger,
           temperature: float = 0.1,
-          report: str = None,
+          report: str | None = None,
           verbose: bool = False
     ) -> dict:
 
@@ -137,6 +139,8 @@ def get_data_problems(
 
 if __name__ == "__main__":
     dataset = load_dataset("datasets\\bccoimbra.csv")
-    report = get_ydataprofiling_report_summary(dataset)
+    x, y = preprocess_data(dataset)
+    x = multivariate_md_generation(x, y, method="MCAR", missing_rate=40)
+    report = get_ydataprofiling_report_summary(pd.concat([x, y], axis=1))
     logger = RunLogger(run_id="test_problems")
     get_data_problems(llm_model="openai/gpt-oss-120b:free", dataset_name="bccoimbra", logger=logger, temperature=0.1, report=report, verbose=True)

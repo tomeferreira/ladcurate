@@ -7,7 +7,7 @@
 **Labels:**
 {{ labels }}
 
-Using domain knowledge and reasonable statistical assumptions, identify the 5 most common and meaningful patterns likely to exist in this dataset.
+Using domain knowledge and reasonable statistical assumptions, identify patterns likely to exist in this dataset.
 
 Follow this schema strictly:
 ```json
