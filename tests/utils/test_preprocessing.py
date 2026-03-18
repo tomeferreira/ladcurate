@@ -38,7 +38,7 @@ def test_one_hot_encode():
         "shape": ["circle", "square", "triangle"]
     })
 
-    result, encoded_columns = one_hot_encode(df, categorical_columns=["color", "shape"])
+    result, encoded_columns, encoder = one_hot_encode(df, categorical_columns=["color", "shape"])
 
     expected_columns = {"color_red", "color_blue", "color_green",
                          "shape_circle", "shape_square", "shape_triangle"}
