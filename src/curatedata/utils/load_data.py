@@ -8,13 +8,17 @@ from typeguard import typechecked
 from visions import typesets
 
 @typechecked
-def load_dataset(path: str) -> pd.DataFrame:
+def load_dataset(path) -> pd.DataFrame:
     """
-    Load a dataset from the specified path, supporting various file formats.
+    Load a dataset from the specified path or file-like object, supporting various file formats.
     The function infers the data types of the columns and casts them accordingly.
     """
+    if hasattr(path, "read"):
+        name = path.name
+    else:
+        name = str(path)
 
-    extension = "." + path.split(".")[-1].lower()
+    extension = "." + name.split(".")[-1].lower()
     if extension == ".csv":
         df = pd.read_csv(path)
     elif extension == ".json":

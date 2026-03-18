@@ -34,8 +34,8 @@ def multivariate_md_generation(
     :param n_xmiss: Number of features to have missing values (between 1 and nº of features in x). 
                     Only applicable for "MAR" and "MNAR" methods.
     :type n_xmiss: int
-    :return: Data with missing values
-    :rtype: tuple[DataFrame, Series[Any]]
+    :return: X data with missing values
+    :rtype: pd.DataFrame
     """
 
     if method not in ["MCAR", "MAR", "MNAR"]:

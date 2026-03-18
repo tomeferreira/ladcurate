@@ -5,7 +5,7 @@ such as one-hot encoding and normalization.
 
 import pandas as pd
 import numpy as np
-from sklearn.preprocessing import MinMaxScaler, LabelEncoder
+from sklearn.preprocessing import MinMaxScaler, LabelEncoder, OneHotEncoder
 from typeguard import typechecked
 
 @typechecked
@@ -26,32 +26,44 @@ def preprocess_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
 @typechecked
 def one_hot_encode(
         df: pd.DataFrame,
-        categorical_columns: list[str]
-    ) -> tuple[pd.DataFrame, list[str]]:
-    """
-    One-hot encode the given DataFrame, ensuring that the resulting columns match those of the
-    original DataFrame's one-hot encoding, and that missing values are preserved as NA.
+        categorical_columns: list[str],
+        encoder: OneHotEncoder | None = None
+    ) -> tuple[pd.DataFrame, list[str], OneHotEncoder]:
 
-    :param df: DataFrame to be one-hot encoded
-    :type df: pd.DataFrame
-    
-    """
     df = df.copy()
-    encoded_parts = []
-    encoded_columns = []
-    nan_masks = {}
+    nan_masks = {col: df[col].isna() for col in categorical_columns}
+
+    df_filled = df.copy()
     for col in categorical_columns:
-        nan_masks[col] = df[col].isna()
+        df_filled[col] = df_filled[col].apply(
+                lambda x: '__MISSING__' if pd.isna(x) else str(int(x)) if isinstance(x, float) else str(x)
+            )
 
-        dummies = pd.get_dummies(df[col], prefix=col, drop_first=False).astype(np.float64)
+    if encoder is None:
+        encoder = OneHotEncoder(handle_unknown='ignore', sparse_output=False, drop=None)
+        encoder.fit(df_filled[categorical_columns])
 
-        dummies.loc[nan_masks[col]] = np.nan
-        encoded_columns.extend(dummies.columns.tolist())
-        encoded_parts.append(dummies)
+    encoded_array = encoder.transform(df_filled[categorical_columns])
+    encoded_col_names = encoder.get_feature_names_out(categorical_columns).tolist()
 
-    df = df.drop(columns=categorical_columns)
-    df_encoded = pd.concat([df] + encoded_parts, axis=1)
-    return df_encoded, encoded_columns
+    df_encoded_cats = pd.DataFrame(encoded_array, columns=encoded_col_names, index=df.index)
+
+    # Drop sentinel columns — these are artifacts, missingness is restored below
+    df_encoded_cats = df_encoded_cats.drop(
+        columns=[c for c in encoded_col_names if c.endswith('__MISSING__')],
+        errors='ignore'
+    )
+    encoded_col_names = df_encoded_cats.columns.tolist()
+
+    # Restore NaN for originally missing rows
+    for col in categorical_columns:
+        derived_cols = [c for c in encoded_col_names if c.startswith(col + '_')]
+        df_encoded_cats.loc[nan_masks[col], derived_cols] = np.nan
+
+    df_numeric = df.drop(columns=categorical_columns)
+    df_result = pd.concat([df_numeric, df_encoded_cats], axis=1)
+
+    return df_result, encoded_col_names, encoder
 
 @typechecked
 def normalize(

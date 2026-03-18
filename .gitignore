@@ -12,3 +12,5 @@ coverage.xml
 results_tests/*
 notes/*
 learning/*
+datasets_test/*
+frontend/*

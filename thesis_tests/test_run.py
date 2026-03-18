@@ -125,7 +125,7 @@ def run_experiment(
 
         dataset_name = dataset.split(".")[0]
 
-        if dataset_name not in ["parkinsons", "SAheart", "seeds", "spambase"]:#["liver"]:#, "bccoimbra", "german", "glass", "hcv_egypt", "image_segmentation", "ionosphere", "iris"]:
+        if dataset_name in ["liver","throacic","bccoimbra","german"]:#["liver"]:#, "bccoimbra", "german", "glass", "hcv_egypt", "image_segmentation", "ionosphere", "iris"]:
             continue
 
         dataset_data_save_path = os.path.join(data_save_path, dataset_name)
@@ -149,34 +149,42 @@ def run_experiment(
 
             experiment_results[dataset][f"run_{i}"] = {}
 
-            x_missing = multivariate_md_generation(x, y, method=missing_mechanism, missing_rate=missing_rate)
-            save_data(pd.concat([x_missing, y], axis=1), "x_missing", run_data_save_path)
+            # x_missing = multivariate_md_generation(x, y, method=missing_mechanism, missing_rate=missing_rate)
+            # save_data(pd.concat([x_missing, y], axis=1), "x_missing", run_data_save_path)
 
             ### One-hot encode data ###
 
-            x_encoded, encoded_columns = one_hot_encode(x_missing, categorical_features)
-            dtypes_to_cast = {col: "Float64" if col not in encoded_columns else "Int64" for col in x_encoded.columns}
+            # x_encoded, encoded_columns = one_hot_encode(x_missing, categorical_features)
+            # dtypes_to_cast = {col: "Float64" if col not in encoded_columns else "Int64" for col in x_encoded.columns}
 
             ### Stratified K-Fold Cross Validation ###
 
             skf = StratifiedKFold(n_splits=5)
 
-            for l, (train_index, test_index) in enumerate(skf.split(x_encoded, y)):
+            for l, (train_index, test_index) in enumerate(skf.split(x, y)):
                 print(f"Run {i}, Fold {l}")
                 experiment_results[dataset][f"run_{i}"][f"fold_{l}"] = {}
                 experiment_results[dataset][f"run_{i}"][f"fold_{l}"]["classification"] = {}
                 experiment_results[dataset][f"run_{i}"][f"fold_{l}"]["error"] = {}
 
-                _, x_test_original, _, _ = split_data(x, y, train_index, test_index)
+                x_train_original, x_test_original, y_train_original, y_test_original = split_data(x, y, train_index, test_index)
 
                 save_data(pd.concat([x_test_original, y[test_index]], axis=1), f"x_test_fold_{l}_original", run_data_save_path)
 
-                x_train, x_test, y_train, y_test = split_data(x_encoded, y, train_index, test_index)
+                x_train_missing = multivariate_md_generation(x_train_original, y_train_original, method=missing_mechanism, missing_rate=missing_rate)
+                x_test_missing = multivariate_md_generation(x_test_original, y_test_original, method=missing_mechanism, missing_rate=missing_rate)
 
-                x_train = x_train.reset_index(drop=True)
-                x_test = x_test.reset_index(drop=True)
-                y_train = y_train.reset_index(drop=True)
-                y_test = y_test.reset_index(drop=True)
+                save_data(pd.concat([x_train_missing, y_train_original], axis=1), f"x_train_fold_{l}_missing", run_data_save_path)
+                save_data(pd.concat([x_test_missing, y_test_original], axis=1), f"x_test_fold_{l}_missing", run_data_save_path)
+
+                x_train_encoded, encoded_columns, encoder = one_hot_encode(x_train_missing, categorical_features)
+                x_test_encoded, _, _ = one_hot_encode(x_test_missing, categorical_features, encoder=encoder)
+                dtypes_to_cast = {col: "Float64" if col not in encoded_columns else "Int64" for col in x_train_encoded.columns}
+
+                x_train = x_train_encoded.reset_index(drop=True)
+                x_test = x_test_encoded.reset_index(drop=True)
+                y_train = y_train_original.reset_index(drop=True)
+                y_test = y_test_original.reset_index(drop=True)
 
                 ### Normalize data ###
 
@@ -254,12 +262,13 @@ def run_experiment(
                     x_test_imputed.columns = test_cols
                     ### Evaluate imputation quality ###
 
-                    x_test_denorm = _denormalize(x_test_imputed, scaler, numerical_features)
-                    x_test_denorm = _reverse_one_hot_encode(x_test_denorm, encoded_columns)
-
-                    save_data(pd.concat([x_test_denorm, y_test_impute], axis=1), f"x_test_fold_{l}_imputed_{imputer_name}_denormalized", run_data_save_path)
-
                     if imputer_name != "Deletion":
+
+                        x_test_denorm = _denormalize(x_test_imputed, scaler, numerical_features)
+                        x_test_denorm = _reverse_one_hot_encode(x_test_denorm, encoded_columns)
+
+                        save_data(pd.concat([x_test_denorm, y_test_impute], axis=1), f"x_test_fold_{l}_imputed_{imputer_name}_denormalized", run_data_save_path)
+
                         mae_score = mean_absolute_error(x_test_denorm, x_test_original)
                         experiment_results[dataset][f"run_{i}"][f"fold_{l}"]["error"][imputer_name]["mae"] = round(mae_score, 4)
 
@@ -287,7 +296,7 @@ def test_run():
     for mechanism in ["MCAR"]:#, "MAR", "MNAR"]:
         for rate in [7]:#, 14, 21, 28]:
             print(f"Running mechanism: {mechanism}, rate: {rate}")
-            run_experiment(number_of_runs=5,
+            run_experiment(number_of_runs=30,
                            missing_mechanism=mechanism,
                            missing_rate=rate,
                            imputers = {
