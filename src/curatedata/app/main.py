@@ -1,4 +1,5 @@
 import sys
+import json
 import streamlit as st
 import pandas as pd
 import missingno as msno
@@ -7,6 +8,7 @@ import matplotlib.pyplot as plt
 import plotly.express as px
 from io import BytesIO
 from pathlib import Path
+from jsonschema import validate, ValidationError
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
@@ -16,6 +18,9 @@ from src.curatedata.context_checking.context_pipeline import check_context_singl
 from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.llm_pipeline.prompt_problems import get_data_problems
+from src.curatedata.utils.helpers import load_config
+
+config = load_config()
 
 # ── Page config ───────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -115,6 +120,7 @@ def render_patterns():
         context_report = check_context_single_llm(
                             st.session_state.df,
                             st.session_state.dataset_name,
+                            st.session_state.context_features,
                             logger=st.session_state.logger,
                             report=st.session_state.report
                         )
@@ -151,22 +157,7 @@ def render_overview():
     c5.metric("Duplicate Rows", st.session_state.statistics.duplicate_rows_count)
     c6.metric("Duplicate Rows (%)", round(st.session_state.statistics.duplicate_rows_percentage,3))
 
-
-    # st.markdown("---")
-    # st.markdown("#### First 10 Samples")
-    # st.dataframe(df.head(10), width="stretch")
-
-    # st.markdown("---")
-    # st.markdown('#### Duplicate Rows')
-    # dupes = df[df.duplicated()]
-    # if dupes.empty:
-    #     st.info("No duplicate rows found.")
-    # else:
-    #     st.warning(f"{len(dupes)} duplicate rows found.")
-    #     st.dataframe(dupes, width="stretch")
-
-
-def render_features(df: pd.DataFrame):
+def render_features():
     st.markdown("### Feature Statistics")
 
     feature_data: dict = {}
@@ -211,31 +202,10 @@ def render_features(df: pd.DataFrame):
             st.markdown(f"- Mode: {data["Mode"]}")
             st.markdown(f"- Distinct Values: {data["Distinct"]}")
 
-    # if numeric_cols:
-    #     st.markdown("**Numeric Features**")
-    #     numeric_summary = df[numeric_cols].describe().T
-    #     numeric_summary.insert(0, "missing", df[numeric_cols].isnull().sum())
-    #     numeric_summary.insert(1, "missing_%", (df[numeric_cols].isnull().sum() / len(df) * 100).round(2))
-    #     st.dataframe(numeric_summary.style.format("{:.3f}"), width="stretch")
-
-    # if categorical_cols:
-    #     st.markdown("**Categorical Features**")
-    #     cat_rows = []
-    #     for col in categorical_cols:
-    #         cat_rows.append({
-    #             "Feature": col,
-    #             "Missing": df[col].isnull().sum(),
-    #             "Missing (%)": round(df[col].isnull().sum() / len(df) * 100, 2),
-    #             "Distinct": df[col].nunique(),
-    #             "Mode": df[col].mode()[0] if not df[col].mode().empty else "N/A"
-    #         })
-    #     st.dataframe(pd.DataFrame(cat_rows).set_index("Feature"), width="stretch")
-
-
-def render_interactions(df: pd.DataFrame):
+def render_interactions():
     st.markdown("### Feature Interactions")
 
-    numeric_cols = get_numeric_features(df)
+    numeric_cols = get_numeric_features(st.session_state.df)
     if len(numeric_cols) < 2:
         st.warning("Need at least 2 numeric features for interaction plots.")
         return
@@ -244,31 +214,31 @@ def render_interactions(df: pd.DataFrame):
     feature1 = c1.selectbox("Feature 1", numeric_cols, index=0)
     feature2 = c2.selectbox("Feature 2", numeric_cols, index=1)
 
-    fig = px.scatter(df, x=feature1, y=feature2, opacity=0.6,
+    fig = px.scatter(st.session_state.df, x=feature1, y=feature2, opacity=0.6,
                      title=f"{feature1} vs {feature2}")
     st.plotly_chart(fig, width="stretch")
 
 
-def render_correlations(df: pd.DataFrame):
+def render_correlations():
     st.markdown("### Correlation Matrix")
 
-    numeric_cols = get_numeric_features(df)
+    numeric_cols = get_numeric_features(st.session_state.df)
     if len(numeric_cols) < 2:
         st.warning("Need at least 2 numeric features for correlation.")
         return
 
     fig, ax = plt.subplots(figsize=(10, 6))
-    sns.heatmap(df[numeric_cols].corr(), annot=True, cmap="coolwarm",
+    sns.heatmap(st.session_state.df[numeric_cols].corr(), annot=True, cmap="coolwarm",
                 fmt=".2f", linewidths=0.5, ax=ax)
     fig.tight_layout()
     st.pyplot(fig)
     plt.close(fig)
 
 
-def render_missing_data(df: pd.DataFrame):
+def render_missing_data():
     st.markdown("### Missing Data Analysis")
 
-    if df.isnull().sum().sum() == 0:
+    if st.session_state.df.isnull().sum().sum() == 0:
         st.success("No missing data found in this dataset.")
         return
 
@@ -277,13 +247,13 @@ def render_missing_data(df: pd.DataFrame):
     def missingno_fig(plot_type: str):
         fig, ax = plt.subplots(figsize=(10, 4))
         if plot_type == "matrix":
-            msno.matrix(df, ax=ax, fontsize=8)
+            msno.matrix(st.session_state.df, ax=ax, fontsize=8)
         elif plot_type == "bar":
-            msno.bar(df, ax=ax, fontsize=8)
+            msno.bar(st.session_state.df, ax=ax, fontsize=8)
         elif plot_type == "heatmap":
-            msno.heatmap(df, ax=ax, fontsize=8)
+            msno.heatmap(st.session_state.df, ax=ax, fontsize=8)
         elif plot_type == "dendrogram":
-            msno.dendrogram(df, ax=ax, fontsize=8)
+            msno.dendrogram(st.session_state.df, ax=ax, fontsize=8)
         fig.tight_layout(pad=4.0)
         return fig
 
@@ -304,23 +274,38 @@ def render_missing_data(df: pd.DataFrame):
         st.pyplot(fig)
         plt.close(fig)
 
+def render_duplicate_rows():
+    st.markdown("### Duplicate Rows Analysis")
+
+    dupes = st.session_state.df[st.session_state.df.duplicated()]
+    if dupes.empty:
+        st.success("No duplicate rows found in this dataset.")
+    else:
+        st.warning(f"{len(dupes)} duplicate rows found.")
+        st.dataframe(dupes, width="stretch")
+
+def render_sample_data():
+    st.markdown("### Sample Data")
+    st.dataframe(st.session_state.df.head(10), width="stretch")
+
 @st.dialog("Comment and Save", width="small")
 def comment_and_save_modal():
     comment = st.text_area("Add a comment about this image:", placeholder="E.g. This images shows that missingness follows a clear trend...")
     if st.button("✅ Save", use_container_width=True):
-        # Here you would implement the logic to save the dataset, statistics, and context to your desired storage (e.g., database, file system)
-        # For demonstration, we'll just print the comment and context
+        ########
+        # TODO #
+        ########
         print("Image saved with comment:", comment)
         st.success("Image and comment saved successfully!")
         st.rerun()
     if st.button("✖ Cancel", use_container_width=True):
         st.rerun()
 
-def render_visualisation(df: pd.DataFrame):
+def render_visualisation():
     st.markdown("### Custom Visualisation")
 
-    numeric_cols = get_numeric_features(df)
-    categorical_cols = get_categorical_features(df)
+    numeric_cols = get_numeric_features(st.session_state.df)
+    categorical_cols = get_categorical_features(st.session_state.df)
 
     plot_type = st.selectbox("Plot Type", ["Scatter Plot", "Histogram", "Box Plot", "Bar Chart"])
 
@@ -331,7 +316,7 @@ def render_visualisation(df: pd.DataFrame):
         x = c1.selectbox("X", numeric_cols, index=0)
         y = c2.selectbox("Y", numeric_cols, index=min(1, len(numeric_cols) - 1))
         color = c3.selectbox("Color by", ["None"] + categorical_cols)
-        fig = px.scatter(df, x=x, y=y,
+        fig = px.scatter(st.session_state.df, x=x, y=y,
                          color=color if color != "None" else None,
                          opacity=0.6)
 
@@ -339,7 +324,7 @@ def render_visualisation(df: pd.DataFrame):
         c1, c2 = st.columns(2)
         col = c1.selectbox("Column", numeric_cols)
         color = c2.selectbox("Color by", ["None"] + categorical_cols)
-        fig = px.histogram(df, x=col,
+        fig = px.histogram(st.session_state.df, x=col,
                            color=color if color != "None" else None,
                            nbins=20, barmode="overlay")
 
@@ -347,14 +332,14 @@ def render_visualisation(df: pd.DataFrame):
         c1, c2 = st.columns(2)
         col = c1.selectbox("Column", numeric_cols)
         group = c2.selectbox("Group by", ["None"] + categorical_cols)
-        fig = px.box(df, y=col, x=group if group != "None" else None)
+        fig = px.box(st.session_state.df, y=col, x=group if group != "None" else None)
 
     elif plot_type == "Bar Chart":
         if not categorical_cols:
             st.warning("No categorical columns available for Bar Chart.")
             return
         col = st.selectbox("Column", categorical_cols)
-        counts = df[col].value_counts().reset_index()
+        counts = st.session_state.df[col].value_counts().reset_index()
         counts.columns = [col, "Count"]
         fig = px.bar(counts, x=col, y="Count")
 
@@ -381,30 +366,99 @@ def upload_modal():
         type=["csv", "json", "jsonl", "dta", "tsv", "xlsx", "xls",
               "parquet", "hdf", "h5", "sas7bdat", "xpt", "pkl", "pickle"]
     )
-    dataset_description = st.text_area("Description / Context", placeholder="Describe what this dataset contains...")
+
+    
+
     if uploaded:
-        st.session_state.df = load_dataset(uploaded)
-        st.session_state.dataset_name = Path(uploaded.name).stem
+        st.markdown("#### Example Context File (JSON)")
+        st.markdown("""```json
+{
+    "Context": "This dataset contains information about ...",
+    "Features": {
+        "feature1": {
+            "type": "Categorical",
+            "description": "This feature represents ...",
+            "categories": "cat1 - This category means ..., cat2 - This category means ..., cat3 - This category means ..."
+        },
+        "feature2": {
+            "type": "Continuous Real",
+            "description": "This feature represents ..."
+        },
+        ...
+    }
+}      
+```""")
+
+        context_file = st.file_uploader(
+            "Select a Context File",
+            type=["json"]
+        )
+
+        df = load_dataset(uploaded)
+
+        context = {}
+        if context_file:
+            try:
+                context = json.load(context_file)
+                with open(config["paths"]["schemas"]["context_validation"], "r", encoding="utf-8") as f:
+                    context_schema = json.load(f)
+                validate(instance=context, schema=context_schema)
+                st.success("Context file loaded successfully.")
+                for key in df.columns:
+                    col_context = context.get("Features", {}).get(key, {})
+                    type_options = ["Categorical", "Binary", "Continuous Real", "Continuous Integer"]
+                    default_type = col_context.get("type", "Categorical")
+                    if f"{key}_type" not in st.session_state or st.session_state[f"{key}_type"] != default_type:
+                        st.session_state[f"{key}_type"] = default_type
+                    if col_context.get("description"):
+                        st.session_state[f"{key}_desc"] = col_context.get("description", "")
+                    if col_context.get("categories"):
+                        st.session_state[f"{key}_cats"] = col_context.get("categories", "")
+            except ValidationError as e:
+                st.error(f"Invalid context file format: {e.message}")
+                st.info(f"Problem located at: `{' → '.join(str(p) for p in e.absolute_path)}`" if e.absolute_path else "Problem at the root level.")
+                context = {}
+            except json.JSONDecodeError as e:
+                st.error(f"Invalid JSON: {e}")
+                context = {}
+
+        dataset_description = st.text_area(
+            "Description / Context",
+            value=context.get("Context", ""),
+            placeholder="Describe what this dataset contains..."
+        )
+
         st.session_state.columns = {}
-        for key in st.session_state.df.columns:
+        for key in df.columns:
             st.session_state.columns[key] = {}
             st.markdown(f"- **{key}**:")
-            st.session_state.columns[key]["type"] = st.selectbox(f"Type of {key}",
-                                                                 ["Categorical", "Binary", "Continuous Real", "Continuous Integer"],
-                                                                 key=f"{key}_type")
-            st.session_state.columns[key]["description"] = st.text_input(f"Description of {key}",
-                                                                         placeholder=f"Describe what the {key} column represents...",
-                                                                         key=f"{key}_desc")
+
+            type_options = ["Categorical", "Binary", "Continuous Real", "Continuous Integer"]
+
+            st.session_state.columns[key]["type"] = st.selectbox(
+                f"Type of {key}",
+                type_options,
+                key=f"{key}_type"
+            )
+            st.session_state.columns[key]["description"] = st.text_input(
+                f"Description of {key}",
+                placeholder=f"Describe what the {key} column represents...",
+                key=f"{key}_desc"
+            )
             if st.session_state.columns[key]["type"] == "Categorical" \
                 or st.session_state.columns[key]["type"] == "Binary":
-                st.session_state.columns[key]["categories"] = st.text_input(f"Categories for {key} (comma separated)",
-                                                                            placeholder=f"List the categories for {key}, separated by commas and provide an explanation when needed, by separating with -",
-                                                                            key=f"{key}_cats")
+                st.session_state.columns[key]["categories"] = st.text_input(
+                    f"Categories for {key} (comma separated)",
+                    placeholder=f"List the categories for {key}, separated by commas and provide an explanation when needed, by separating with -",
+                    key=f"{key}_cats"
+                )
 
     col1, col2 = st.columns(2)
     with col1:
         if st.button("✅ Confirm", use_container_width=True):
             if uploaded:
+                st.session_state.df = df
+                st.session_state.dataset_name = Path(uploaded.name).stem
                 st.session_state.dataset_description = dataset_description
                 st.session_state.statistics = fetch_statistics(st.session_state.df)
                 st.session_state.report = get_ydataprofiling_report_summary(st.session_state.df)
@@ -417,13 +471,15 @@ def upload_modal():
                     )
                     for key, col in st.session_state.columns.items()
                 ]
-                st.session_state.context_features = "\n".join(st.session_state.context_features)
-                print(st.session_state.context_features)
+                st.session_state.context_features = "; ".join(st.session_state.context_features)
                 st.session_state.feature_context = str(st.session_state.columns)
                 st.session_state.logger = RunLogger()
-            st.rerun()
+                st.rerun()
+            else:
+                st.warning("Please upload a dataset first.")
     with col2:
         if st.button("✖ Cancel", use_container_width=True):
+            uploaded = None
             st.rerun()
 
 # ── Sidebar ───────────────────────────────────────────────────────────────────
@@ -461,26 +517,28 @@ if "df" not in st.session_state:
     )
 
 else:
-    df = st.session_state.df
-
     # ── Page routing ──────────────────────────────────────────────
     if page == "Data Profiling":
         st.title("Data Profiling")
 
-        overview_tab, problems_tab, patterns_tab, feature_tab, interactions_tab, corr_tab, md_tab = st.tabs([
-            "Overview", "Problems", "Patterns", "Features", "Interactions", "Correlations", "Missing Data"
+        overview_tab, problems_tab, patterns_tab, feature_tab, interactions_tab, corr_tab, md_tab, dr_tab, sample_tab = st.tabs([
+            "Overview", "Problems", "Patterns", "Features", "Interactions", "Correlations", "Missing Data", "Duplicate Rows", "Sample Data"
         ])
 
         with overview_tab:
             render_overview()
         with feature_tab:
-            render_features(df)
+            render_features()
         with interactions_tab:
-            render_interactions(df)
+            render_interactions()
         with corr_tab:
-            render_correlations(df)
+            render_correlations()
         with md_tab:
-            render_missing_data(df)
+            render_missing_data()
+        with dr_tab:
+            render_duplicate_rows()
+        with sample_tab:
+            render_sample_data()    
         with problems_tab:
             render_problems()
         with patterns_tab:
@@ -488,7 +546,7 @@ else:
 
     elif page == "Visualisation":
         st.title("Visualisation")
-        render_visualisation(df)
+        render_visualisation()
 
     elif page == "Data Issues":
         st.title("Data Issues")

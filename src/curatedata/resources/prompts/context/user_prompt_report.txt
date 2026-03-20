@@ -4,9 +4,6 @@
 **Input Features:**
 {{ features }}
 
-**Labels:**
-{{ labels }}
-
 **Additional Context:**
 {{ report }}
 

@@ -12,4 +12,5 @@ paths:
     problem: "src\\curatedata\\resources\\schemas\\problem.json"
     pattern: "src\\curatedata\\resources\\schemas\\pattern.json"
     advisor: "src\\curatedata\\resources\\schemas\\advisor.json"
+    context_validation: "src\\curatedata\\resources\\schemas\\context_validation.json"
   logs: "src\\curatedata\\logs"

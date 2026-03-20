@@ -2,6 +2,7 @@
 Module for checking the context of a dataset using patterns extracted from LLM responses.
 """
 
+import os
 import json
 import pandas as pd
 import networkx as nx
@@ -141,6 +142,7 @@ def _get_top_5_patterns_using_clustering(
 def check_context_multiple_llms(
         df: pd.DataFrame,
         dataset_name: str,
+        context: dict,
         temperature = 0.1,
         report: str | None = None,
         verbose = False
@@ -157,6 +159,7 @@ def check_context_multiple_llms(
         logger = RunLogger(run_id=f"context_checking_{model}", base_log_dir=logs_path)
         patterns = get_context_patterns(model,
                                         dataset_name,
+                                        context,
                                         logger,
                                         temperature,
                                         report,
@@ -211,6 +214,7 @@ def check_context_multiple_llms(
 def check_context_single_llm(
         df: pd.DataFrame,
         dataset_name: str,
+        context: dict,
         logger: RunLogger,
         temperature: float = 0.1,
         llm_model: str = "openai/gpt-oss-120b:free",
@@ -219,6 +223,7 @@ def check_context_single_llm(
     ):
     pattern_dict = get_context_patterns(llm_model,
                                         dataset_name,
+                                        context,
                                         logger,
                                         temperature,
                                         report,
@@ -243,8 +248,11 @@ if __name__ == "__main__":
     dataset = pd.read_csv("datasets/yeast.csv")
     logs_path = config["paths"]["logs"]
     logger = RunLogger(run_id="test_context_checking", base_log_dir=logs_path)
+    context_path = os.path.join(config["paths"]["prompts"]["dataset_info"], "yeast.json")
+    context = json.load(open(context_path, encoding="utf-8"))
     report = get_ydataprofiling_report_summary(dataset)
     check_context_single_llm(dataset,
-                             "yeast",                             
+                             "yeast",
+                             context,
                              logger,
                              report=report)

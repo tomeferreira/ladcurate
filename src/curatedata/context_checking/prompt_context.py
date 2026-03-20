@@ -45,34 +45,31 @@ def _static_llm_call(
 def get_context_patterns(
           llm_model: str,
           dataset_name: str,
+          context: dict,
           logger: RunLogger,
           temperature = 0.1,
-          report: str = None,
+          report: str | None = None,
           verbose = False
     ) -> dict:
 
     system_prompt_template_path = config["paths"]["prompts"]["context_system"]
     user_prompt_template_path = config["paths"]["prompts"]["context_user"]
-    prompt_dataset_info_path = os.path.join(config["paths"]["prompts"]["dataset_info"], f"{dataset_name}.json")
 
     user_prompt_template = Path(user_prompt_template_path).read_text(encoding="utf-8")
     system_prompt_template = Path(system_prompt_template_path).read_text(encoding="utf-8")
-    dataset_info = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
     user_prompt = Template(user_prompt_template)
     system_prompt = Template(system_prompt_template).render()
 
     if report is not None:
         user_prompt = user_prompt.render(
-            context=dataset_info["Context"],
-            features=dataset_info["Features"],
-            labels=dataset_info["Labels"],
+            context=context["Context"],
+            features=context["Features"],
             report=report
         )
     else:
         user_prompt = user_prompt.render(
-            context=dataset_info["Context"],
-            features=dataset_info["Features"],
-            labels=dataset_info["Labels"],
+            context=context["Context"],
+            features=context["Features"]
         )
 
     pattern_schema_path = config["paths"]["schemas"]["pattern"]
@@ -128,6 +125,7 @@ def get_context_patterns(
         "top-k": None,
         "system_prompt": system_prompt,
         "user_prompt": user_prompt,
+        "dataset": dataset_name,
         "response": data_dict
     }
 
@@ -140,4 +138,6 @@ if __name__ == "__main__":
     log_dir = config["paths"]["logs"]
     logger = RunLogger(run_id="test_context",base_log_dir=log_dir)
     report = get_ydataprofiling_report_summary(df)
-    get_context_patterns("openai/gpt-oss-120b:free","bccoimbra",logger,report=report,verbose=True)
+    prompt_dataset_info_path = os.path.join(config["paths"]["prompts"]["dataset_info"], "bccoimbra.json")
+    context = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
+    get_context_patterns("arcee-ai/trinity-large-preview:free","bccoimbra",context,logger,report=None,verbose=True)

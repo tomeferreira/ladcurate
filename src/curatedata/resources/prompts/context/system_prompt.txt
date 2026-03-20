@@ -11,7 +11,7 @@ Your task is to infer realistic, statistically plausible patterns from dataset m
 - Ranges MUST have both a mininum and a maximum;
 - Categorical features must use plausible domain consistent values;
 - Assign an occurrence level of "COMMON", "UNCOMMON", or "RARE" based on expected prevalence in real datasets;
-- Return patterns orderder by occurence level (COMMON -> UNCOMMON -> RARE);
+- Return patterns MUST be orderder by occurence level (COMMON -> UNCOMMON -> RARE);
 - The response must strictly follow the provided JSON schema;
 - Do not include commentary outside the JSON.
 

@@ -49,6 +49,7 @@ def _static_llm_call(
 def get_data_problems(
           llm_model: str,
           dataset_name: str,
+          context: dict,
           logger: RunLogger,
           temperature: float = 0.1,
           report: str | None = None,
@@ -57,26 +58,22 @@ def get_data_problems(
 
     system_prompt_template_path = config["paths"]["prompts"]["problems_system"]
     user_prompt_template_path = config["paths"]["prompts"]["problems_user"]
-    prompt_dataset_info_path = os.path.join(config["paths"]["prompts"]["dataset_info"], f"{dataset_name}.json")
 
     user_prompt_template = Path(user_prompt_template_path).read_text(encoding="utf-8")
     system_prompt_template = Path(system_prompt_template_path).read_text(encoding="utf-8")
-    dataset_info = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
     user_prompt = Template(user_prompt_template)
     system_prompt = Template(system_prompt_template).render()
 
     if report is not None:
         user_prompt = user_prompt.render(
-            context=dataset_info["Context"],
-            features=dataset_info["Features"],
-            labels=dataset_info["Labels"],
+            context=context["Context"],
+            features=context["Features"],
             report=report
         )
     else:
         user_prompt = user_prompt.render(
-            context=dataset_info["Context"],
-            features=dataset_info["Features"],
-            labels=dataset_info["Labels"],
+            context=context["Context"],
+            features=context["Features"]
         )
 
     problem_schema_path = config["paths"]["schemas"]["problem"]
@@ -128,6 +125,7 @@ def get_data_problems(
             "model": llm_model,
             "temp": temperature,
             "top-k": None,
+            "dataset": dataset_name,
             "system_prompt": system_prompt,
             "user_prompt": user_prompt,
             "response": data_dict
@@ -142,5 +140,7 @@ if __name__ == "__main__":
     x, y = preprocess_data(dataset)
     x = multivariate_md_generation(x, y, method="MCAR", missing_rate=40)
     report = get_ydataprofiling_report_summary(pd.concat([x, y], axis=1))
+    prompt_dataset_info_path = os.path.join(config["paths"]["prompts"]["dataset_info"], "bccoimbra.json")
+    dataset_info = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
     logger = RunLogger(run_id="test_problems")
-    get_data_problems(llm_model="openai/gpt-oss-120b:free", dataset_name="bccoimbra", logger=logger, temperature=0.1, report=report, verbose=True)
+    get_data_problems(llm_model="openai/gpt-oss-120b:free", dataset_name="bccoimbra", context=dataset_info, logger=logger, temperature=0.1, report=report, verbose=True)

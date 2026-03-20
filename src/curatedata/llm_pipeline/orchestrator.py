@@ -1,5 +1,5 @@
 import json
-
+import os
 from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.context_checking.prompt_context import get_context_patterns
 from src.curatedata.llm_pipeline.prompt_problems import get_data_problems
@@ -13,20 +13,24 @@ config = load_config()
 
 def run_pipeline():
     logs_dir = config["paths"]["logs"]
-    loggger = RunLogger(run_id="test_pipeline", base_log_dir=logs_dir)
+    loggger = RunLogger(base_log_dir=logs_dir)
 
     dataset = load_dataset("datasets/bccoimbra.csv")
 
     x = dataset.iloc[:, :-1]
     y  = dataset.iloc[:, -1]
-    x_miss = multivariate_md_generation(x,y, method="MAR", missing_rate=7)
+    x_miss = multivariate_md_generation(x,y, method="MNAR", missing_rate=20)
     dataset = x_miss.copy()
     dataset["target"] = y
 
     report = get_ydataprofiling_report_summary(dataset)
 
+    prompt_dataset_info_path = os.path.join(config["paths"]["prompts"]["dataset_info"], "bccoimbra.json")
+    dataset_info = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
+
     context_data = get_context_patterns("openai/gpt-oss-120b:free",
                                         "bccoimbra",
+                                        dataset_info,
                                         loggger,
                                         temperature=0.1,
                                         report=report)
@@ -35,6 +39,7 @@ def run_pipeline():
 
     problems_data = get_data_problems("openai/gpt-oss-120b:free",
                                       "bccoimbra",
+                                      dataset_info,
                                       loggger,
                                       temperature=0.1,
                                       report=report)
