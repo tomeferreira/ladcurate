@@ -5,6 +5,7 @@ Module to define the DataCard class for dataset documentation.
 import json
 import os
 import shutil
+import subprocess
 import pandas as pd
 from jinja2 import Template
 from pathlib import Path
@@ -265,3 +266,29 @@ class DataCard():
 
         Path(self.card_path).write_text(rendered, encoding="utf-8")
         return
+
+    def compile_card(self, input_md: Path, output_html: Path) -> Path:
+        subprocess.run(
+            ["node", "convert.js", str(input_md.resolve()), str(output_html.resolve())],
+            cwd=Path("src/curatedata/dataset_documentation/card-builder"),
+            check=True,
+            shell=True
+        )
+        shutil.copyfile(Path("src/curatedata/dataset_documentation/card-builder/dist/card-default.css"), output_html.parent / "card-default.css")
+        return output_html
+
+
+if __name__ == "__main__":
+    from src.curatedata.utils.load_data import load_dataset
+    from src.curatedata.utils.preprocessing import preprocess_data
+    # Example usage
+    df = load_dataset("datasets/bccoimbra.csv")
+    x, y = preprocess_data(df)
+    df = pd.concat([x, y], axis=1)
+    df.columns = df.columns
+    card = DataCard(dataset_name="bccoimbra")
+    card.update_overview(df, df.columns[-1])
+    # card.update_missing_data(results_path, pareto_path, performance_path)
+    # card.update_context_checking(context_checking_results)
+    card.render()
+    card.compile_card(Path(card.card_path), Path("output/data_card_bccoimbra.html"))
