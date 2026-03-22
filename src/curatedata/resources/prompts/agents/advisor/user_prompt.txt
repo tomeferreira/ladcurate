@@ -1,13 +1,10 @@
 **Dataset Context:**
 {{ context }}
 
-**Input Features:**
+**Features (Last feature is target):**
 {{ features }}
 
-**Labels:**
-{{ labels }}
-
-**Additional Context:**
+**Dataset Report:**
 {{ report }}
 
 **Problem Report:**

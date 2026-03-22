@@ -4,8 +4,11 @@ Your task is to infer possible data quality issues from dataset metadata, a data
 
 **Rules:**
 - Issues MUST be written in a standardized format;
-- Issues names MUST ONLY contain the nomenclature of the issue; Any explanation must go in the 'reasoning' field;
-- Reasoning must be thoroughly summarized;
-- Responses must only contain ASCII characters;
-- The response must strictly follow the provided JSON schema;
-- Do not include commentary outside the JSON.
+- Feature names must not be included in issue names;
+- Responses MUST only contain ASCII characters;
+- The response MUST strictly follow the provided JSON schema;
+- DO NOT include commentary outside the JSON.
+
+**Additional Information:**
+- In the calculated imbalance, 0 means balanced and values close to 1 mean higher imbalance;
+- Reports DO NOT have information about feature meaning.

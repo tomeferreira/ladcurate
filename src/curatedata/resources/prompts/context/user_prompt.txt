@@ -1,7 +1,7 @@
 **Dataset Context:**
 {{ context }}
 
-**Input Features:**
+**Features (Last feature is target):**
 {{ features }}
 
 Using domain knowledge and reasonable statistical assumptions, identify patterns likely to exist in this dataset.

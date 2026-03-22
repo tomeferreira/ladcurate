@@ -139,7 +139,10 @@ if __name__ == "__main__":
     dataset = load_dataset("datasets\\bccoimbra.csv")
     x, y = preprocess_data(dataset)
     x = multivariate_md_generation(x, y, method="MCAR", missing_rate=40)
-    report = get_ydataprofiling_report_summary(pd.concat([x, y], axis=1))
+    y = dataset["Classification"]
+    df = pd.concat([x, y], axis=1)
+    df.columns = dataset.columns
+    _, report = get_ydataprofiling_report_summary(df)
     prompt_dataset_info_path = os.path.join(config["paths"]["prompts"]["dataset_info"], "bccoimbra.json")
     dataset_info = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
     logger = RunLogger(run_id="test_problems")

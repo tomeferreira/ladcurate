@@ -1,10 +1,10 @@
 **Dataset Context:**
 {{ context }}
 
-**Input Features:**
+**Features (Last feature is target):**
 {{ features }}
 
-**Additional Context:**
+**Dataset Report:**
 {{ report }}
 
 Using domain knowledge and the information provided, identify any data quality issues, beyond the statistical alerts already flagged, likely to exist in this dataset.
@@ -21,5 +21,8 @@ DATASET:
 	"data_issues": [DATA_ISSUE]
 }
 ```
+
+**Constraints:**
+- Return only a JSON object with a top-level key "data_issues". Do not wrap it inside "DATASET".
 
 **JSON Response:**
