@@ -17,6 +17,25 @@ from .models import DatacardInfo
 class DataCard():
     """
     Class to create and manage a data card for dataset documentation.
+    Planned structure (According to Data Card Playbook sections):
+        - update_summary;
+        - update_authorship;
+        - update_dataset_overview;
+        - update_example_data_points;
+        - update_motivations_and_intentions;
+        - update_access_retention_and_wipeout;
+        - update_provenance;
+        - update_human_and_other_sensitive_attributes;
+        - update_extended_use;
+        - update_transformations;
+        - update_annotations_and_labeling;
+        - update_validation_types;
+        - update_sampling_methods;
+        - update_known_applications_and_benchmarks;
+        - update_terms_of_art;
+        - update_reflections_on_data.
+    All of them will receive a Dictionary with the information to be added / updated in the card,
+    and will be responsible for formatting it and adding it to the card info.
     """
 
     @typechecked
@@ -31,13 +50,22 @@ class DataCard():
         self.stats = None
 
         self.info = DatacardInfo(
-            general_statistics = "",
-            complexity_statistics = "",
-            feature_statistics = "",
-            missing_count_per_feature = "",
-            imputation_methods = "",
-            method_comparison = "",
-            context = ""
+            dataset_name = "N/A",
+            summary= "N/A",
+            dataset_link = "N/A",
+            data_card_authors = "N/A",
+            data_subjects = "N/A",
+            dataset_snapshot = "N/A",
+            content_description = "N/A",
+            complexity_overview = "N/A",
+            descriptive_statistics = "N/A"
+            # general_statistics = "",
+            # complexity_statistics = "",
+            # feature_statistics = "",
+            # missing_count_per_feature = "",
+            # imputation_methods = "",
+            # method_comparison = "",
+            # context = ""
         )
 
         os.makedirs(save_path, exist_ok=True)
@@ -46,6 +74,10 @@ class DataCard():
             self.card_path = self._create_card(save_path)
         else:
             self.card_path = card_path
+
+    ############################
+    #         Helpers          #
+    ############################
 
     @typechecked
     def _create_card(
@@ -61,18 +93,24 @@ class DataCard():
     @typechecked
     def _format_general_overview(
         self,
-        target: str
+        overview_info: dict
     ) -> str:
 
-        general_statistics = ""
-        general_statistics += f"Nº rows | {self.stats.n_rows}\n"
-        general_statistics += f"Nº features | {self.stats.n_features}\n"
-        if target is not None:
+        general_statistics = "Category | Data\n--- | ---"
+        if "size_of_dataset" in overview_info:
+            general_statistics += f"Size of dataset | {overview_info['size_of_dataset']}\n"
+        general_statistics += f"Nº rows | {overview_info['number_of_rows']}\n"
+        general_statistics += f"Nº features | {overview_info['number_of_features']}\n"
+        if "number_of_classes" in overview_info:
             general_statistics += f"Nº classes | {self.stats.n_classes}\n"
-        general_statistics += f"Nº missing cells | {self.stats.missing_values_count}\n"
-        general_statistics += f"% of missing cells | {round(self.stats.missing_values_percentage,2)}\n"
-        general_statistics += f"Nº duplicate rows | {self.stats.duplicate_rows_count}\n"
-        general_statistics += f"% of duplicate rows | {round(self.stats.duplicate_rows_percentage,2)}\n"
+        general_statistics += f"Nº missing cells | {overview_info['missing_values_count']}\n"
+        general_statistics += f"% of missing cells | {round(overview_info['missing_values_percentage'],2)}\n"
+        general_statistics += f"Nº duplicate rows | {overview_info['duplicate_rows_count']}\n"
+        general_statistics += f"% of duplicate rows | {round(overview_info['duplicate_rows_percentage'],2)}\n"
+        if "caption" in overview_info:
+            general_statistics += f"**Above:** {overview_info['caption']} \n"
+        if "notes" in overview_info:
+            general_statistics += f"**Additional Notes:** {overview_info['notes']} \n"
 
         return general_statistics
 
@@ -207,45 +245,208 @@ class DataCard():
 
         return context_str
 
-    @typechecked
-    def update_overview(
-        self,
-        dataset: pd.DataFrame,
-        target: str
-    ) -> None:
+    def _format_data_card_authors(
+            self,
+            authors: list
+        ) -> str:
+        authors_str = ""
+        for author in authors:
+            authors_str += f"- **{author['name']}, {author['team']}**: {author['role']}\n"
+        return authors_str
 
-        self.stats = fetch_statistics(dataset, target)
+    #############################
+    #         Updating          #
+    #############################
 
-        self.info.general_statistics=self._format_general_overview(target)
-        self.info.complexity_statistics=self._format_complexity_overview(target),
-        self.info.feature_statistics=self._format_feature_statistics()
+    def update_summary(
+            self,
+            summary_info: dict
+        ) -> None:
+        """
+        Update the summary section of the data card with the provided information.
+        The summary_info dictionary should follow the following structure:
+        ```
+        {
+            "dataset_name": str,
+            "summary": str (Limit 200 words),
+            "dataset_link": str,
+            "data_card_authors": [
+                {
+                    "name": str,
+                    "team": str,
+                    "role": str (Owner / Contributor / Manager)
+                },
+                ...]
+        }
+        ```
+        """
+        if "dataset_name" in summary_info:
+            self.info.dataset_name = summary_info["dataset_name"]
+        if "summary" in summary_info:
+            self.info.summary = summary_info["summary"]
+        if "dataset_link" in summary_info:
+            self.info.dataset_link = summary_info["dataset_link"]
+        if "data_card_authors" in summary_info:
+            self.info.data_card_authors = self._format_data_card_authors(
+                summary_info["data_card_authors"]
+            )
 
-        return
+    def update_authorship(
+            self,
+            authorship_info: dict
+        ) -> None:
+        pass
 
-    @typechecked
-    def update_missing_data(
-        self,
-        results_path: str,
-        pareto_path: str,
-        performance_path: str
-    ) -> None:
-        results = json.load(open(results_path, encoding="utf-8"))
+    def update_dataset_overview(
+            self,
+            dataset_overview_info: dict
+        ) -> None:
+        """
+        Update the Dataset Overview section of the data card with the provided information.
+        The dataset_overview_info dictionary should follow the following structure:
+        ```
+        {
+            "data_subjects": list[str],
+            "dataset_snapshot": {
+                "size_of_dataset": str,
+                "number_of_rows": int,
+                "number_of_features": int,
+                "number_of_classes": int (if applicable),
+                "missing_values_count": int,
+                "missing_values_percentage": float,
+                "duplicate_rows_count": int,
+                "duplicate_rows_percentage": float,
+                "caption": str (Optional),
+                "notes": str (Optional)
+            }
+            "content_description": {
+                "description": str,
+                "notes": str (Optional)
+            },
+            "complexity_overview": {
+                "metrics": {
+                    "metric_name": float,
+                    ...
+                },
+                "caption": str (Optional),
+                "notes": str (Optional)
+            },
+            "descriptive_statistics": {
+                "features": {
+                    "feature_name": {
+                        "count": int,
+                        "mean": float,
+                        "std": float,
+                        "min": float,
+                        "25%": float,
+                        "50%": float,
+                        "75%": float,
+                        "max": float,
+                        "mode": str
+                    },
+                    ...
+                },
+                "caption": str (Optional),
+                "notes": str (Optional)
+            },
+            "sensitivity_types": list[str],
+            "fields_with_sensitive_data": list[str],
+            ################
+            # NOT COMPLETE #
+            ################
+        }
+        ```
+        """
+        if "data_subjects" in dataset_overview_info:
+            self.info.data_subjects = "\n - ".join(dataset_overview_info["data_subjects"])
+        if "dataset_snapshot" in dataset_overview_info:
+            self.info.dataset_snapshot = self._format_general_overview(
+                dataset_overview_info["dataset_snapshot"]
+            )
 
-        self.info.missing_count_per_feature = self._format_missing_data_per_feature()
-        self.info.imputation_methods = self._format_imputers(results["imputers"])
-        self.info.method_comparison = self._format_missing_data_comparison(pareto_path, performance_path)
+        pass
 
-        return
+    def update_example_data_points(
+            self,
+            example_data_points_info: dict
+        ) -> None:
+        pass
 
-    @typechecked
-    def update_context_checking(
-        self,
-        context_checking_results: dict
-    ) -> None:
+    def update_motivations_and_intentions(
+            self,
+            motivations_and_intentions_info: dict
+        ) -> None:
+        pass
 
-        self.info.context = self._format_context_checking(context_checking_results)
+    def update_access_retention_and_wipeout(
+            self,
+            access_retention_and_wipeout_info: dict
+        ) -> None:
+        pass
 
-        return
+    def update_provenance(
+            self,
+            provenance_info: dict
+        ) -> None:
+        pass
+
+    def update_human_and_other_sensitive_attributes(
+            self,
+            human_and_other_sensitive_attributes_info: dict
+        ) -> None:
+        pass
+
+    def update_extended_use(
+            self,
+            extended_use_info: dict
+        ) -> None:
+        pass
+
+    def update_transformations(
+            self,
+            transformations_info: dict
+        ) -> None:
+        pass
+
+    def update_annotations_and_labeling(
+            self,
+            annotations_and_labeling_info: dict
+        ) -> None:
+        pass
+
+    def update_validation_types(
+            self,
+            validation_types_info: dict
+        ) -> None:
+        pass
+
+    def update_sampling_methods(
+            self,
+            sampling_methods_info: dict
+        ) -> None:
+        pass
+
+    def update_known_applications_and_benchmarks(
+            self,
+            known_applications_and_benchmarks_info: dict
+        ) -> None:
+        pass
+
+    def update_terms_of_art(
+            self,
+            terms_of_art_info: dict
+        ) -> None:
+        pass
+
+    def update_reflections_on_data(
+            self,
+            reflections_on_data_info: dict
+        ) -> None:
+        pass
+
+    ############################
+    #       Finalising         #
+    ############################
 
     @typechecked
     def render(
@@ -255,18 +456,21 @@ class DataCard():
         template = Template(datacard_text)
 
         rendered = template.render(
-            general_statistics=self.info.general_statistics,
-            complexity_statistics=self.info.complexity_statistics,
-            feature_statistics=self.info.feature_statistics,
-            missing_count_per_feature=self.info.missing_count_per_feature,
-            imputation_methods=self.info.imputation_methods,
-            method_comparison=self.info.method_comparison,
-            context = self.info.context
+            dataset_name = self.info.dataset_name,
+            summary= self.info.summary,
+            dataset_link = self.info.dataset_link,
+            data_card_authors = self.info.data_card_authors,
+            data_subjects = self.info.data_subjects,
+            dataset_snapshot = self.info.dataset_snapshot,
+            content_description = self.info.content_description,
+            complexity_overview = self.info.complexity_overview,
+            descriptive_statistics = self.info.descriptive_statistics
         )
 
         Path(self.card_path).write_text(rendered, encoding="utf-8")
         return
 
+    @typechecked
     def compile_card(self) -> str:
         output_html = Path(self.save_path) / f"{self.dataset_name}.html"
         subprocess.run(

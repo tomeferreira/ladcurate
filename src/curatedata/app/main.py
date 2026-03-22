@@ -443,6 +443,13 @@ def render_data_card():
         </style>
     """, unsafe_allow_html=True)
 
+    st.download_button(
+        label="⬇ Export HTML",
+        data=rendered,
+        file_name=f"data_card_{st.session_state.dataset_name}.html",
+        mime="text/html"
+    )
+
     components.html(rendered, height=800, scrolling=True)
 
 @st.dialog("📂 Load Dataset", width="large")
@@ -567,6 +574,10 @@ def upload_modal():
                 st.session_state.feature_context = str(st.session_state.columns)
                 st.session_state.logger = RunLogger()
                 st.session_state.card = DataCard(st.session_state.dataset_name)
+                st.session_state.card.update_summary({
+                    "dataset_name": st.session_state.dataset_name,
+                    "summary": st.session_state.dataset_description
+                })
                 st.rerun()
             else:
                 st.warning("Please upload a dataset first.")

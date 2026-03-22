@@ -1,14 +1,10 @@
-# Dataset Name (Acronym)
-Write a short summary describing your dataset (limit
-200 words). Include information about the content
-and topic of the data, sources and motivations for the
-dataset, benefits and the problems or use cases it is
-suitable for.
+# {{ dataset_name }}
+{{ summary }}
 
 #### Dataset Link
 <!-- info: Provide a link to the dataset: -->
 <!-- width: half -->
-Dataset Link
+{{ dataset_link }}
 
 #### Data Card Author(s)
 <!-- info: Select **one role per** Data Card Author:
@@ -16,9 +12,7 @@ Dataset Link
 (Usage Note: Select the most appropriate choice to describe the author's role
 in creating the Data Card.) -->
 <!-- width: half -->
-- **Name, Team:** (Owner / Contributor / Manager)
-- **Name, Team:** (Owner / Contributor / Manager)
-- **Name, Team:** (Owner / Contributor / Manager)
+{{ data_card_authors }}
 
 ## Authorship
 ### Publishers
@@ -104,43 +98,26 @@ Summarize here. Link to documents if available.
 #### Data Subject(s)
 <!-- scope: telescope -->
 <!-- info: Select ***all applicable**** subjects contained the dataset: -->
-- Sensitive Data about people
-- Non-Sensitive Data about people
-- Data about natural phenomena
-- Data about places and objects
-- Synthetically generated data
-- Data about systems or products and their behaviors
-- Unknown
-- Others (Please specify)
+{{data_subjects}}
 
 #### Dataset Snapshot
 <!-- scope: periscope -->
 <!-- info: Provide a snapshot of the dataset:<br><br>(Use the additional notes
 to include relevant information, considerations, and links to table(s) with
 more detailed breakdowns.) -->
-Category | Data
---- | ---
-{{ general_statistics }}
-
-**Above:** Provide a caption for the above table of visualization.
-
-**Additional Notes:** Add here.
+{{dataset_snapshot}}
 
 #### Content Description
 <!-- scope: microscope -->
 <!-- info: Provide a short description of the content in a data point: -->
-{{ context }}
-
-Summarize here. Include links if available.
-
-**Additional Notes:** Add here.
+{{ content_description }}
 
 #### Dataset Complexity
 <!-- scope: periscope -->
 <!-- info: Provide an overview of dataset complexity measures. -->
 Metric | Value
 --- | ---
-{{ complexity_statistics }}
+{{ complexity_overview }}
 
 #### Descriptive Statistics
 <!-- width: full -->
@@ -152,11 +129,7 @@ considerations.
 Usage Note: Some statistics will be relevant for numeric data, for not for
 strings. -->
 
-{{ feature_statistics }}
-
-**Above:** Provide a caption for the above table or visualization.
-
-**Additional Notes:** Add here.
+{{ descriptive_statistics }}
 
 ### Sensitivity of Data
 #### Sensitivity Type(s)
