@@ -1,6 +1,7 @@
 import sys
 import json
 import streamlit as st
+import streamlit.components.v1 as components
 import pandas as pd
 import missingno as msno
 import seaborn as sns
@@ -19,6 +20,7 @@ from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.llm_pipeline.prompt_problems import get_data_problems
 from src.curatedata.utils.helpers import load_config
+from src.curatedata.dataset_documentation.data_card import DataCard
 
 config = load_config()
 
@@ -54,7 +56,7 @@ st.markdown("""
 
 def _format_context_checking(context_checking_results: dict) -> str:
     context_str = """<div style="display: flex; flex-direction: column; gap: 24px;">"""
-    
+
     for pattern_desc, pattern_info in context_checking_results.items():
         if pattern_info["occurrence"] == "COMMON":
             color = "#2ca24c"
@@ -91,24 +93,24 @@ def _format_context_checking(context_checking_results: dict) -> str:
             context_str += """<details style="margin-top: 6px;">"""
             context_str += """<summary style="cursor: pointer; font-weight: bold;">Matching Rows (up to 5)</summary>"""
             context_str += """<table style="border-collapse: collapse; margin-top: 6px; font-size: 13px;">"""
-            
+
             context_str += "<tr>"
             for col in headers:
                 context_str += f"""<th style="border: 1px solid #555; padding: 4px 10px; text-align: left; background-color: #2a2a2a;">{col}</th>"""
             context_str += "</tr>"
-            
+
             for row in pattern_info["matching_rows"]:
                 context_str += "<tr>"
                 for val in row.values():
                     context_str += f"""<td style="border: 1px solid #555; padding: 4px 10px;">{val}</td>"""
                 context_str += "</tr>"
-            
+
             context_str += "</table>"
             context_str += "</details>"
         context_str += "</div>"
 
         context_str += "</div>"
-    
+
     context_str += "</div>"
     return context_str
 
@@ -118,11 +120,15 @@ def render_patterns():
 
     with st.spinner("Checking data context..."):
         context_report = check_context_single_llm(
-                            st.session_state.df,
-                            st.session_state.dataset_name,
-                            st.session_state.context_features,
+                            df=st.session_state.df,
+                            dataset_name=st.session_state.dataset_name,
+                            context={
+                                "Context": st.session_state.dataset_description,
+                                "Features": st.session_state.context_features
+                            },
+                            llm_model="openai/gpt-oss-120b:free",
                             logger=st.session_state.logger,
-                            report=st.session_state.report
+                            report=st.session_state.report_str
                         )
 
     st.markdown(_format_context_checking(context_report), unsafe_allow_html=True)
@@ -137,8 +143,12 @@ def render_problems():
         problems_report = get_data_problems(
                             llm_model="openai/gpt-oss-120b:free",
                             dataset_name=st.session_state.dataset_name,
+                            context={
+                                "Context": st.session_state.dataset_description,
+                                "Features": st.session_state.context_features
+                                },
                             logger=st.session_state.logger,
-                            report=st.session_state.report
+                            report=st.session_state.report_str
                         )
 
     for data_issue in problems_report["data_issues"]:
@@ -147,60 +157,124 @@ def render_problems():
     return
 
 def render_overview():
-    st.markdown("### Dataset Overview")
 
-    c1, c2, c3, c4, c5, c6 = st.columns(6)
-    c1.metric("Features", st.session_state.statistics.n_features)
-    c2.metric("Samples", st.session_state.statistics.n_rows)
-    c3.metric("Missing Cells", st.session_state.statistics.missing_values_count)
-    c4.metric("Missing (%)", round(st.session_state.statistics.missing_values_percentage,3))
-    c5.metric("Duplicate Rows", st.session_state.statistics.duplicate_rows_count)
-    c6.metric("Duplicate Rows (%)", round(st.session_state.statistics.duplicate_rows_percentage,3))
+    desc = st.session_state.report.get_description().table
+
+    overview_data = {
+        "Metric": ["Features", "Samples", "Missing Cells",
+                   "Missing (%)", "Duplicate Rows", "Duplicate Rows (%)"],
+        "Value": [
+            desc["n_var"],
+            desc["n"],
+            desc["n_cells_missing"],
+            round(desc["p_cells_missing"] * 100, 3),
+            desc["n_duplicates"],
+            round(desc["p_duplicates"], 3),
+        ]
+    }
+
+    variable_data = {
+        "Metric": ["Numeric Features", "Categorical Features"],
+        "Value": [
+            desc["types"]["Numeric"],
+            desc["types"]["Categorical"]
+        ]
+    }
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.markdown("### Dataset Overview")
+        st.dataframe(
+            overview_data,
+            width="stretch",
+            hide_index=True,
+            column_config={
+                    "Metric": st.column_config.Column(label=" "),
+                    "Value": st.column_config.Column(label=" "),
+                }
+        )
+    
+    with col2:
+        st.markdown("### Variable Types")
+        st.dataframe(
+            variable_data,
+            width="stretch",
+            hide_index=True,
+            column_config={
+                    "Metric": st.column_config.Column(label=" "),
+                    "Value": st.column_config.Column(label=" "),
+                }
+        )
+        pass
 
 def render_features():
     st.markdown("### Feature Statistics")
 
-    feature_data: dict = {}
-    for feature, ftype in st.session_state.statistics.feature_types.items():
-        feature_data[feature] = {
-            "type": ftype,
-            "missing_count": st.session_state.statistics.missing_values_count_per_feature[feature],
-            "missing_percentage": round(st.session_state.statistics.missing_values_percentage_per_feature[feature], 2),
-        }
+    desc = st.session_state.report.get_description().variables
 
-    if st.session_state.statistics.numeric_summary is not None:
-        for feature, summary in st.session_state.statistics.numeric_summary.items():
-            feature_data[feature].update({
-                "mean": round(summary["mean"], 3),
-                "std":  round(summary["std"],  3),
-                "min":  round(summary["min"],  3),
-                "25%":  round(summary["25%"],  3),
-                "50%":  round(summary["50%"],  3),
-                "75%":  round(summary["75%"],  3),
-                "max":  round(summary["max"],  3),
-            })
+    for feature, stats in desc.items():
+        st.markdown(f"#### {feature}")
+        st.markdown(f"**Type**: {stats["type"]}")
+        if stats["type"].lower() == "numeric":
+            data_c1 = {
+                "Metric": ["Distinct (%)", "Missing (%)",
+                           "Infinite (%)", "Zeros (%)", "Negative (%)"],
+                "Value": [f"{stats["n_distinct"]} ({round(stats["p_distinct"]*100, 3)} %)",
+                          f"{stats["n_missing"]} ({round(stats["p_missing"]*100, 3)} %)",
+                          f"{stats["n_infinite"]} ({round(stats["p_infinite"]*100, 3)} %)",
+                          f"{stats["n_zeros"]} ({round(stats["p_zeros"]*100, 3)} %)",
+                          f"{stats["n_negative"]} ({round(stats["p_negative"]*100, 3)} %)"]
+            }
 
-    if st.session_state.statistics.categorical_summary is not None:
-        for feature, summary in st.session_state.statistics.categorical_summary.items():
-            feature_data[feature].update({
-                "Mode":     summary["Mode"],
-                "Distinct": summary["Distinct"],
-            })
+            data_c2 = {
+                "Metric": ["Mean", "Std", "Min", "25%", "50%", "75%", "Max"],
+                "Value": [round(stats["mean"], 3), round(stats["std"], 3), round(stats["min"], 3),
+                          round(stats["25%"], 3), round(stats["50%"], 3), round(stats["75%"], 3),
+                          round(stats["max"], 3)]
+            }
 
-    for feature, data in feature_data.items():
-        st.markdown(f"#### {feature} ({data["type"]})")
-        st.markdown(f"- Missing: {data["missing_count"]} ({data["missing_percentage"]}%)")
-        if data["type"] == "numeric":
-            st.markdown(f"- Mean: {data["mean"]}")
-            st.markdown(f"- Std: {data["std"]}")
-            st.markdown(f"- Min: {data["min"]}")
-            st.markdown(f"- 25%: {data["25%"]}")
-            st.markdown(f"- 50%: {data["50%"]}")
-            st.markdown(f"- 75%: {data["75%"]}")
-            st.markdown(f"- Max: {data["max"]}")
-        elif data["type"] == "categorical":
-            st.markdown(f"- Mode: {data["Mode"]}")
-            st.markdown(f"- Distinct Values: {data["Distinct"]}")
+            c1, c2, c3 = st.columns(3)
+
+            c1.dataframe(data_c1, width="stretch", hide_index=True)
+            c2.dataframe(data_c2, width="stretch", hide_index=True)
+
+            fig = px.histogram(
+                st.session_state.df,
+                x=feature,
+                nbins=20,
+                title=f"Distribution of {feature}"
+            ).update_layout(
+                margin={"t": 30})\
+                .update_xaxes(title=None)\
+                .update_yaxes(title="Count")\
+                .update_traces(marker_color="#2a2a2a", opacity=0.7)\
+                .update_layout(showlegend=False)
+            c3.plotly_chart(fig)
+
+        else:
+            data = {
+                "Metric": ["Distinct (%)", "Missing (%)"],
+                "Value": [f"{stats["n_distinct"]} ({round(stats["p_distinct"]*100, 3)} %)"]
+            }
+
+            c1, c2 = st.columns(2)
+
+            c1.dataframe(data, width="stretch", hide_index=True)
+
+            fig = px.histogram(
+                st.session_state.df,
+                x=feature,
+                nbins=20,
+                title=f"Distribution of {feature}"
+            ).update_layout(
+                margin={"t": 30})\
+                .update_xaxes(title=None)\
+                .update_yaxes(title="Count")\
+                .update_traces(marker_color="#2a2a2a", opacity=0.7)\
+                .update_layout(showlegend=False)
+            c2.plotly_chart(fig)
+
 
 def render_interactions():
     st.markdown("### Feature Interactions")
@@ -220,16 +294,11 @@ def render_interactions():
 
 
 def render_correlations():
-    st.markdown("### Correlation Matrix")
-
-    numeric_cols = get_numeric_features(st.session_state.df)
-    if len(numeric_cols) < 2:
-        st.warning("Need at least 2 numeric features for correlation.")
-        return
+    st.markdown("### Correlations")
 
     fig, ax = plt.subplots(figsize=(10, 6))
-    sns.heatmap(st.session_state.df[numeric_cols].corr(), annot=True, cmap="coolwarm",
-                fmt=".2f", linewidths=0.5, ax=ax)
+    sns.heatmap(st.session_state.report.get_description().correlations["auto"],
+                annot=True, cmap="coolwarm", fmt=".2f", linewidths=0.5, ax=ax)
     fig.tight_layout()
     st.pyplot(fig)
     plt.close(fig)
@@ -290,16 +359,18 @@ def render_sample_data():
 
 @st.dialog("Comment and Save", width="small")
 def comment_and_save_modal():
-    comment = st.text_area("Add a comment about this image:", placeholder="E.g. This images shows that missingness follows a clear trend...")
-    if st.button("✅ Save", use_container_width=True):
+    comment = st.text_area(
+        "Add a comment about this image:",
+        placeholder="E.g. This images shows that missingness follows a clear trend..."
+    )
+    if st.button("✅ Save", width="stretch"):
         ########
         # TODO #
         ########
         print("Image saved with comment:", comment)
         st.success("Image and comment saved successfully!")
-        st.rerun()
-    if st.button("✖ Cancel", use_container_width=True):
-        st.rerun()
+    if st.button("✖ Cancel", width="stretch"):
+        pass
 
 def render_visualisation():
     st.markdown("### Custom Visualisation")
@@ -346,18 +417,33 @@ def render_visualisation():
     if fig:
         st.plotly_chart(fig, width="stretch")
 
-        # ── Export button ─────────────────────────────────────────
-        buf = BytesIO()
-        fig.write_image(buf, format="png", scale=2)
-        st.download_button(
-            label="Download Plot",
-            data=buf.getvalue(),
-            file_name="plot.png",
-            mime="image/png"
-        )
+        # # ── Export button ─────────────────────────────────────────
+        # buf = BytesIO()
+        # fig.write_image(buf, format="png", scale=2)
+        # st.download_button(
+        #     label="Download Plot",
+        #     data=buf.getvalue(),
+        #     file_name="plot.png",
+        #     mime="image/png"
+        # )
 
-        if st.button("Comment and Save", use_container_width=True):
+        if st.button("Comment and Save", width="stretch"):
             comment_and_save_modal()
+
+def render_data_card():
+    st.session_state.card.render()
+    rendered = st.session_state.card.compile_card()
+
+    st.markdown("""
+        <style>
+            iframe {
+                border-top: 2px solid #e0e0e0 !important;
+                width: 100% !important;
+            }
+        </style>
+    """, unsafe_allow_html=True)
+
+    components.html(rendered, height=800, scrolling=True)
 
 @st.dialog("📂 Load Dataset", width="large")
 def upload_modal():
@@ -367,7 +453,7 @@ def upload_modal():
               "parquet", "hdf", "h5", "sas7bdat", "xpt", "pkl", "pickle"]
     )
 
-    
+
 
     if uploaded:
         st.markdown("#### Example Context File (JSON)")
@@ -400,15 +486,21 @@ def upload_modal():
         if context_file:
             try:
                 context = json.load(context_file)
-                with open(config["paths"]["schemas"]["context_validation"], "r", encoding="utf-8") as f:
+                with open(
+                        config["paths"]["schemas"]["context_validation"],
+                        "r",
+                        encoding="utf-8"
+                    ) as f:
                     context_schema = json.load(f)
                 validate(instance=context, schema=context_schema)
                 st.success("Context file loaded successfully.")
                 for key in df.columns:
                     col_context = context.get("Features", {}).get(key, {})
-                    type_options = ["Categorical", "Binary", "Continuous Real", "Continuous Integer"]
+                    type_options = ["Categorical", "Binary",
+                                    "Continuous Real", "Continuous Integer"]
                     default_type = col_context.get("type", "Categorical")
-                    if f"{key}_type" not in st.session_state or st.session_state[f"{key}_type"] != default_type:
+                    if f"{key}_type" not in st.session_state or \
+                       st.session_state[f"{key}_type"] != default_type:
                         st.session_state[f"{key}_type"] = default_type
                     if col_context.get("description"):
                         st.session_state[f"{key}_desc"] = col_context.get("description", "")
@@ -455,13 +547,13 @@ def upload_modal():
 
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("✅ Confirm", use_container_width=True):
+        if st.button("✅ Confirm", width="stretch"):
             if uploaded:
                 st.session_state.df = df
                 st.session_state.dataset_name = Path(uploaded.name).stem
                 st.session_state.dataset_description = dataset_description
                 st.session_state.statistics = fetch_statistics(st.session_state.df)
-                st.session_state.report = get_ydataprofiling_report_summary(st.session_state.df)
+                st.session_state.report, st.session_state.report_str = get_ydataprofiling_report_summary(st.session_state.df)
                 st.session_state.context_features = [
                     (
                         f"{key} -> {col['type']} ({col['description']} {{{col['categories']}}})"
@@ -474,11 +566,12 @@ def upload_modal():
                 st.session_state.context_features = "; ".join(st.session_state.context_features)
                 st.session_state.feature_context = str(st.session_state.columns)
                 st.session_state.logger = RunLogger()
+                st.session_state.card = DataCard(st.session_state.dataset_name)
                 st.rerun()
             else:
                 st.warning("Please upload a dataset first.")
     with col2:
-        if st.button("✖ Cancel", use_container_width=True):
+        if st.button("✖ Cancel", width="stretch"):
             uploaded = None
             st.rerun()
 
@@ -489,7 +582,7 @@ with st.sidebar:
     st.markdown("Dataset Curation Framework")
     st.markdown("---")
 
-    if st.button("📂 Load Dataset", use_container_width=True):
+    if st.button("📂 Load Dataset", width="stretch"):
         upload_modal()
 
     if "df" in st.session_state:
@@ -508,7 +601,7 @@ with st.sidebar:
 if "df" not in st.session_state:
     st.markdown("")
     st.markdown(
-        "<h1 style='text-align:center; font-family: Georgia, serif; font-weight: 300;'>Curate Data</h1>",
+        "<h1 style='text-align:center;'>Curate Data</h1>",
         unsafe_allow_html=True
     )
     st.markdown(
@@ -521,8 +614,10 @@ else:
     if page == "Data Profiling":
         st.title("Data Profiling")
 
-        overview_tab, problems_tab, patterns_tab, feature_tab, interactions_tab, corr_tab, md_tab, dr_tab, sample_tab = st.tabs([
-            "Overview", "Problems", "Patterns", "Features", "Interactions", "Correlations", "Missing Data", "Duplicate Rows", "Sample Data"
+        (overview_tab, problems_tab, patterns_tab, feature_tab,
+         interactions_tab, corr_tab, md_tab, dr_tab, sample_tab) = st.tabs([
+            "Overview", "Problems", "Patterns", "Features", "Interactions",
+            "Correlations", "Missing Data", "Duplicate Rows", "Sample Data"
         ])
 
         with overview_tab:
@@ -538,7 +633,7 @@ else:
         with dr_tab:
             render_duplicate_rows()
         with sample_tab:
-            render_sample_data()    
+            render_sample_data()
         with problems_tab:
             render_problems()
         with patterns_tab:
@@ -552,4 +647,4 @@ else:
         st.title("Data Issues")
 
     elif page == "Data Card":
-        st.title("Data Card")
+        render_data_card()

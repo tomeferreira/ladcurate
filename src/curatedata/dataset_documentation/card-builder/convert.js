@@ -50,12 +50,14 @@ const html = `<!DOCTYPE html>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Data Card</title>
-  <link rel="stylesheet" href="card-default.css">
+  <link rel="stylesheet" href="dist/card-default.css">
 </head>
 <body>
   <div id="card-container">
     ${cardElement.outerHTML}
   </div>
+  <script src="dist/card-builder.js"></script>
+  <script src="dist/card-interactions.js"></script>
 </body>
 </html>`
 

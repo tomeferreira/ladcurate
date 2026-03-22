@@ -267,15 +267,36 @@ class DataCard():
         Path(self.card_path).write_text(rendered, encoding="utf-8")
         return
 
-    def compile_card(self, input_md: Path, output_html: Path) -> Path:
+    def compile_card(self) -> str:
+        output_html = Path(self.save_path) / f"{self.dataset_name}.html"
         subprocess.run(
-            ["node", "convert.js", str(input_md.resolve()), str(output_html.resolve())],
+            ["node", "convert.js", str(Path(self.card_path).resolve()), str(output_html.resolve())],
             cwd=Path("src/curatedata/dataset_documentation/card-builder"),
             check=True,
             shell=True
         )
-        shutil.copyfile(Path("src/curatedata/dataset_documentation/card-builder/dist/card-default.css"), output_html.parent / "card-default.css")
-        return output_html
+
+        dist = Path("src/curatedata/dataset_documentation/card-builder") / "dist"
+        css = (dist / "card-default.css").read_text(encoding="utf-8")
+        builder_js = (dist / "card-builder.js").read_text(encoding="utf-8")
+        interactions_js = (dist / "card-interactions.js").read_text(encoding="utf-8")
+
+        html = output_html.read_text(encoding="utf-8")
+        html = html.replace(
+            '<link rel="stylesheet" href="dist/card-default.css">',
+            f'<style>{css}</style>'
+        )
+        html = html.replace(
+            '<script src="dist/card-builder.js"></script>',
+            f'<script>{builder_js}</script>'
+        )
+        html = html.replace(
+            '<script src="dist/card-interactions.js"></script>',
+            f'<script>{interactions_js}</script>'
+        )
+
+        output_html.write_text(html, encoding="utf-8")
+        return html
 
 
 if __name__ == "__main__":
@@ -288,7 +309,5 @@ if __name__ == "__main__":
     df.columns = df.columns
     card = DataCard(dataset_name="bccoimbra")
     card.update_overview(df, df.columns[-1])
-    # card.update_missing_data(results_path, pareto_path, performance_path)
-    # card.update_context_checking(context_checking_results)
     card.render()
-    card.compile_card(Path(card.card_path), Path("output/data_card_bccoimbra.html"))
+    card.compile_card()
