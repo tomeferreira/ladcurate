@@ -86,9 +86,11 @@ def avg_error_metric_per_imputer(results, dataset, metric):
                     continue
                 if imputer not in imputer_scores:
                     imputer_scores[imputer] = []
-                if isinstance(metrics, dict) and metric in metrics:
+                if isinstance(metrics, dict) and metric in metrics and isinstance(metrics[metric], (int, float)):
                     imputer_scores[imputer].append(metrics[metric])
 
+    if not imputer_scores:
+        return {}
     return {imputer: np.mean(scores) for imputer, scores in imputer_scores.items()}
 
 def save_data(df: pd.DataFrame, name: str, save_path: str) -> None:
@@ -372,9 +374,9 @@ def run_experiment(
 def test_run():
 
     for mechanism in ["MCAR"]:#, "MAR", "MNAR"]:
-        for rate in [5]:#, 10, 20, 30]:
+        for rate in [5, 10, 20, 30]:
             print(f"Running mechanism: {mechanism}, rate: {rate}")
-            run_experiment(number_of_runs=1,
+            run_experiment(number_of_runs=10,
                            missing_mechanism=mechanism,
                            missing_rate=rate,
                            imputers = {
