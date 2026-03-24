@@ -64,9 +64,10 @@ def _build_unified_labels(
     unified = pd.Series(index=dataset.index, dtype=object)
     unified[detected_mask] = "Detected Pattern"
     if has_noise:
-        unified[not_detected_mask] = [
-            "Noise" if l == -1 else f"Cluster {l + 1}" for l in raw_labels
-        ]
+        unified.loc[not_detected_mask] = pd.Series(
+            ["Noise" if l == -1 else f"Cluster {l + 1}" for l in raw_labels],
+            index=dataset.index[not_detected_mask]
+        )
     else:
         unified[not_detected_mask] = [f"Cluster {l + 1}" for l in raw_labels]
     return unified
@@ -89,10 +90,8 @@ def _format_cluster_rules(
         for feat in continuous_features:
             pattern["features"][feat] = {"min": float(round(cluster_data[feat].min(), 3)), "max": float(round(cluster_data[feat].max(), 3))}
         for feat in categorical_features:
-            if len(cluster_data[feat].unique().tolist()) == 1:
-                pattern["features"][feat] = int(cluster_data[feat].iloc[0])
-            else:
-                pattern["features"][feat] = int(cluster_data[feat].unique().tolist())
+            vals = cluster_data[feat].unique().tolist()
+            pattern["features"][feat] = vals[0] if len(vals) == 1 else vals
         patterns.append(pattern)
     
     return patterns
@@ -144,8 +143,8 @@ def _add_convex_hull_trace(
             showlegend=False,
             hoverinfo="skip"
         ))
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"ConvexHull failed: {e}")
 
 def _get_detected_bbox(
     pattern: dict,
@@ -158,8 +157,11 @@ def _get_detected_bbox(
         if isinstance(feature_values, dict) and "min" in feature_values and "max" in feature_values:
             bbox[feat] = (feature_values["min"], feature_values["max"])
         else:
-            detected_data = dataset[detected_mask][feat]
-            bbox[feat] = (detected_data.min(), detected_data.max())
+            detected_data = dataset.loc[detected_mask, feat]
+            if detected_data.empty:
+                bbox[feat] = (None, None)
+            else:
+                bbox[feat] = (detected_data.min(), detected_data.max())
     return bbox
 
 @typechecked
@@ -167,7 +169,8 @@ def search_not_detected_patterns_in_dataset(
     patterns: list,
     dataset: pd.DataFrame,
     clusterer=None,
-    reduction: str = "tsne"
+    reduction: str = "tsne",
+    show_fig: bool = True
 ) -> dict:
     if clusterer is None:
         clusterer = HDBSCAN(min_cluster_size=10)
@@ -179,14 +182,17 @@ def search_not_detected_patterns_in_dataset(
     for pattern in patterns:
         # --- Build mask for known pattern ---
         mask = pd.Series(True, index=dataset.index)
+        eps = 1e-6
         features = []
         for feature_name, feature_values in pattern["features"].items():
             features.append(feature_name)
             if isinstance(feature_values, list):
                 mask = mask & dataset[feature_name].isin(feature_values)
             elif isinstance(feature_values, dict) and "min" in feature_values and "max" in feature_values:
-                mask = mask & (round(dataset[feature_name],2) >= feature_values["min"]) \
-                             & (round(dataset[feature_name],2) <= feature_values["max"])
+                mask = mask & (
+                        (dataset[feature_name] >= feature_values["min"] - eps) &
+                        (dataset[feature_name] <= feature_values["max"] + eps)
+                    )
             else:
                 mask = mask & (dataset[feature_name] == feature_values)
 
@@ -194,9 +200,13 @@ def search_not_detected_patterns_in_dataset(
         not_detected_mask = ~mask
         df_not_detected = dataset[not_detected_mask].reset_index(drop=True)
 
+        if len(df_not_detected) == 0:
+            print(f"Pattern '{pattern['description']}' detected in all samples.")
+            continue
+
         # --- Identify feature types and preprocess ---
-        continuous_features = get_numeric_features(dataset[features])
-        categorical_features = get_categorical_features(dataset[features])
+        continuous_features = get_numeric_features(df_not_detected[features])
+        categorical_features = get_categorical_features(df_not_detected[features])
         X, _, _, _ = _preprocess_features(
             df_not_detected, continuous_features, categorical_features
         )
@@ -204,6 +214,9 @@ def search_not_detected_patterns_in_dataset(
         # --- Cluster ---
         raw_labels = clusterer.fit_predict(X)
         unique_cluster_ids = sorted({l + 1 for l in raw_labels if l != -1})
+
+        if not unique_cluster_ids:
+            print("Only noise detected.")
 
         # --- Color map and unified labels ---
         color_map = _get_color_map(unique_cluster_ids)
@@ -222,88 +235,90 @@ def search_not_detected_patterns_in_dataset(
 
         title = pattern["description"]
 
-        # --- Plot ---
-        if len(features) == 1:
-            # NOT TESTED
-            # 1D continuous: histogram
-            fig = px.histogram(
-                plot_data, x=features[0],
-                color="Cluster",
-                color_discrete_map=color_discrete_map,
-                title=title
-            )
-            for cid in unique_cluster_ids:
-                cluster_data = df_not_detected[features][raw_labels == (cid - 1)]
-                x0 = cluster_data[features[0]].min()
-                x1 = cluster_data[features[0]].max()
-                fig.add_vrect(
-                    x0=x0,
-                    x1=x1,
-                    fillcolor=color_map[cid], opacity=0.2,
-                    layer="below", line_width=1,
-                    annotation_text=f"Cluster {cid}",
-                    annotation_position="top left"
+        if show_fig:
+            # --- Plot ---
+            if len(features) == 1:
+                # NOT TESTED
+                # 1D continuous: histogram
+                fig = px.histogram(
+                    plot_data, x=features[0],
+                    color="Cluster",
+                    color_discrete_map=color_discrete_map,
+                    title=title
                 )
+                for cid in unique_cluster_ids:
+                    cluster_data = df_not_detected[features][raw_labels == (cid - 1)]
+                    x0 = cluster_data[features[0]].min()
+                    x1 = cluster_data[features[0]].max()
+                    fig.add_vrect(
+                        x0=x0,
+                        x1=x1,
+                        fillcolor=color_map[cid], opacity=0.2,
+                        layer="below", line_width=1,
+                        annotation_text=f"Cluster {cid}",
+                        annotation_position="top left"
+                    )
 
-        elif len(features) == 2:
-            # 2D continuous: scatter with toggleable bounding boxes
-            fig = px.scatter(
-                plot_data, x=features[0], y=features[1],
-                color="Cluster",
-                color_discrete_map=color_discrete_map,
-                title=title
-            )
-            for trace in fig.data:
-                trace.legendgroup = trace.name
+            elif len(features) == 2:
+                # 2D continuous: scatter with toggleable bounding boxes
+                fig = px.scatter(
+                    plot_data, x=features[0], y=features[1],
+                    color="Cluster",
+                    color_discrete_map=color_discrete_map,
+                    title=title
+                )
+                for trace in fig.data:
+                    trace.legendgroup = trace.name
 
-            for cid in unique_cluster_ids:
-                cluster_data = df_not_detected[features][raw_labels == (cid - 1)]
-                x0 = cluster_data[features[0]].min()
-                x1 = cluster_data[features[0]].max()
-                y0 = cluster_data[features[1]].min()
-                y1 = cluster_data[features[1]].max()
+                for cid in unique_cluster_ids:
+                    cluster_data = df_not_detected[features][raw_labels == (cid - 1)]
+                    x0 = cluster_data[features[0]].min()
+                    x1 = cluster_data[features[0]].max()
+                    y0 = cluster_data[features[1]].min()
+                    y1 = cluster_data[features[1]].max()
+                    _add_bounding_box_trace_2d(
+                        fig,
+                        x0=x0, x1=x1,
+                        y0=y0, y1=y1,
+                        color=color_map[cid], name=f"Cluster {cid}"
+                    )
+
+                detected_bbox = _get_detected_bbox(pattern, dataset, detected_mask)
                 _add_bounding_box_trace_2d(
                     fig,
-                    x0=x0, x1=x1,
-                    y0=y0, y1=y1,
-                    color=color_map[cid], name=f"Cluster {cid}"
+                    x0=detected_bbox[features[0]][0], x1=detected_bbox[features[0]][1],
+                    y0=detected_bbox[features[1]][0], y1=detected_bbox[features[1]][1],
+                    color=color_map["detected"], name="Detected Pattern", dash="dash"
                 )
 
-            detected_bbox = _get_detected_bbox(pattern, dataset, detected_mask)
-            _add_bounding_box_trace_2d(
-                fig,
-                x0=detected_bbox[features[0]][0], x1=detected_bbox[features[0]][1],
-                y0=detected_bbox[features[1]][0], y1=detected_bbox[features[1]][1],
-                color=color_map["detected"], name="Detected Pattern", dash="dash"
-            )
-
-        else:
-            # 3+ features: dimensionality reduction
-            if reduction == "tsne":
-                reducer = TSNE(n_components=2, random_state=42)
             else:
-                reducer = PCA(n_components=2)
-            x_full, _, _, _ = _preprocess_features(
-                    dataset[features], continuous_features, categorical_features
+                # 3+ features: dimensionality reduction
+                if reduction == "tsne":
+                    reducer = TSNE(n_components=2, random_state=42)
+                else:
+                    reducer = PCA(n_components=2)
+                x_full, _, _, _ = _preprocess_features(
+                        dataset[features], continuous_features, categorical_features
+                    )
+                coords = reducer.fit_transform(x_full)
+                reduced = pd.DataFrame(coords, columns=["Dimension 1", "Dimension 2"], index=dataset.index)
+                reduced["Cluster"] = unified_labels.values
+
+                fig = px.scatter(
+                    reduced, x="Dimension 1", y="Dimension 2",
+                    color="Cluster",
+                    color_discrete_map=color_discrete_map,
+                    title=f"{title} ({reduction.upper()} — hulls illustrative only)"
                 )
-            coords = reducer.fit_transform(x_full)
-            reduced = pd.DataFrame(coords, columns=["Dimension 1", "Dimension 2"], index=dataset.index)
-            reduced["Cluster"] = unified_labels.values
+                for trace in fig.data:
+                    trace.legendgroup = trace.name
 
-            fig = px.scatter(
-                reduced, x="Dimension 1", y="Dimension 2",
-                color="Cluster",
-                color_discrete_map=color_discrete_map,
-                title=f"{title} ({reduction.upper()} — hulls illustrative only)"
-            )
-            for trace in fig.data:
-                trace.legendgroup = trace.name
+                for cid in unique_cluster_ids:
+                    coords_not_detected = coords[not_detected_mask]
+                    pts = coords_not_detected[raw_labels == (cid - 1)]
+                    _add_convex_hull_trace(fig, pts, color=color_map[cid], name=f"Cluster {cid}")
 
-            for cid in unique_cluster_ids:
-                pts = coords[raw_labels == (cid - 1)]
-                _add_convex_hull_trace(fig, pts, color=color_map[cid], name=f"Cluster {cid}")
-
-        fig.show()
+            fig.show()
 
         # --- Print rules in original feature space ---
         patterns_not_found["patterns"].extend(_format_cluster_rules(
@@ -359,10 +374,10 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
 
 if __name__ == "__main__":
     import json
-    with open("src\\curatedata\\logs\\test_context\\patterns\\pattern_report.json", "r", encoding="utf-8") as f:
+    with open("src\\curatedata\\logs\\test_context_thoracic\\patterns\\pattern_report.json", "r", encoding="utf-8") as f:
         patterns = json.load(f)
     patterns = patterns["response"]["patterns"]
-    dataset = pd.read_csv("datasets\\bccoimbra.csv")
+    dataset = pd.read_csv("datasets\\thoracic.csv")
     clustering_methods = [DBSCAN(), HDBSCAN(), OPTICS()]
     for clusterer in clustering_methods:
         print(f"Using clusterer: {clusterer.__class__.__name__}")
