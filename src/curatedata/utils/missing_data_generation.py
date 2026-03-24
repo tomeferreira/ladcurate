@@ -75,5 +75,6 @@ def multivariate_md_generation(
 
         x_missing = generator.random(missing_rate=missing_rate, deterministic=True)
 
+    x_missing.index = x.index
 
     return x_missing

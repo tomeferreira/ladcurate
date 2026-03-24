@@ -11,17 +11,32 @@ from typeguard import typechecked
 @typechecked
 def preprocess_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     x = df.iloc[:, :-1].copy()
-    for col in x.columns:
-        if x[col].dtype == "object":
-            le_x = LabelEncoder()
-            le_x.fit(x[col])
-            x[col] = pd.Series(le_x.transform(x[col]), index=x.index, name=col)
     y = df.iloc[:, -1].copy()
     le_y = LabelEncoder()
     le_y.fit(y)
     y = pd.Series(le_y.transform(y), index=df.index, name=df.columns[-1])
 
     return x, y
+
+@typechecked
+def split_data(
+        x: pd.DataFrame,
+        y: pd.Series,
+        train_index: np.ndarray,
+        test_index: np.ndarray
+        ) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
+    x_train = x.iloc[train_index].copy()
+    x_test = x.iloc[test_index].copy()
+    for col in x_train.columns:
+        if x_train[col].dtype == "object":
+            le_x = LabelEncoder()
+            le_x.fit(x_train[col])
+            x_train[col] = pd.Series(le_x.transform(x_train[col]), index=x_train.index, name=col)
+            x_test[col] = pd.Series(x_test[col].map(lambda v: le_x.transform([v])[0] if v in le_x.classes_ else -1), index=x_test.index, name=col)
+    y_train = y.iloc[train_index]
+    y_test  = y.iloc[test_index]
+
+    return x_train, x_test, y_train, y_test
 
 @typechecked
 def one_hot_encode(
@@ -84,8 +99,11 @@ def normalize(
     x_train_numeric = x_train.copy()[numeric_features]
     scaler = MinMaxScaler()
     scaler.fit(x_train_numeric)
-    x_train_numeric_scaled = pd.DataFrame(scaler.transform(x_train_numeric),
-                                          columns=x_train_numeric.columns)
+    x_train_numeric_scaled = pd.DataFrame(
+        scaler.transform(x_train_numeric),
+        columns=x_train_numeric.columns,
+        index=x_train_numeric.index
+    )
     x_train_scaled = pd.concat([x_train.drop(columns=numeric_features), x_train_numeric_scaled], axis=1)
     return x_train_scaled, scaler
 
