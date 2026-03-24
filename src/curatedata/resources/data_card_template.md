@@ -115,8 +115,6 @@ more detailed breakdowns.) -->
 #### Dataset Complexity
 <!-- scope: periscope -->
 <!-- info: Provide an overview of dataset complexity measures. -->
-Metric | Value
---- | ---
 {{ complexity_overview }}
 
 #### Descriptive Statistics

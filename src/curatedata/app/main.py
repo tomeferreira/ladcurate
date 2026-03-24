@@ -2,19 +2,17 @@ import sys
 import json
 import streamlit as st
 import streamlit.components.v1 as components
-import pandas as pd
 import missingno as msno
 import seaborn as sns
 import matplotlib.pyplot as plt
 import plotly.express as px
-from io import BytesIO
 from pathlib import Path
 from jsonschema import validate, ValidationError
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
 from src.curatedata.utils.load_data import load_dataset
-from src.curatedata.profiling.statistics import fetch_statistics, get_categorical_features, get_numeric_features
+from src.curatedata.profiling.statistics import get_categorical_features, get_numeric_features
 from src.curatedata.context_checking.context_pipeline import check_context_single_llm
 from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
@@ -55,61 +53,61 @@ st.markdown("""
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _format_context_checking(context_checking_results: dict) -> str:
+    found = {k: v for k, v in context_checking_results.items() if v["matching_rows"]}
+    not_found = {k: v for k, v in context_checking_results.items() if not v["matching_rows"]}
+
     context_str = """<div style="display: flex; flex-direction: column; gap: 24px;">"""
 
-    for pattern_desc, pattern_info in context_checking_results.items():
-        if pattern_info["occurrence"] == "COMMON":
-            color = "#2ca24c"
-        elif pattern_info["occurrence"] == "UNCOMMON":
-            color = "#e6a23c"
-        elif pattern_info["occurrence"] == "RARE":
-            color = "#e83838"
-        else:
-            raise ValueError(f"Unknown occurrence type: {pattern_info["occurrence"]}")
-
-        context_str += """<div style="display: flex; align-items: center; gap: 20px;">"""
-
-        context_str += f"""<div style="
-            min-width: 120px;
-            height: 120px;
-            border: 4px solid {color};
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: {color};
-            font-weight: bold;
-            font-size: 20px;">
-            {pattern_info["occurrence"]}
-        </div>"""
-
-        context_str += """<div style="display: flex; flex-direction: column; gap: 4px;">"""
-        context_str += f"""<h3 style="margin: 0;">{pattern_desc}</h3>"""
-        context_str += f"""<p style="margin: 0;">Count: {pattern_info["count"]}</p>"""
-        context_str += f"""<p style="margin: 0;">Percentage: {round(pattern_info["percentage"], 2)}%</p>"""
-        context_str += f"""<p style="margin: 0;">Features: {", ".join(pattern_info["features"])}</p>"""
-        if pattern_info["matching_rows"]:
-            headers = pattern_info["matching_rows"][0].keys()
-            context_str += """<details style="margin-top: 6px;">"""
-            context_str += """<summary style="cursor: pointer; font-weight: bold;">Matching Rows (up to 5)</summary>"""
-            context_str += """<table style="border-collapse: collapse; margin-top: 6px; font-size: 13px;">"""
-
-            context_str += "<tr>"
-            for col in headers:
-                context_str += f"""<th style="border: 1px solid #555; padding: 4px 10px; text-align: left; background-color: #2a2a2a;">{col}</th>"""
-            context_str += "</tr>"
-
-            for row in pattern_info["matching_rows"]:
+    for group_title, group in [("Found Patterns", found), ("Not Found Patterns", not_found)]:
+        if not group:
+            continue
+        context_str += f"""<h4 style="margin: 0;">{group_title}</h4>"""
+        for pattern_desc, pattern_info in group.items():
+            if pattern_info["occurrence"] == "COMMON":
+                color = "#2ca24c"
+            elif pattern_info["occurrence"] == "UNCOMMON":
+                color = "#e6a23c"
+            elif pattern_info["occurrence"] == "RARE":
+                color = "#e83838"
+            else:
+                raise ValueError(f"Unknown occurrence type: {pattern_info['occurrence']}")
+            context_str += """<div style="display: flex; align-items: center; gap: 20px;">"""
+            context_str += f"""<div style="
+                min-width: 120px;
+                height: 120px;
+                border: 4px solid {color};
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: {color};
+                font-weight: bold;
+                font-size: 20px;">
+                {pattern_info["occurrence"]}
+            </div>"""
+            context_str += """<div style="display: flex; flex-direction: column; gap: 4px;">"""
+            context_str += f"""<h3 style="margin: 0;">{pattern_desc}</h3>"""
+            context_str += f"""<p style="margin: 0;">Count: {pattern_info["count"]}</p>"""
+            context_str += f"""<p style="margin: 0;">Percentage: {round(pattern_info["percentage"], 2)}%</p>"""
+            context_str += f"""<p style="margin: 0;">Features: {", ".join(pattern_info["features"])}</p>"""
+            if pattern_info["matching_rows"]:
+                headers = pattern_info["matching_rows"][0].keys()
+                context_str += """<details style="margin-top: 6px;">"""
+                context_str += """<summary style="cursor: pointer; font-weight: bold;">Matching Rows (up to 5)</summary>"""
+                context_str += """<table style="border-collapse: collapse; margin-top: 6px; font-size: 13px;">"""
                 context_str += "<tr>"
-                for val in row.values():
-                    context_str += f"""<td style="border: 1px solid #555; padding: 4px 10px;">{val}</td>"""
+                for col in headers:
+                    context_str += f"""<th style="border: 1px solid #555; padding: 4px 10px; text-align: left; background-color: #2a2a2a;">{col}</th>"""
                 context_str += "</tr>"
-
-            context_str += "</table>"
-            context_str += "</details>"
-        context_str += "</div>"
-
-        context_str += "</div>"
+                for row in pattern_info["matching_rows"]:
+                    context_str += "<tr>"
+                    for val in row.values():
+                        context_str += f"""<td style="border: 1px solid #555; padding: 4px 10px;">{val}</td>"""
+                    context_str += "</tr>"
+                context_str += "</table>"
+                context_str += "</details>"
+            context_str += "</div>"
+            context_str += "</div>"
 
     context_str += "</div>"
     return context_str
@@ -118,20 +116,21 @@ def render_patterns():
     """Placeholder for pattern detection and visualization."""
     st.markdown("### Data Patterns")
 
-    with st.spinner("Checking data context..."):
-        context_report = check_context_single_llm(
-                            df=st.session_state.df,
-                            dataset_name=st.session_state.dataset_name,
-                            context={
-                                "Context": st.session_state.dataset_description,
-                                "Features": st.session_state.context_features
-                            },
-                            llm_model="openai/gpt-oss-120b:free",
-                            logger=st.session_state.logger,
-                            report=st.session_state.report_str
-                        )
+    if "context_report" not in st.session_state:
+        with st.spinner("Checking data context..."):
+            st.session_state.context_report = check_context_single_llm(
+                                df=st.session_state.df,
+                                dataset_name=st.session_state.dataset_name,
+                                context={
+                                    "Context": st.session_state.dataset_description,
+                                    "Features": st.session_state.context_features
+                                },
+                                llm_model="openai/gpt-oss-120b:free",
+                                logger=st.session_state.logger,
+                                report=st.session_state.report_str
+                            )
 
-    st.markdown(_format_context_checking(context_report), unsafe_allow_html=True)
+    st.markdown(_format_context_checking(st.session_state.context_report), unsafe_allow_html=True)
 
     return
 
@@ -139,19 +138,20 @@ def render_problems():
     """Placeholder for problem detection and visualization."""
     st.markdown("### Data Problems")
 
-    with st.spinner("Detecting data problems..."):
-        problems_report = get_data_problems(
-                            llm_model="openai/gpt-oss-120b:free",
-                            dataset_name=st.session_state.dataset_name,
-                            context={
-                                "Context": st.session_state.dataset_description,
-                                "Features": st.session_state.context_features
-                                },
-                            logger=st.session_state.logger,
-                            report=st.session_state.report_str
-                        )
+    if "problems_report" not in st.session_state:
+        with st.spinner("Detecting data problems..."):
+            st.session_state.problems_report = get_data_problems(
+                                llm_model="openai/gpt-oss-120b:free",
+                                dataset_name=st.session_state.dataset_name,
+                                context={
+                                    "Context": st.session_state.dataset_description,
+                                    "Features": st.session_state.context_features
+                                    },
+                                logger=st.session_state.logger,
+                                report=st.session_state.report_str
+                            )
 
-    for data_issue in problems_report["data_issues"]:
+    for data_issue in st.session_state.problems_report["data_issues"]:
         st.markdown(f"- **{data_issue["data_issue"]}**: {data_issue["reasoning"]}")
 
     return
@@ -194,7 +194,7 @@ def render_overview():
                     "Value": st.column_config.Column(label=" "),
                 }
         )
-    
+
     with col2:
         st.markdown("### Variable Types")
         st.dataframe(
@@ -417,20 +417,60 @@ def render_visualisation():
     if fig:
         st.plotly_chart(fig, width="stretch")
 
-        # # ── Export button ─────────────────────────────────────────
-        # buf = BytesIO()
-        # fig.write_image(buf, format="png", scale=2)
-        # st.download_button(
-        #     label="Download Plot",
-        #     data=buf.getvalue(),
-        #     file_name="plot.png",
-        #     mime="image/png"
-        # )
-
         if st.button("Comment and Save", width="stretch"):
             comment_and_save_modal()
 
 def render_data_card():
+    ### UPDATES ###
+
+    # Load information
+    desc = st.session_state.report.get_description().table
+    variables_desc = st.session_state.report.get_description().variables
+
+    # Summary
+    st.session_state.card.update_summary({
+                    "dataset_name": st.session_state.dataset_name,
+                    "summary": st.session_state.dataset_description
+                })
+    
+    # Authorship
+    st.session_state.card.update_authorship({})
+
+    # Dataset overview
+    st.session_state.card.update_dataset_overview({
+        "dataset_snapshot": {
+            "size_of_dataset": f"{desc["memory_size"]} Bytes",
+            "number_of_rows": str(desc["n"]),
+            "number_of_features": str(desc["n_var"]),
+            "number_of_classes": str(variables_desc[st.session_state.df.columns[-1]]["n_distinct"]) \
+                                     if variables_desc[st.session_state.df.columns[-1]]["type"] in ["Categorical", "Binary"] \
+                                     else "N/A",
+            "missing_values_count": str(desc["n_cells_missing"]),
+            "missing_values_percentage": str(round(desc["p_cells_missing"] * 100, 3)),
+            "duplicate_rows_count": str(desc["n_duplicates"]),
+            "duplicate_rows_percentage": str(round(desc["p_duplicates"], 3)),
+        },
+        "descriptive_statistics": {
+            "features": {
+                feature: {
+                    "count": desc["n"] - stats["n_missing"],
+                    "mean": round(stats["mean"], 3) if stats["type"].lower() == "numeric" else "N/A",
+                    "std": round(stats["std"], 3) if stats["type"].lower() == "numeric" else "N/A",
+                    "min": round(stats["min"], 3) if stats["type"].lower() == "numeric" else "N/A",
+                    "25%": round(stats["25%"], 3) if stats["type"].lower() == "numeric" else "N/A",
+                    "50%": round(stats["50%"], 3) if stats["type"].lower() == "numeric" else "N/A",
+                    "75%": round(stats["75%"], 3) if stats["type"].lower() == "numeric" else "N/A",
+                    "max": round(stats["max"], 3) if stats["type"].lower() == "numeric" else "N/A",
+                    "mode": stats["value_counts_without_nan"].idxmax() if stats["type"].lower() in ["categorical", "binary"] else "N/A",
+                }
+                for feature, stats in variables_desc.items()
+            }
+        }
+    })
+
+    # 
+
+    ### RENDERS ###
     st.session_state.card.render()
     rendered = st.session_state.card.compile_card()
 
@@ -558,8 +598,9 @@ def upload_modal():
             if uploaded:
                 st.session_state.df = df
                 st.session_state.dataset_name = Path(uploaded.name).stem
+                st.session_state.pop("context_report", None)
+                st.session_state.pop("problems_report", None)
                 st.session_state.dataset_description = dataset_description
-                st.session_state.statistics = fetch_statistics(st.session_state.df)
                 st.session_state.report, st.session_state.report_str = get_ydataprofiling_report_summary(st.session_state.df)
                 st.session_state.context_features = [
                     (
@@ -574,10 +615,6 @@ def upload_modal():
                 st.session_state.feature_context = str(st.session_state.columns)
                 st.session_state.logger = RunLogger()
                 st.session_state.card = DataCard(st.session_state.dataset_name)
-                st.session_state.card.update_summary({
-                    "dataset_name": st.session_state.dataset_name,
-                    "summary": st.session_state.dataset_description
-                })
                 st.rerun()
             else:
                 st.warning("Please upload a dataset first.")

@@ -96,17 +96,17 @@ class DataCard():
         overview_info: dict
     ) -> str:
 
-        general_statistics = "Category | Data\n--- | ---"
+        general_statistics = "Category | Data\n--- | ---\n"
         if "size_of_dataset" in overview_info:
             general_statistics += f"Size of dataset | {overview_info['size_of_dataset']}\n"
         general_statistics += f"Nº rows | {overview_info['number_of_rows']}\n"
         general_statistics += f"Nº features | {overview_info['number_of_features']}\n"
         if "number_of_classes" in overview_info:
-            general_statistics += f"Nº classes | {self.stats.n_classes}\n"
+            general_statistics += f"Nº classes | {overview_info['number_of_classes']}\n"
         general_statistics += f"Nº missing cells | {overview_info['missing_values_count']}\n"
-        general_statistics += f"% of missing cells | {round(overview_info['missing_values_percentage'],2)}\n"
+        general_statistics += f"% of missing cells | {overview_info['missing_values_percentage']}\n"
         general_statistics += f"Nº duplicate rows | {overview_info['duplicate_rows_count']}\n"
-        general_statistics += f"% of duplicate rows | {round(overview_info['duplicate_rows_percentage'],2)}\n"
+        general_statistics += f"% of duplicate rows | {overview_info['duplicate_rows_percentage']}\n"
         if "caption" in overview_info:
             general_statistics += f"**Above:** {overview_info['caption']} \n"
         if "notes" in overview_info:
@@ -128,39 +128,27 @@ class DataCard():
 
     @typechecked
     def _format_feature_statistics(
-        self
+        self,
+        features: dict
     ) -> str:
-
-        list_of_statistics = ["count", "mean", "std", "min", "25%", "50%", "75%", "max", "mode"]
 
         feature_statistics = "Statistic"
         aux_str = "\n ---"
-        for feature in self.stats.feature_types.keys():
+        for feature in features.keys():
             feature_statistics += f" | {feature}"
             aux_str += " | ---"
         feature_statistics += aux_str + "\n"
-        for stat in list_of_statistics:
-            aux_str = stat
-            if stat == "count":
-                for feature in self.stats.feature_types.keys():
-                    feature_count = self.stats.n_rows - self.stats.missing_values_count_per_feature[feature]
-                    aux_str += " | " + str(feature_count)
-            elif stat == "mode":
-                for feature in self.stats.feature_types.keys():
-                    if (self.stats.categorical_summary is not None) and \
-                       (feature in self.stats.categorical_summary.keys()):
-                        aux_str += " | " + str(self.stats.categorical_summary[feature]["Mode"])
-                    else:
-                        aux_str += " | " + "N/A"
-            else:
-                for feature in self.stats.feature_types.keys():
-                    if (self.stats.numeric_summary is not None) and \
-                       (feature in self.stats.numeric_summary.keys()):
-                        aux_str += " | " + str(round(self.stats.numeric_summary[feature][stat],2))
-                    else:
-                        aux_str += " | " + "N/A"
-            feature_statistics += aux_str + "\n"
 
+        list_of_statistics = ["count", "mean", "std", "min", "25%", "50%", "75%", "max", "mode"]
+
+        for stat in list_of_statistics:
+            feature_statistics += f"{stat}"
+            for feature in features.keys():
+                if stat in features[feature].keys():
+                    feature_statistics += f" | {features[feature][stat]}"
+                else:
+                    feature_statistics += " | N/A"
+            feature_statistics += "\n"
 
         return feature_statistics
 
@@ -198,11 +186,9 @@ class DataCard():
         return comparison
 
     @typechecked
-    def _format_context_checking(
-        self,
-        context_checking_results: dict
-    ) -> str:
-        context_str = """<div style="display: flex; align-items: center; gap: 20px;">"""
+    def _format_context_checking(self, context_checking_results: dict) -> str:
+        context_str = """<div style="display: flex; flex-direction: column; gap: 24px;">"""
+        
         for pattern_desc, pattern_info in context_checking_results.items():
             if pattern_info["occurrence"] == "COMMON":
                 color = "#2ca24c"
@@ -211,38 +197,54 @@ class DataCard():
             elif pattern_info["occurrence"] == "RARE":
                 color = "#e83838"
             else:
-                raise ValueError(f"Unknown occurrence type: {pattern_info['occurrence']}")
+                raise ValueError(f"Unknown occurrence type: {pattern_info["occurrence"]}")
+
+            context_str += """<div style="display: flex; align-items: center; gap: 20px;">"""
+
             context_str += f"""<div style="
-    width: 120px;
-    height: 120px;
-    border: 4px solid {color};
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: {color};
-    font-weight: bold;
-    font-size: 20px;">
-    {pattern_info["occurrence"]}
-  </div>"""
+                min-width: 120px;
+                height: 120px;
+                border: 4px solid {color};
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: {color};
+                font-weight: bold;
+                font-size: 20px;">
+                {pattern_info["occurrence"]}
+            </div>"""
 
-            context_str += "<div>"
-            context_str += f"""<h2 style="margin: 0;">{pattern_desc}</h2>\n"""
-            context_str += f"""<p style="margin: 0;">Count: {pattern_info["count"]}</p>\n"""
-            context_str += f"""<p style="margin: 0;">Percentage: {round(pattern_info["percentage"],2)}%</p>\n"""
-            context_str += f"""<p style="margin: 0;">Count (not label): {pattern_info["count_not_label"]}</p>\n"""
-            context_str += f"""<p style="margin: 0;">Accuracy: {round(pattern_info["accuracy"],2)}%</p>\n"""
-            context_str += f"""<p style="margin: 0;">Features: {", ".join(pattern_info["features"])}</p>\n"""
-            context_str += """<p style="margin: 0;">Matching Rows (up to 5):</p>\n"""
+            context_str += """<div style="display: flex; flex-direction: column; gap: 4px;">"""
+            context_str += f"""<h3 style="margin: 0;">{pattern_desc}</h3>"""
+            context_str += f"""<p style="margin: 0;">Count: {pattern_info["count"]}</p>"""
+            context_str += f"""<p style="margin: 0;">Percentage: {round(pattern_info["percentage"], 2)}%</p>"""
+            context_str += f"""<p style="margin: 0;">Features: {", ".join(pattern_info["features"])}</p>"""
+            if pattern_info["matching_rows"]:
+                headers = pattern_info["matching_rows"][0].keys()
+                context_str += """<details style="margin-top: 6px;">"""
+                context_str += """<summary style="cursor: pointer; font-weight: bold;">Matching Rows (up to 5)</summary>"""
+                context_str += """<table style="border-collapse: collapse; margin-top: 6px; font-size: 13px;">"""
+                
+                context_str += "<tr>"
+                for col in headers:
+                    context_str += f"""<th style="border: 1px solid #555; padding: 4px 10px; text-align: left; background-color: #2a2a2a;">{col}</th>"""
+                context_str += "</tr>"
+                
+                for row in pattern_info["matching_rows"]:
+                    context_str += "<tr>"
+                    for val in row.values():
+                        context_str += f"""<td style="border: 1px solid #555; padding: 4px 10px;">{val}</td>"""
+                    context_str += "</tr>"
+                
+                context_str += "</table>"
+                context_str += "</details>"
+            context_str += "</div>"
 
-            for row in pattern_info["matching_rows"]:
-                row_str = "  - " + ", ".join([f"{col}: {val}" for col, val in row.items()])
-                context_str += f"""<p style="margin: 2px;">{row_str}</p>\n"""
-
-
-            context_str += "</div>\n"
-        context_str += "</div>\n"
-
+            context_str += "</div>"
+        
+        context_str += "</div>"
+    
         return context_str
 
     def _format_data_card_authors(
@@ -309,13 +311,13 @@ class DataCard():
             "data_subjects": list[str],
             "dataset_snapshot": {
                 "size_of_dataset": str,
-                "number_of_rows": int,
-                "number_of_features": int,
-                "number_of_classes": int (if applicable),
-                "missing_values_count": int,
-                "missing_values_percentage": float,
-                "duplicate_rows_count": int,
-                "duplicate_rows_percentage": float,
+                "number_of_rows": str,
+                "number_of_features": str,
+                "number_of_classes": str (if applicable),
+                "missing_values_count": str,
+                "missing_values_percentage": str,
+                "duplicate_rows_count": str,
+                "duplicate_rows_percentage": str,
                 "caption": str (Optional),
                 "notes": str (Optional)
             }
@@ -334,14 +336,14 @@ class DataCard():
             "descriptive_statistics": {
                 "features": {
                     "feature_name": {
-                        "count": int,
-                        "mean": float,
-                        "std": float,
-                        "min": float,
-                        "25%": float,
-                        "50%": float,
-                        "75%": float,
-                        "max": float,
+                        "count": str,
+                        "mean": str,
+                        "std": str,
+                        "min": str,
+                        "25%": str,
+                        "50%": str,
+                        "75%": str,
+                        "max": str,
                         "mode": str
                     },
                     ...
@@ -357,11 +359,25 @@ class DataCard():
         }
         ```
         """
+
         if "data_subjects" in dataset_overview_info:
             self.info.data_subjects = "\n - ".join(dataset_overview_info["data_subjects"])
         if "dataset_snapshot" in dataset_overview_info:
             self.info.dataset_snapshot = self._format_general_overview(
                 dataset_overview_info["dataset_snapshot"]
+            )
+        if "content_description" in dataset_overview_info:
+            aux_str = dataset_overview_info["content_description"]["description"] + "\n\n"
+            if "notes" in dataset_overview_info["content_description"]:
+                aux_str += f"**Additional Notes:** {dataset_overview_info['content_description']['notes']}\n"
+            self.info.content_description = aux_str
+        if "complexity_overview" in dataset_overview_info:
+            self.info.complexity_overview = self._format_complexity_overview(
+                dataset_overview_info["complexity_overview"]["metrics"]
+            )
+        if "descriptive_statistics" in dataset_overview_info:
+            self.info.descriptive_statistics = self._format_feature_statistics(
+                dataset_overview_info["descriptive_statistics"]["features"]
             )
 
         pass
@@ -452,6 +468,7 @@ class DataCard():
     def render(
         self
     ) -> None:
+        self._create_card(self.save_path)
         datacard_text = Path(self.card_path).read_text(encoding="utf-8")
         template = Template(datacard_text)
 
