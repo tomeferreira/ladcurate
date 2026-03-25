@@ -14,8 +14,8 @@ def show_data_card():
 
     # Summary
     st.session_state.card.update_summary({
-                    "dataset_name": st.session_state.dataset_name,
-                    "summary": st.session_state.dataset_description
+                    "dataset_name": st.session_state.card_json["summary"]["dataset_name"],
+                    "summary": st.session_state.card_json["summary"]["dataset_description"]
                 })
     
     # Authorship
@@ -24,16 +24,7 @@ def show_data_card():
     # Dataset overview
     st.session_state.card.update_dataset_overview({
         "dataset_snapshot": {
-            "size_of_dataset": f"{desc["memory_size"]} Bytes",
-            "number_of_rows": str(desc["n"]),
-            "number_of_features": str(desc["n_var"]),
-            "number_of_classes": str(variables_desc[st.session_state.df.columns[-1]]["n_distinct"]) \
-                                     if variables_desc[st.session_state.df.columns[-1]]["type"] in ["Categorical", "Binary"] \
-                                     else "N/A",
-            "missing_values_count": str(desc["n_cells_missing"]),
-            "missing_values_percentage": str(round(desc["p_cells_missing"] * 100, 3)),
-            "duplicate_rows_count": str(desc["n_duplicates"]),
-            "duplicate_rows_percentage": str(round(desc["p_duplicates"], 3)),
+            st.session_state.state.card_json["dataset_overview"]["dataset_snapshot"]
         },
         "descriptive_statistics": {
             "features": {
@@ -71,7 +62,7 @@ def show_data_card():
     st.download_button(
         label="⬇ Export HTML",
         data=rendered,
-        file_name=f"data_card_{st.session_state.dataset_name}.html",
+        file_name=f"data_card_{st.session_state.card_json["summary"]["dataset_name"]}.html",
         mime="text/html"
     )
 

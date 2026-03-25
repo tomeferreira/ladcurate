@@ -115,12 +115,17 @@ def upload_modal():
         if st.button("✅ Confirm", width="stretch"):
             if uploaded:
                 st.session_state.df = df
-                st.session_state.dataset_name = Path(uploaded.name).stem
                 st.session_state.pop("context_report", None)
                 st.session_state.pop("llm_patterns", None)
                 st.session_state.pop("undetected_patterns", None)
                 st.session_state.pop("problems_report", None)
-                st.session_state.dataset_description = dataset_description
+                st.session_state.pop("card_json", None)
+                st.session_state.card_json = {
+                    "summary":{
+                        "dataset_name": Path(uploaded.name).stem,
+                        "dataset_description": dataset_description
+                    }
+                }
                 st.session_state.report, st.session_state.report_str = get_ydataprofiling_report_summary(st.session_state.df)
                 st.session_state.context_features = [
                     (
@@ -134,7 +139,7 @@ def upload_modal():
                 st.session_state.context_features = "; ".join(st.session_state.context_features)
                 st.session_state.feature_context = str(st.session_state.columns)
                 st.session_state.logger = RunLogger()
-                st.session_state.card = DataCard(st.session_state.dataset_name, save_path=f"src/curatedata/logs/{st.session_state.logger.get_run_id()}/card_filler/data_card")
+                st.session_state.card = DataCard(st.session_state.card_json["summary"]["dataset_name"], save_path=f"src/curatedata/logs/{st.session_state.logger.get_run_id()}/card_filler/data_card")
                 st.rerun()
             else:
                 st.warning("Please upload a dataset first.")

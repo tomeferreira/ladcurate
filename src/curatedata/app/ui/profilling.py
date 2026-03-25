@@ -82,9 +82,9 @@ def render_patterns():
         with st.spinner("Checking data context..."):
             llm_patterns, context_report = generate_context_patterns(
                 llm_model = "arcee-ai/trinity-large-preview:free",
-                dataset_name = st.session_state.dataset_name,
+                dataset_name = st.session_state.card_json["summary"]["dataset_name"],
                 context = {
-                    "Context": st.session_state.dataset_description,
+                    "Context": st.session_state.card_json["summary"]["dataset_description"],
                     "Features": st.session_state.context_features
                 },
                 logger = st.session_state.logger,
@@ -118,9 +118,9 @@ def render_problems():
         with st.spinner("Detecting data problems..."):
             st.session_state.problems_report = get_data_problems(
                                 llm_model="arcee-ai/trinity-large-preview:free",
-                                dataset_name=st.session_state.dataset_name,
+                                dataset_name=st.session_state.card_json["summary"]["dataset_name"],
                                 context={
-                                    "Context": st.session_state.dataset_description,
+                                    "Context": st.session_state.card_json["summary"]["dataset_description"],
                                     "Features": st.session_state.context_features
                                     },
                                 logger=st.session_state.logger,
