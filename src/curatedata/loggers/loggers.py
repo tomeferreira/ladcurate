@@ -47,6 +47,10 @@ class RunLogger:
 
         print(f"[Logger] Run started. Logging to: {self.run_dir}")
 
+    def get_run_id(self) -> str:
+        """Returns the current run ID."""
+        return self.run_id
+
     def log_step_json_report(self, step: str, report: dict, iteration: int | None = None):
         """
         Saves a step's final structured output.
