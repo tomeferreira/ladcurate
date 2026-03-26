@@ -571,6 +571,12 @@ Data Card or dataset, include your interpretation as well. -->\n""")
         if "reflections_on_data" in card_json:
             self.update_reflections_on_data(card_json["reflections_on_data"])
 
+    ############################
+    #       GETTERS            #
+    ############################
+
+    def get_markdown(self) -> dict:
+        return self.rendered
 
     ############################
     #       Finalising         #
@@ -580,7 +586,7 @@ Data Card or dataset, include your interpretation as well. -->\n""")
     def render(
         self
     ) -> None:
-        datacard_text = Path(self.card_path).read_text(encoding="utf-8")
+        # datacard_text = Path(self.card_path).read_text(encoding="utf-8")
         # template = Template(datacard_text)
 
         # rendered = template.render(
@@ -595,12 +601,12 @@ Data Card or dataset, include your interpretation as well. -->\n""")
         #     descriptive_statistics = self.info.descriptive_statistics
         # )
 
-        rendered = ""
+        self.rendered = ""
         for _, value in self.markdown.items():
             if value != "":
-                rendered += value + "\n\n"
+                self.rendered += value + "\n\n"
 
-        Path(self.card_path).write_text(rendered, encoding="utf-8")
+        Path(self.card_path).write_text(self.rendered, encoding="utf-8")
         return
 
     @typechecked
