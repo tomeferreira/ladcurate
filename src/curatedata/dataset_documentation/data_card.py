@@ -311,6 +311,9 @@ in creating the Data Card.) -->
         ) -> None:
         """
         Update the Dataset Overview section of the data card with the provided information.
+
+                                NOT COMPLETE
+
         """
         parts = []
 
@@ -490,10 +493,29 @@ strings. -->
 
     def update_terms_of_art(
             self,
-            terms_of_art_info: dict
+            terms_of_art_info: list
         ) -> None:
+        if terms_of_art_info[0]["term"]=="":
+            return
         parts = []
         parts.append("## Terms of Art\n\n")
+        parts.append("""
+### Concepts and Definitions referenced in this Data Card
+<!-- info: Use this space to include the expansions and definitions of any
+acronyms, concepts, or terms of art used across the Data Card.
+Use standard definitions where possible. Include the source of the definition
+where indicated. If you are using an interpretation,
+adaptation, or modification of the standard definition for the purposes of your
+Data Card or dataset, include your interpretation as well. -->\n""")
+
+        for term_dict in terms_of_art_info:
+            parts.append(f"### {term_dict["term"]}\n\n")
+            if "definition" in term_dict:
+                parts.append(f"Definition: {term_dict['definition']}\n\n")
+            if "source" in term_dict:
+                parts.append(f"Source: {term_dict['source']}\n\n")
+            if "interpretation" in term_dict:
+                parts.append(f"Interpretation: {term_dict['interpretation']}\n\n")
 
         self.markdown["terms_of_art"] = "".join(parts)
         pass

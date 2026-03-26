@@ -10,6 +10,11 @@ from src.curatedata.utils.helpers import load_config
 
 config = load_config()
 
+def _init_card_json():
+    if "card_json" not in st.session_state:
+        with open(config["paths"]["templates"]["card_json"], "r", encoding="utf-8") as f:
+            st.session_state.card_json = json.load(f)
+
 @st.dialog("📂 Load Dataset", width="large")
 def upload_modal():
     uploaded = st.file_uploader(
@@ -120,12 +125,9 @@ def upload_modal():
                 st.session_state.pop("undetected_patterns", None)
                 st.session_state.pop("problems_report", None)
                 st.session_state.pop("card_json", None)
-                st.session_state.card_json = {
-                    "summary":{
-                        "dataset_name": Path(uploaded.name).stem,
-                        "dataset_description": dataset_description
-                    }
-                }
+                _init_card_json()
+                st.session_state.card_json["summary"]["dataset_name"] = Path(uploaded.name).stem
+                st.session_state.card_json["summary"]["dataset_description"] = dataset_description
                 st.session_state.report, st.session_state.report_str = get_ydataprofiling_report_summary(st.session_state.df)
                 st.session_state.context_features = [
                     (

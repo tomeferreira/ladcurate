@@ -15,13 +15,14 @@ def get_dataset_snapshot(state):
 		"missing_values_percentage": str(round(desc["p_cells_missing"] * 100, 3)),
 		"duplicate_rows_count": str(desc["n_duplicates"]),
 		"duplicate_rows_percentage": str(round(desc["p_duplicates"], 3)),
+		"caption": state.card_json["dataset_overview"]["dataset_snapshot"]["caption"],
+		"notes": state.card_json["dataset_overview"]["dataset_snapshot"]["notes"]
 	}
 
 def get_description_statistics(state):
 	desc = state.report.get_description().table
 	variables_desc = state.report.get_description().variables
 	return {
-		"features": {
 			feature: {
 				"count": str(desc["n"] - stats["n_missing"]),
 				"mean": str(round(stats["mean"], 3)) if stats["type"].lower() == "numeric" else "N/A",
@@ -34,5 +35,4 @@ def get_description_statistics(state):
 				"mode": str(stats["value_counts_without_nan"].idxmax()) if stats["type"].lower() in ["categorical", "binary"] else "N/A",
 			}
 			for feature, stats in variables_desc.items()
-		}
 	}
