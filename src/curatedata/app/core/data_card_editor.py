@@ -16,3 +16,23 @@ def get_dataset_snapshot(state):
 		"duplicate_rows_count": str(desc["n_duplicates"]),
 		"duplicate_rows_percentage": str(round(desc["p_duplicates"], 3)),
 	}
+
+def get_description_statistics(state):
+	desc = state.report.get_description().table
+	variables_desc = state.report.get_description().variables
+	return {
+		"features": {
+			feature: {
+				"count": str(desc["n"] - stats["n_missing"]),
+				"mean": str(round(stats["mean"], 3)) if stats["type"].lower() == "numeric" else "N/A",
+				"std": str(round(stats["std"], 3)) if stats["type"].lower() == "numeric" else "N/A",
+				"min": str(round(stats["min"], 3)) if stats["type"].lower() == "numeric" else "N/A",
+				"25%": str(round(stats["25%"], 3)) if stats["type"].lower() == "numeric" else "N/A",
+				"50%": str(round(stats["50%"], 3)) if stats["type"].lower() == "numeric" else "N/A",
+				"75%": str(round(stats["75%"], 3)) if stats["type"].lower() == "numeric" else "N/A",
+				"max": str(round(stats["max"], 3)) if stats["type"].lower() == "numeric" else "N/A",
+				"mode": str(stats["value_counts_without_nan"].idxmax()) if stats["type"].lower() in ["categorical", "binary"] else "N/A",
+			}
+			for feature, stats in variables_desc.items()
+		}
+	}

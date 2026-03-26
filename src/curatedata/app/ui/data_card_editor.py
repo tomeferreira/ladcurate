@@ -1,8 +1,15 @@
 import streamlit as st
 
-from core.data_card_editor import get_dataset_snapshot
+from core.data_card_editor import get_dataset_snapshot, get_description_statistics
+from components.caption_notes import show_caption, show_notes
 
 state = st.session_state
+
+### HELPETS ###
+
+
+
+### TABS CONTENT ###
 
 def show_summary_tab():
     if "summary" not in state.card_json:
@@ -38,8 +45,6 @@ def show_summary_tab():
     if "datacard_authors" not in state.card_json["summary"]:
         state.card_json["summary"]["datacard_authors"] = [{"name": "", "team": "", "role": roles[0]}]
 
-    st.markdown("#### Datacard Authors")
-
     members = state.card_json["summary"]["datacard_authors"]
 
     for i, member in enumerate(members):
@@ -73,8 +78,9 @@ def show_authorship_tab():
 
     if "publishers" not in state.card_json["authorship"]:
         state.card_json["authorship"]["publishers"] = [{"publishing_organizations": [""], "industry_types": [""], "contact_details": [""]}]
-    
+
     st.markdown("### Authorship")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_dataset_overview_tab():
     if "dataset_overview" not in state.card_json:
@@ -112,89 +118,135 @@ def show_dataset_overview_tab():
     if "dataset_snapshot" not in state.card_json["dataset_overview"]:
         state.card_json["dataset_overview"]["dataset_snapshot"] = get_dataset_snapshot(state)
 
-    # state.card_json["dataset_overview"]["dataset_snapshot"] = st.data_editor(
-    #     data = pd.DataFrame(
-    #             state.card_json["dataset_overview"].get("dataset_snapshot", []),
-    #             columns=["category", "data"]
-    #         ),
-    #     column_config={
-    #         "category": st.column_config.TextColumn(
-    #             label="Category",
-    #         ),
-    #         "data": st.column_config.TextColumn(
-    #             label="Data",
-    #         )
-    #     },
-    #     num_rows="dynamic",
-    #     use_container_width=True,
-    #     key="dataset_snapshot_editor"
-    # )
+    st.table(
+        state.card_json["dataset_overview"]["dataset_snapshot"],
+        width='stretch'
+    )
+
+    show_caption(
+        state.card_json["dataset_overview"]["dataset_snapshot"],
+        "Caption for the dataset snapshot (optional)",
+        "dataset_snapshot_caption_input"
+    )
+    show_notes(
+        state.card_json["dataset_overview"]["dataset_snapshot"],
+        "Notes about the dataset snapshot (optional)",
+        "dataset_snapshot_notes_input"
+    )
+
+    st.markdown("#### Content Description")
+    if "content_description" not in state.card_json["dataset_overview"]:
+        state.card_json["dataset_overview"]["content_description"] = {"description": "", "notes": ""}
+    state.card_json["dataset_overview"]["content_description"]["description"] = st.text_area(
+        "Content Description",
+        placeholder="Summarize here. Include links if available.",
+        value=state.card_json["dataset_overview"]["content_description"]["description"],
+        key="content_description_input"
+    )
+    show_notes(
+        state.card_json["dataset_overview"]["content_description"],
+        "Notes about the content description (optional)",
+        "content_description_notes_input"
+    )
+
+    st.markdown("#### Description Statistics")
+    if "description_statistics" not in state.card_json["dataset_overview"]:
+        state.card_json["dataset_overview"]["description_statistics"] = get_description_statistics(state)
+
+    st.table(
+        state.card_json["dataset_overview"]["description_statistics"]["features"],
+        width='stretch'
+    )
+
+    show_caption(
+        state.card_json["dataset_overview"]["description_statistics"],
+        "Caption for the description statistics (optional)",
+        "description_statistics_caption_input"
+    )
+    show_notes(
+        state.card_json["dataset_overview"]["description_statistics"],
+        "Notes about the description statistics (optional)",
+        "description_statistics_notes_input"
+    )
 
 
 def show_example_of_data_points_tab():
     if "example_of_data_points" not in state.card_json:
         state.card_json["example_of_data_points"] = {}
     st.markdown("### Example of Data Points")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_motivations_intentions_tab():
     if "motivations_intentions" not in state.card_json:
         state.card_json["motivations_intentions"] = {}
     st.markdown("### Motivations & Intentions")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_access_retention_wipeout_tab():
     if "access_retention_wipeout" not in state.card_json:
         state.card_json["access_retention_wipeout"] = {}
     st.markdown("### Access, Retention & Wipeout")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_provenance_tab():
     if "provenance" not in state.card_json:
         state.card_json["provenance"] = {}
     st.markdown("### Provenance")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_human_and_other_sensitive_attributes_tab():
     if "human_and_other_sensitive_attributes" not in state.card_json:
         state.card_json["human_and_other_sensitive_attributes"] = {}
     st.markdown("### Human and Other Sensitive Attributes")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_extended_use_tab():
     if "extended_use" not in state.card_json:
         state.card_json["extended_use"] = {}
     st.markdown("### Extended Use")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_transformations_tab():
     if "transformations" not in state.card_json:
         state.card_json["transformations"] = {}
     st.markdown("### Transformations")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_annotations_labeling_tab():
     if "annotations_labeling" not in state.card_json:
         state.card_json["annotations_labeling"] = {}
     st.markdown("### Annotations & Labeling")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_validation_types_tab():
     if "validation_types" not in state.card_json:
         state.card_json["validation_types"] = {}
     st.markdown("### Validation Types")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_sampling_methods_tab():
     if "sampling_methods" not in state.card_json:
         state.card_json["sampling_methods"] = {}
     st.markdown("### Sampling Methods")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_known_applications_benchmarks_tab():
     if "known_applications_benchmarks" not in state.card_json:
         state.card_json["known_applications_benchmarks"] = {}
     st.markdown("### Known Applications & Benchmarks")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_terms_of_art_tab():
     if "terms_of_art" not in state.card_json:
         state.card_json["terms_of_art"] = {}
     st.markdown("### Terms of Art")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_reflections_on_data_tab():
     if "reflections_on_data" not in state.card_json:
         state.card_json["reflections_on_data"] = {}
     st.markdown("### Reflections on Data")
+    st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_data_card_editor():
     st.title("Data Card Editor")

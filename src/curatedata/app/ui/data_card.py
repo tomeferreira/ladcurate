@@ -8,43 +8,7 @@ def show_data_card():
     st.title("Data Card")
     ### UPDATES ###
 
-    # Load information
-    desc = st.session_state.report.get_description().table
-    variables_desc = st.session_state.report.get_description().variables
-
-    # Summary
-    st.session_state.card.update_summary({
-                    "dataset_name": st.session_state.card_json["summary"]["dataset_name"],
-                    "summary": st.session_state.card_json["summary"]["dataset_description"]
-                })
-    
-    # Authorship
-    st.session_state.card.update_authorship({})
-
-    # Dataset overview
-    st.session_state.card.update_dataset_overview({
-        "dataset_snapshot": {
-            st.session_state.state.card_json["dataset_overview"]["dataset_snapshot"]
-        },
-        "descriptive_statistics": {
-            "features": {
-                feature: {
-                    "count": desc["n"] - stats["n_missing"],
-                    "mean": round(stats["mean"], 3) if stats["type"].lower() == "numeric" else "N/A",
-                    "std": round(stats["std"], 3) if stats["type"].lower() == "numeric" else "N/A",
-                    "min": round(stats["min"], 3) if stats["type"].lower() == "numeric" else "N/A",
-                    "25%": round(stats["25%"], 3) if stats["type"].lower() == "numeric" else "N/A",
-                    "50%": round(stats["50%"], 3) if stats["type"].lower() == "numeric" else "N/A",
-                    "75%": round(stats["75%"], 3) if stats["type"].lower() == "numeric" else "N/A",
-                    "max": round(stats["max"], 3) if stats["type"].lower() == "numeric" else "N/A",
-                    "mode": stats["value_counts_without_nan"].idxmax() if stats["type"].lower() in ["categorical", "binary"] else "N/A",
-                }
-                for feature, stats in variables_desc.items()
-            }
-        }
-    })
-
-    # 
+    st.session_state.card.json_to_md(st.session_state.card_json)
 
     ### RENDERS ###
     st.session_state.card.render()
