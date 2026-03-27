@@ -24,7 +24,7 @@ from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.data_issues.missing_data.imputation import impute_missing_values
 from src.curatedata.profiling.statistics import get_categorical_features, get_numeric_features
 
-N_JOBS = 8
+N_JOBS = 6
 
 def _reverse_one_hot_encode(
         df: pd.DataFrame,
@@ -374,7 +374,7 @@ def run_experiment(
 def test_run():
 
     for mechanism in ["MCAR"]:#, "MAR", "MNAR"]:
-        for rate in [5, 10, 20, 30]:
+        for rate in [10, 20, 30]: # [5, 10, 20, 30]:
             print(f"Running mechanism: {mechanism}, rate: {rate}")
             run_experiment(number_of_runs=10,
                            missing_mechanism=mechanism,

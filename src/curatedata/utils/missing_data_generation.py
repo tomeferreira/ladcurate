@@ -65,15 +65,20 @@ def multivariate_md_generation(
                     y=np.array(y),
                     n_xmiss=n_xmiss)
 
-        x_missing = generator.random(missing_rate=missing_rate)
+        x_missing = generator.correlated(missing_rate=missing_rate)
 
     else:
         generator = mMNAR(X=x,
                     y=np.array(y),
-                    n_xmiss=n_xmiss,
-                    threshold = 1)
+                    n_xmiss=x.shape[1],
+                    threshold = 0)
 
         x_missing = generator.random(missing_rate=missing_rate, deterministic=True)
+
+    try:
+        x_missing.drop(columns=["target"], inplace=True)
+    except Exception:
+        pass
 
     x_missing.index = x.index
 
