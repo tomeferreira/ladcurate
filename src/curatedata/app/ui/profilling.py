@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 from core.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns, find_undetected_patterns,
                             get_numeric_feature_stats, get_categorical_feature_stats, create_feature_histogram,
                             create_interactions_plot, generate_missing_data_figure)
-from src.curatedata.llm_pipeline.prompt_problems import get_data_problems
+from src.curatedata.llm.prompt_problems import get_data_problems
 from src.curatedata.profiling.statistics import get_numeric_features
 
 def _format_context_checking(context_checking_results: dict) -> str:

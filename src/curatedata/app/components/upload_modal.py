@@ -5,7 +5,7 @@ from pathlib import Path
 from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.loggers.loggers import RunLogger
-from src.curatedata.dataset_documentation.data_card import DataCard
+from src.curatedata.documentation.data_card import DataCard
 from src.curatedata.utils.helpers import load_config
 
 config = load_config()
@@ -57,7 +57,7 @@ def upload_modal():
             try:
                 context = json.load(context_file)
                 with open(
-                        config["paths"]["schemas"]["context_validation"],
+                        config["paths"]["schemas"]["context"],
                         "r",
                         encoding="utf-8"
                     ) as f:
@@ -120,6 +120,7 @@ def upload_modal():
         if st.button("✅ Confirm", width="stretch"):
             if uploaded:
                 st.session_state.df = df
+                st.session_state.original_df = df.copy()
                 st.session_state.pop("context_report", None)
                 st.session_state.pop("llm_patterns", None)
                 st.session_state.pop("undetected_patterns", None)

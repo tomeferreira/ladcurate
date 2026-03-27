@@ -49,46 +49,16 @@ class DataCard():
 
         self.markdown={}
 
-        # self.info = DatacardInfo(
-        #     dataset_name = "N/A",
-        #     summary= "N/A",
-        #     dataset_link = "N/A",
-        #     data_card_authors = "N/A",
-        #     data_subjects = "N/A",
-        #     dataset_snapshot = "N/A",
-        #     content_description = "N/A",
-        #     complexity_overview = "N/A",
-        #     descriptive_statistics = "N/A"
-        #     # general_statistics = "",
-        #     # complexity_statistics = "",
-        #     # feature_statistics = "",
-        #     # missing_count_per_feature = "",
-        #     # imputation_methods = "",
-        #     # method_comparison = "",
-        #     # context = ""
-        # )
-
         os.makedirs(save_path, exist_ok=True)
 
         if card_path is None:
-            self.card_path = self._create_card(save_path)
+            self.card_path = os.path.join(save_path,"data_card_" + self.dataset_name + ".md")
         else:
             self.card_path = card_path
 
     ############################
     #         Helpers          #
     ############################
-
-    @typechecked
-    def _create_card(
-        self,
-        save_path: str
-    ):
-        card_path = os.path.join(save_path,"data_card_" + self.dataset_name + ".md")
-        copy_path = os.path.join("src","curatedata","resources","data_card_template.md")
-        shutil.copyfile(copy_path, card_path)
-
-        return card_path
 
     @typechecked
     def _format_general_overview(
@@ -586,20 +556,6 @@ Data Card or dataset, include your interpretation as well. -->\n""")
     def render(
         self
     ) -> None:
-        # datacard_text = Path(self.card_path).read_text(encoding="utf-8")
-        # template = Template(datacard_text)
-
-        # rendered = template.render(
-        #     dataset_name = self.info.dataset_name,
-        #     summary= self.info.summary,
-        #     dataset_link = self.info.dataset_link,
-        #     data_card_authors = self.info.data_card_authors,
-        #     data_subjects = self.info.data_subjects,
-        #     dataset_snapshot = self.info.dataset_snapshot,
-        #     content_description = self.info.content_description,
-        #     complexity_overview = self.info.complexity_overview,
-        #     descriptive_statistics = self.info.descriptive_statistics
-        # )
 
         self.rendered = ""
         for _, value in self.markdown.items():
@@ -614,12 +570,12 @@ Data Card or dataset, include your interpretation as well. -->\n""")
         output_html = Path(self.save_path) / f"{self.dataset_name}.html"
         subprocess.run(
             ["node", "convert.js", str(Path(self.card_path).resolve()), str(output_html.resolve())],
-            cwd=Path("src/curatedata/dataset_documentation/card-builder"),
+            cwd=Path("src/curatedata/documentation/card-builder"),
             check=True,
             shell=True
         )
 
-        dist = Path("src/curatedata/dataset_documentation/card-builder") / "dist"
+        dist = Path("src/curatedata/documentation/card-builder") / "dist"
         css = (dist / "card-default.css").read_text(encoding="utf-8")
         builder_js = (dist / "card-builder.js").read_text(encoding="utf-8")
         interactions_js = (dist / "card-interactions.js").read_text(encoding="utf-8")
@@ -640,17 +596,3 @@ Data Card or dataset, include your interpretation as well. -->\n""")
 
         output_html.write_text(html, encoding="utf-8")
         return html
-
-
-if __name__ == "__main__":
-    from src.curatedata.utils.load_data import load_dataset
-    from src.curatedata.utils.preprocessing import preprocess_data
-    # Example usage
-    df = load_dataset("datasets/bccoimbra.csv")
-    x, y = preprocess_data(df)
-    df = pd.concat([x, y], axis=1)
-    df.columns = df.columns
-    card = DataCard(dataset_name="bccoimbra")
-    card.update_overview(df, df.columns[-1])
-    card.render()
-    card.compile_card()

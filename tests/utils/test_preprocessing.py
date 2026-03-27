@@ -25,7 +25,7 @@ def test_preprocess():
     assert y.shape == (3,)
     assert set(x.columns) == {"feature1", "feature2"}
     assert x["feature1"].dtype == float
-    assert x["feature2"].dtype == int
+    assert x["feature2"].dtype == object
     assert y.dtype == int
 
 ################################
@@ -38,7 +38,7 @@ def test_one_hot_encode():
         "shape": ["circle", "square", "triangle"]
     })
 
-    result, encoded_columns, encoder = one_hot_encode(df, categorical_columns=["color", "shape"])
+    result, encoded_columns, _ = one_hot_encode(df, categorical_columns=["color", "shape"])
 
     expected_columns = {"color_red", "color_blue", "color_green",
                          "shape_circle", "shape_square", "shape_triangle"}

@@ -2,7 +2,7 @@ import os
 import pandas as pd
 import numpy as np
 
-from src.curatedata.context_checking.context_pipeline import check_context_single_llm
+from src.curatedata.llm.context_pipeline import check_context_single_llm
 
 def test_with_without_report():
     print("Testing without report:")

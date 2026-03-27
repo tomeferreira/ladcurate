@@ -15,7 +15,7 @@ def test_ydataprofiling_report_summary():
     }
     df = pd.DataFrame(data)
 
-    report_summary = get_ydataprofiling_report_summary(df)
+    _, report_summary = get_ydataprofiling_report_summary(df)
 
     assert isinstance(report_summary, str)
 

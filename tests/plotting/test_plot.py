@@ -4,7 +4,7 @@ import plotly.graph_objects as go
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
 
-from curatedata.visualisation.plot import performance_comparison, pareto_curve
+from curatedata.plotting.plot import performance_comparison, pareto_curve
 
 
 ######################################

@@ -17,7 +17,7 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import train_test_split
 from jsonschema import validate, ValidationError
 
-from src.curatedata.data_issues.missing_data.imputation_techniques.gain_wrapper import WrapperGAIN
+from src.curatedata.data_issues.imputation.custom_techniques.gain_wrapper import WrapperGAIN
 from src.curatedata.loggers.loggers import RunLogger, AgentLoggerCallback
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.helpers import load_config

@@ -4,8 +4,8 @@ import plotly.express as px
 import pandas as pd
 import missingno as msno
 
-from src.curatedata.context_checking.prompt_context import get_context_patterns
-from src.curatedata.context_checking.search_patterns import search_not_detected_patterns_in_dataset, search_patterns_in_dataset
+from src.curatedata.llm.prompt_context import get_context_patterns
+from src.curatedata.llm.search_patterns import search_not_detected_patterns_in_dataset, search_patterns_in_dataset
 from src.curatedata.loggers.loggers import RunLogger
 
 # def get_patterns

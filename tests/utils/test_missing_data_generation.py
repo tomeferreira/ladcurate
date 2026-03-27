@@ -27,7 +27,7 @@ def test_multivariate_md_generation_mcar():
 def test_multivariate_md_generation_mar():
 
     x = pd.DataFrame({
-        "feature1": [1, 2, 3, 4, 5],
+        "feature1": [1, 1, 2, 2, 2],
         "feature2": [10, 20, 30, 40, 50]
     })
 

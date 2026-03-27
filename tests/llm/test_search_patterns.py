@@ -5,7 +5,7 @@ import pandas as pd
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
 
-from curatedata.context_checking.search_patterns import search_patterns_in_dataset
+from curatedata.llm.search_patterns import search_patterns_in_dataset
 
 ###############################
 #    Search Patterns tests    #

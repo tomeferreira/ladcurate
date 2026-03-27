@@ -8,13 +8,15 @@ paths:
     problems_user: "src\\curatedata\\resources\\prompts\\problems\\user_prompt.txt"
     context_system: "src\\curatedata\\resources\\prompts\\context\\system_prompt.txt"
     context_user: "src\\curatedata\\resources\\prompts\\context\\user_prompt_report.txt"
-    dataset_info: "src\\curatedata\\resources\\prompts\\dataset_info"
-    llm_list: "src\\curatedata\\resources\\prompts\\llm_list.json"
+    dataset_info: "src\\curatedata\\resources\\dataset_info"
+    llm_list: "src\\curatedata\\resources\\llm_list.json"
   schemas:
     problem: "src\\curatedata\\resources\\schemas\\problem.json"
     pattern: "src\\curatedata\\resources\\schemas\\pattern.json"
     advisor: "src\\curatedata\\resources\\schemas\\advisor.json"
-    context_validation: "src\\curatedata\\resources\\schemas\\context_validation.json"
+    context: "src\\curatedata\\resources\\schemas\\context.json"
   templates:
-    card_json: "src\\curatedata\\resources\\data_card_templates\\json\\card_empty.json"
+    card_json: "src\\curatedata\\resources\\card_templates\\card_empty.json"
   logs: "src\\curatedata\\logs"
+llm_agents:
+  advisor: "arcee-ai/trinity-large-preview:free"

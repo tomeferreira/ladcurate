@@ -5,7 +5,7 @@ from typeguard import TypeCheckError
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
 
-from curatedata.context_checking.compare_patterns import compare_patterns
+from curatedata.llm.compare_patterns import compare_patterns
 
 ################################
 #    Compare Patterns tests    #

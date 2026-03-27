@@ -1,10 +1,10 @@
 import json
 import os
 from src.curatedata.loggers.loggers import RunLogger
-from src.curatedata.context_checking.prompt_context import get_context_patterns
-from src.curatedata.llm_pipeline.prompt_problems import get_data_problems
+from src.curatedata.llm.prompt_context import get_context_patterns
+from src.curatedata.llm.prompt_problems import get_data_problems
 from src.curatedata.utils.load_data import load_dataset
-from src.curatedata.llm_pipeline.advisor_agent import make_advisor_tools, AdvisorAgent
+from src.curatedata.llm.advisor_agent import make_advisor_tools, AdvisorAgent
 from src.curatedata.utils.missing_data_generation import multivariate_md_generation
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.helpers import load_config
