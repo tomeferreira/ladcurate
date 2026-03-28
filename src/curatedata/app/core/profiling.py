@@ -5,7 +5,7 @@ import pandas as pd
 import missingno as msno
 
 from src.curatedata.llm.prompt_context import get_context_patterns
-from src.curatedata.llm.search_patterns import search_not_detected_patterns_in_dataset, search_patterns_in_dataset
+from src.curatedata.llm.search_patterns import search_patterns_in_dataset, get_not_detected_patterns
 from src.curatedata.loggers.loggers import RunLogger
 
 # def get_patterns
@@ -74,11 +74,17 @@ def find_undetected_patterns(
         patterns: list,
         df: pd.DataFrame
     ) -> dict:
-    return search_not_detected_patterns_in_dataset(
-        patterns=patterns,
-        dataset=df,
-        show_fig=False
-    )
+    info = {}
+    for pattern in patterns:
+        fig, patterns = get_not_detected_patterns(
+            pattern=pattern,
+            dataset=df
+        )
+        info[pattern["description"]] = {
+            "figure": fig,
+            "not_detected_patterns": patterns
+        }
+    return info
 
 def get_numeric_feature_stats(stats: dict):
     return {

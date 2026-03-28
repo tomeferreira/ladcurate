@@ -7,6 +7,8 @@ from core.profiling import (get_overview, create_correlation_heatmap, generate_c
 from src.curatedata.llm.prompt_problems import get_data_problems
 from src.curatedata.profiling.statistics import get_numeric_features
 
+from src.curatedata.plotting.patterns import plot_pattern_ranges
+
 def _format_context_checking(context_checking_results: dict) -> str:
     found = {k: v for k, v in context_checking_results.items() if v["matching_rows"]}
     not_found = {k: v for k, v in context_checking_results.items() if not v["matching_rows"]}
@@ -67,15 +69,25 @@ def _format_context_checking(context_checking_results: dict) -> str:
     context_str += "</div>"
     return context_str
 
-def _format_not_found_patterns(not_found_patterns: dict) -> str:
-    if not not_found_patterns:
-        return "### No undetected patterns found."
+def _render_undetected_pattern_card(pattern: dict, key: str) -> bool:
+    with st.container(border=True):
+        col1, col2 = st.columns([0.1, 0.9])
+        with col1:
+            selected = st.checkbox(" ", key=key)
+        with col2:
+            for feature, value in pattern["features"].items():
+                if isinstance(value, dict) and "min" in value and "max" in value:
+                    st.markdown(f"- **{feature}**: between {value['min']} and {value['max']}")
+                elif isinstance(value, list):
+                    st.markdown(f"- **{feature}**: in {', '.join(map(str, value))}")
+                else:
+                    st.markdown(f"- **{feature}**: {value}")
+            st.caption(f"Contains {pattern['occurrence']} samples.")
+    return selected
 
-    pass
 
 def render_patterns():
     st.markdown("### Data Patterns")
-
     state = st.session_state
 
     if "context_report" not in state:
@@ -91,12 +103,10 @@ def render_patterns():
                 report = st.session_state.report_str,
                 dataset = st.session_state.df
             )
-
             state.llm_patterns = llm_patterns
             state.context_report = context_report
 
     st.markdown(_format_context_checking(state.context_report), unsafe_allow_html=True)
-
     st.markdown("---")
     st.markdown("#### Searching for Undetected Patterns")
 
@@ -107,8 +117,39 @@ def render_patterns():
                 state.df
             )
 
-    ### NOT DONE ###
-    st.markdown(_format_not_found_patterns(state.undetected_patterns), unsafe_allow_html=True)
+    for i, (pattern_desc, pattern_info) in enumerate(state.undetected_patterns.items()):
+        st.markdown(f"**{pattern_desc}**")
+        st.plotly_chart(pattern_info["figure"], width='stretch')
+
+        patterns = pattern_info.get("not_detected_patterns", [])
+        if not patterns:
+            st.markdown("_No undetected patterns found._")
+            continue
+
+        parent_pattern = next((p for p in state.llm_patterns["patterns"] if p["description"] == pattern_desc), None)
+
+        full_patterns = [parent_pattern] if parent_pattern else []
+        labels = ["Detected Pattern"] if parent_pattern else []
+        for j, p in enumerate(patterns):
+            full_patterns.append(p)
+            labels.append(f"Undetected Pattern {j+1}")
+        
+        print(full_patterns)
+        print(labels)
+
+        fig = plot_pattern_ranges(full_patterns, labels=labels)
+        st.plotly_chart(fig, width='stretch', key=f"{i}_fig")
+
+        st.markdown("**Possibly undetected patterns** — select any that might be a pattern:")
+        selected = []
+        for j, pattern in enumerate(patterns):
+            checked = _render_undetected_pattern_card(pattern, key=f"{i}_pattern_{j}")
+            if checked:
+                selected.append(pattern)
+
+        if selected:
+            st.success(f"{len(selected)} pattern(s) selected.")
+            ### Save Patterns to Session State ###
 
 def render_problems():
     """Placeholder for problem detection and visualization."""

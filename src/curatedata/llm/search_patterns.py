@@ -4,7 +4,7 @@ Module for searching patterns in datasets.
 
 import pandas as pd
 import numpy as np
-import plotly.express as px
+import plotly.graph_objects as go
 from sklearn.cluster import HDBSCAN, DBSCAN, OPTICS
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from typeguard import typechecked
@@ -84,17 +84,14 @@ def _search_pattern_helper(pattern, dataset):
 ####################
 
 @typechecked
-def get_not_detected_clusters(
+def get_not_detected_patterns(
     pattern: dict,
     dataset: pd.DataFrame,
     clusterer=None,
     reduction: str = "tsne"
-) -> list:
+) -> tuple[go.Figure, list]:
     if clusterer is None:
         clusterer = HDBSCAN()
-
-    return_plots = {}
-    return_plots[pattern["description"]] = {}
 
     # --- Build mask for known pattern ---
     mask = pd.Series(True, index=dataset.index)
@@ -138,15 +135,42 @@ def get_not_detected_clusters(
         reduction
     )
 
-    fig.show()
-
-    return_plots[pattern["description"]]["figure"] = fig
-
-    return _format_cluster_rules(
+    return fig, _format_cluster_rules(
                 df_not_detected, raw_labels,
                 continuous_features, categorical_features,
                 unique_cluster_ids
             )
+
+@typechecked
+def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
+    """
+    Search for patterns in the dataset and return a dictionary with pattern information, including:
+        - count: number of occurrences of the pattern
+        - percentage: percentage of occurrences of the pattern
+        - features: the features of the pattern
+        - matching_rows: a sample of the rows that match the pattern
+    """
+
+    pattern_info = dict()
+
+    for pattern in patterns:
+        mask = pd.Series(True, index=dataset.index)
+
+        mask = _search_pattern_helper(pattern, dataset)
+
+        count = mask.sum()
+
+        df_occurrence = dataset[mask]
+
+        pattern_info[pattern["description"]] = {
+            "occurrence": pattern["occurrence"],
+            "count": count,
+            "percentage": count/len(dataset)*100,
+            "features": pattern["features"],
+            "matching_rows": df_occurrence.head().to_dict(orient="records")
+        }
+
+    return pattern_info
 
 if __name__ == "__main__":
     import json
@@ -159,5 +183,5 @@ if __name__ == "__main__":
         print(f"Using clusterer: {clusterer.__class__.__name__}")
         for pattern in patterns:
             print(f"Pattern: {pattern['description']}")
-            print(get_not_detected_clusters(pattern, dataset, clusterer))
+            print(get_not_detected_patterns(pattern, dataset, clusterer))
         wait = input("Press Enter to continue to the next clusterer...")
