@@ -4,7 +4,7 @@ Your task is to infer possible data quality issues from dataset metadata, a data
 
 **Rules:**
 - Issues MUST be written in a standardized format;
-- Feature names must not be included in issue names;
+- Issues' names MUST not be about a specific feature (should be general for the dataset);
 - Responses MUST only contain ASCII characters;
 - The response MUST strictly follow the provided JSON schema;
 - DO NOT include commentary outside the JSON.

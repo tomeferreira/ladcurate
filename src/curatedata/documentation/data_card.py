@@ -152,65 +152,24 @@ class DataCard():
         return comparison
 
     @typechecked
-    def _format_context_checking(self, context_checking_results: dict) -> str:
-        context_str = """<div style="display: flex; flex-direction: column; gap: 24px;">"""
-        
-        for pattern_desc, pattern_info in context_checking_results.items():
-            if pattern_info["occurrence"] == "COMMON":
-                color = "#2ca24c"
-            elif pattern_info["occurrence"] == "UNCOMMON":
-                color = "#e6a23c"
-            elif pattern_info["occurrence"] == "RARE":
-                color = "#e83838"
-            else:
-                raise ValueError(f"Unknown occurrence type: {pattern_info["occurrence"]}")
+    def _format_patterns(self, patterns: list) -> str:
+        context_str = ""
+        for i, pattern in enumerate(patterns):
+            context_str_aux = f"**Pattern {i+1}:** {pattern["description"]}\n\n"
+            context_str_aux += "Features:\n"
+            for feature in pattern["features"]:
+                context_str_aux += f"- {feature}\n"
+                if isinstance(pattern["features"][feature], dict) \
+                        and "min" in pattern["features"][feature] \
+                        and "max" in pattern["features"][feature]:
+                    context_str_aux += f"  - Range: {pattern['features'][feature]['min']} - {pattern['features'][feature]['max']}\n\n"
+                elif isinstance(pattern["features"][feature], list):
+                    context_str_aux += f"  - Values: {', '.join(pattern['features'][feature])}\n\n"
+                else:
+                    context_str_aux += f"  - Value: {pattern['features'][feature]}\n\n"
+            context_str_aux += f"Occurrence: {pattern['occurrence']}\n\n"
+            context_str += context_str_aux + "\n\n"
 
-            context_str += """<div style="display: flex; align-items: center; gap: 20px;">"""
-
-            context_str += f"""<div style="
-                min-width: 120px;
-                height: 120px;
-                border: 4px solid {color};
-                border-radius: 50%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                color: {color};
-                font-weight: bold;
-                font-size: 20px;">
-                {pattern_info["occurrence"]}
-            </div>"""
-
-            context_str += """<div style="display: flex; flex-direction: column; gap: 4px;">"""
-            context_str += f"""<h3 style="margin: 0;">{pattern_desc}</h3>"""
-            context_str += f"""<p style="margin: 0;">Count: {pattern_info["count"]}</p>"""
-            context_str += f"""<p style="margin: 0;">Percentage: {round(pattern_info["percentage"], 2)}%</p>"""
-            context_str += f"""<p style="margin: 0;">Features: {", ".join(pattern_info["features"])}</p>"""
-            if pattern_info["matching_rows"]:
-                headers = pattern_info["matching_rows"][0].keys()
-                context_str += """<details style="margin-top: 6px;">"""
-                context_str += """<summary style="cursor: pointer; font-weight: bold;">Matching Rows (up to 5)</summary>"""
-                context_str += """<table style="border-collapse: collapse; margin-top: 6px; font-size: 13px;">"""
-                
-                context_str += "<tr>"
-                for col in headers:
-                    context_str += f"""<th style="border: 1px solid #555; padding: 4px 10px; text-align: left; background-color: #2a2a2a;">{col}</th>"""
-                context_str += "</tr>"
-                
-                for row in pattern_info["matching_rows"]:
-                    context_str += "<tr>"
-                    for val in row.values():
-                        context_str += f"""<td style="border: 1px solid #555; padding: 4px 10px;">{val}</td>"""
-                    context_str += "</tr>"
-                
-                context_str += "</table>"
-                context_str += "</details>"
-            context_str += "</div>"
-
-            context_str += "</div>"
-        
-        context_str += "</div>"
-    
         return context_str
 
     def _format_data_card_authors(
@@ -329,6 +288,13 @@ more detailed breakdowns.) -->
                 parts.append(f"{dataset_overview_info['content_description']['description']}\n\n")
             if "notes" in dataset_overview_info["content_description"] and dataset_overview_info["content_description"]["notes"] != "":
                 parts.append(f"**Additional Notes:** {dataset_overview_info['content_description']['notes']}\n")
+
+        if "patterns" in dataset_overview_info and len(dataset_overview_info["patterns"]) > 0:
+            parts.append(f"""#### Notable Patterns in the Data:
+<!-- width: full -->
+{self._format_patterns(dataset_overview_info["patterns"])}
+""")
+
         if "description_statistics" in dataset_overview_info:
             parts.append(f"""
 #### Descriptive Statistics:

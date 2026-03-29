@@ -110,7 +110,6 @@ class AdvisorAgent:
         self.user_prompt_template = Template(user_prompt).render(
             context=self.dataset_info["Context"],
             features=self.dataset_info["Features"],
-            labels=self.dataset_info["Labels"],
             report=original_report,
             problem=problems_report
         )
