@@ -5,7 +5,7 @@ from core.profiling import (get_overview, create_correlation_heatmap, generate_c
                             get_numeric_feature_stats, get_categorical_feature_stats, create_feature_histogram,
                             create_interactions_plot, generate_missing_data_figure)
 from src.curatedata.llm.prompt_problems import get_data_problems
-from src.curatedata.profiling.statistics import get_numeric_features
+from src.curatedata.utils.helpers import get_numeric_features
 
 from src.curatedata.plotting.patterns import plot_pattern_ranges
 
@@ -133,9 +133,6 @@ def render_patterns():
         for j, p in enumerate(patterns):
             full_patterns.append(p)
             labels.append(f"Undetected Pattern {j+1}")
-        
-        print(full_patterns)
-        print(labels)
 
         fig = plot_pattern_ranges(full_patterns, labels=labels)
         st.plotly_chart(fig, width='stretch', key=f"{i}_fig")
@@ -147,9 +144,11 @@ def render_patterns():
             if checked:
                 selected.append(pattern)
 
-        if selected:
-            st.success(f"{len(selected)} pattern(s) selected.")
-            ### Save Patterns to Session State ###
+    if selected:
+        st.success(f"{len(selected)} pattern(s) selected.")
+        st.session_state.card_json["dataset_overview"]["patterns"].extend(state.llm_patterns["patterns"] + selected)
+    else:
+        st.session_state.card_json["dataset_overview"]["patterns"].extend(state.llm_patterns["patterns"])
 
 def render_problems():
     """Placeholder for problem detection and visualization."""

@@ -22,7 +22,7 @@ from src.curatedata.utils.missing_data_generation import multivariate_md_generat
 from src.curatedata.utils.evaluate import evaluate_classification
 from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.data_issues.imputation.imputation import impute_missing_values
-from src.curatedata.profiling.statistics import get_categorical_features, get_numeric_features
+from src.curatedata.utils.helpers import get_categorical_features, get_numeric_features
 
 N_JOBS = 6
 

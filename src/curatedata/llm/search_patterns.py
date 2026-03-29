@@ -9,7 +9,7 @@ from sklearn.cluster import HDBSCAN, DBSCAN, OPTICS
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from typeguard import typechecked
 
-from src.curatedata.profiling.statistics import get_categorical_features, get_numeric_features
+from src.curatedata.utils.helpers import get_categorical_features, get_numeric_features
 from src.curatedata.plotting.patterns import plot_not_detected_clusters
 
 NOISE_CLUSTERERS = (HDBSCAN, DBSCAN, OPTICS)

@@ -8,7 +8,7 @@ from core.visualisation import (
     create_bar
 )
 
-from src.curatedata.profiling.statistics import get_numeric_features, get_categorical_features
+from src.curatedata.utils.helpers import get_numeric_features, get_categorical_features
 
 def show_visualisation():
     st.title("Visualisation")
