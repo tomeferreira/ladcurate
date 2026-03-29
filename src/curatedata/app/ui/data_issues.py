@@ -10,6 +10,10 @@ from src.curatedata.app.core.data_issues import handle_missing_data, show_agent_
 def show_missing_data():
     st.subheader("Missing Data")
 
+    if st.session_state.df.isnull().sum().sum() == 0:
+        st.success("No missing data detected in the dataset.")
+        return
+
     show_agent_advice(st.session_state)
 
     if "missing_data_options" not in st.session_state:

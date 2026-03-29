@@ -3,7 +3,7 @@ Module to define the DataCard class for dataset documentation.
 """
 
 import os
-import shutil
+import json
 import subprocess
 import pandas as pd
 # from jinja2 import Template
@@ -474,6 +474,10 @@ Data Card or dataset, include your interpretation as well. -->\n""")
             self,
             card_json: dict
         ) -> None:
+        output_json = Path(self.save_path) / f"{self.dataset_name}.json"
+        with output_json.open("w", encoding="utf-8") as f:
+            json.dump(card_json, f, indent=4)
+
         if "summary" in card_json:
             self.update_summary(card_json["summary"])
         if "authorship" in card_json:

@@ -82,7 +82,7 @@ class AdvisorAgent:
             original_report: str,
             problems_report: str,
             llm_model: str,
-            dataset_name: str,
+            context: dict,
             tools,
             logger: RunLogger,
             temperature: float = 0.1,
@@ -90,8 +90,6 @@ class AdvisorAgent:
         config = load_config()
         system_prompt_template_path = config["paths"]["prompts"]["advisor_system"]
         user_prompt_template_path = config["paths"]["prompts"]["advisor_user"]
-        prompt_dataset_info_path = os.path.join(config["paths"]["prompts"]["dataset_info"],
-                                                f"{dataset_name}.json")
         
         schema_path = config["paths"]["schemas"]["advisor"]
         with open(schema_path, "r", encoding="utf-8") as f:
@@ -105,11 +103,10 @@ class AdvisorAgent:
         )
         self.llm = llm.bind_tools(tools)
         self.system_prompt = Path(system_prompt_template_path).read_text(encoding="utf-8")
-        self.dataset_info = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
         user_prompt = Path(user_prompt_template_path).read_text(encoding="utf-8")
         self.user_prompt_template = Template(user_prompt).render(
-            context=self.dataset_info["Context"],
-            features=self.dataset_info["Features"],
+            context=context["Context"],
+            features=context["Features"],
             report=original_report,
             problem=problems_report
         )

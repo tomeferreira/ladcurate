@@ -1,3 +1,4 @@
+import json
 import streamlit as st
 import pandas as pd
 # from src.curatedata.data_issues.imputation.imputation import impute_missing_values
@@ -24,19 +25,29 @@ def handle_missing_data(df, method, session_state):
 
     print(f"Applied {method} to handle missing data.")
 
-def show_agent_advice(session_state):
+def show_agent_advice(session_state, issue_type="Missing Data"):
 
-    agent = AdvisorAgent(
-        original_report=session_state.report_str,
-        problems_report=session_state.problems_report,
-        llm_model=config["llm_agents"]["advisor"],
-        dataset_name=session_state.card_json["summary"]["dataset_name"],
-        logger=session_state.logger,
-        tools=make_advisor_tools(st.session_state.df),
-    )
+    if "advisor_recommendations" not in session_state:
+        agent = AdvisorAgent(
+            original_report=session_state.report_str,
+            problems_report=session_state.problems_report,
+            llm_model=config["llm_agents"]["advisor"],
+            context={
+                        "Context": st.session_state.card_json["summary"]["dataset_description"],
+                        "Features": st.session_state.context_features
+                    },
+            logger=session_state.logger,
+            tools=make_advisor_tools(st.session_state.df),
+        )
 
-    with st.spinner("Generating suggestions from the Advisor Agent..."):
-        recommendations = agent.run()
+        with st.spinner("Generating suggestions from the Advisor Agent..."):
+            recommendations = agent.run()
+        st.session_state.advisor_recommendations = json.loads(recommendations)
+
+    print("Advisor Agent Recommendations:", session_state.advisor_recommendations)
+
+    ### TEMP ###
+    recommendations = session_state.advisor_recommendations["issues"][0]
 
     st.subheader(f"Advisor Agent suggests: {recommendations["technique"]}")
 

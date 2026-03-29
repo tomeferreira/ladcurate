@@ -117,6 +117,8 @@ def render_patterns():
                 state.df
             )
 
+    save_patterns = state.llm_patterns["patterns"]
+
     for i, (pattern_desc, pattern_info) in enumerate(state.undetected_patterns.items()):
         st.markdown(f"**{pattern_desc}**")
         st.plotly_chart(pattern_info["figure"], width='stretch')
@@ -146,9 +148,9 @@ def render_patterns():
 
     if selected:
         st.success(f"{len(selected)} pattern(s) selected.")
-        st.session_state.card_json["dataset_overview"]["patterns"].extend(state.llm_patterns["patterns"] + selected)
-    else:
-        st.session_state.card_json["dataset_overview"]["patterns"].extend(state.llm_patterns["patterns"])
+        save_patterns.extend(selected)
+
+    st.session_state.card_json["dataset_overview"]["patterns"] = save_patterns
 
 def render_problems():
     """Placeholder for problem detection and visualization."""
