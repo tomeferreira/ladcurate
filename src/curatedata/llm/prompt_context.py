@@ -3,43 +3,18 @@ import json
 import json5
 import re
 import time
-import ydata_profiling as yd
 import pandas as pd
-from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
-from langchain_core.messages import SystemMessage, HumanMessage
 from jinja2 import Template
 from pathlib import Path
-from datetime import datetime
 from jsonschema import validate, ValidationError
 from typeguard import typechecked
 
 from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.helpers import load_config
+from src.curatedata.llm.helpers import static_llm_call
 
-load_dotenv()
 config = load_config()
-
-def _static_llm_call(
-            llm_model: str,
-            system_prompt: str,
-            user_prompt: str,
-            temperature: float = 0.1
-        ) -> str:
-    llm = ChatOpenAI(
-        model=llm_model,
-        base_url="https://openrouter.ai/api/v1",
-        api_key=os.getenv("OPEN_ROUTER_KEY"),
-        temperature=temperature,
-        extra_body={"reasoning": {"enabled": True}}
-    )
-    messages = [
-        SystemMessage(content=system_prompt),
-        HumanMessage(content=user_prompt)
-    ]
-    response = llm.invoke(messages)
-    return response.content
 
 @typechecked
 def get_context_patterns(
@@ -80,7 +55,7 @@ def get_context_patterns(
     while not valid:
         
         try:
-            response = _static_llm_call(llm_model, system_prompt, user_prompt, temperature)
+            response = static_llm_call(llm_model, system_prompt, user_prompt, temperature)
         except Exception as e:
             print(f"Error getting response from model {llm_model}: {e}")
             print("Waiting 30s and trying again...")

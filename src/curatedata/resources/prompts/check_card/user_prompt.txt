@@ -1,0 +1,18 @@
+**Data Card:**
+{{card}}
+
+Identify mistakes / inconsistencies the curator might have made while filling the card.
+
+Follow this schema strictly:
+```json
+CARD_REPORT:
+{
+    ISSUE: {
+        "description": str
+        "location": list[KEY.SUBKEY...]
+    }
+}
+ISSUE: str
+```
+
+**JSON Response:**

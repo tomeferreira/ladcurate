@@ -2,8 +2,8 @@ paths:
   prompts:
     advisor_system: "src\\curatedata\\resources\\prompts\\agents\\advisor\\system_prompt.txt"
     advisor_user: "src\\curatedata\\resources\\prompts\\agents\\advisor\\user_prompt.txt"
-    card_checker_system: ""
-    card_checker_user: ""
+    check_card_system: "src\\curatedata\\resources\\prompts\\check_card\\system_prompt.txt"
+    check_card_user: "src\\curatedata\\resources\\prompts\\check_card\\user_prompt.txt"
     problems_system: "src\\curatedata\\resources\\prompts\\problems\\system_prompt.txt"
     problems_user: "src\\curatedata\\resources\\prompts\\problems\\user_prompt.txt"
     context_system: "src\\curatedata\\resources\\prompts\\context\\system_prompt.txt"
