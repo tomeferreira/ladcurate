@@ -22,7 +22,8 @@
 [MAIN]
 
 # Files or directories to be skipped. They should be base names, not paths.
-ignore=third_party
+ignore=third_party,
+       custom_techniques
 
 # Files or directories matching the regex patterns are skipped. The regex
 # matches against base names, not paths.
@@ -94,6 +95,7 @@ disable=R,
         import-error,
         import-self,
         import-star-module-level,
+        inconsistent-quotes,
         input-builtin,
         intern-builtin,
         invalid-str-codec,
@@ -123,6 +125,7 @@ disable=R,
         range-builtin-not-iterating,
         raw_input-builtin,
         rdiv-method,
+        redefined-outer-name,
         reduce-builtin,
         relative-import,
         reload-builtin,

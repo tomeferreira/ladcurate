@@ -23,7 +23,7 @@ def upload_modal():
               "parquet", "hdf", "h5", "sas7bdat", "xpt", "pkl", "pickle"]
     )
 
-
+    state = st.session_state
 
     if uploaded:
         st.markdown("#### Example Context File (JSON)")
@@ -69,16 +69,17 @@ def upload_modal():
                     type_options = ["Categorical", "Binary",
                                     "Continuous Real", "Continuous Integer"]
                     default_type = col_context.get("type", "Categorical")
-                    if f"{key}_type" not in st.session_state or \
-                       st.session_state[f"{key}_type"] != default_type:
-                        st.session_state[f"{key}_type"] = default_type
+                    if f"{key}_type" not in state or \
+                       state[f"{key}_type"] != default_type:
+                        state[f"{key}_type"] = default_type
                     if col_context.get("description"):
-                        st.session_state[f"{key}_desc"] = col_context.get("description", "")
+                        state[f"{key}_desc"] = col_context.get("description", "")
                     if col_context.get("categories"):
-                        st.session_state[f"{key}_cats"] = col_context.get("categories", "")
+                        state[f"{key}_cats"] = col_context.get("categories", "")
             except ValidationError as e:
                 st.error(f"Invalid context file format: {e.message}")
-                st.info(f"Problem located at: `{' → '.join(str(p) for p in e.absolute_path)}`" if e.absolute_path else "Problem at the root level.")
+                st.info(f"Problem located at: `{' → '.join(str(p) for p in e.absolute_path)}`" \
+                        if e.absolute_path else "Problem at the root level.")
                 context = {}
             except json.JSONDecodeError as e:
                 st.error(f"Invalid JSON: {e}")
@@ -90,28 +91,29 @@ def upload_modal():
             placeholder="Describe what this dataset contains..."
         )
 
-        st.session_state.columns = {}
+        state.columns = {}
         for key in df.columns:
-            st.session_state.columns[key] = {}
+            state.columns[key] = {}
             st.markdown(f"- **{key}**:")
 
             type_options = ["Categorical", "Binary", "Continuous Real", "Continuous Integer"]
 
-            st.session_state.columns[key]["type"] = st.selectbox(
+            state.columns[key]["type"] = st.selectbox(
                 f"Type of {key}",
                 type_options,
                 key=f"{key}_type"
             )
-            st.session_state.columns[key]["description"] = st.text_input(
+            state.columns[key]["description"] = st.text_input(
                 f"Description of {key}",
                 placeholder=f"Describe what the {key} column represents...",
                 key=f"{key}_desc"
             )
-            if st.session_state.columns[key]["type"] == "Categorical" \
-                or st.session_state.columns[key]["type"] == "Binary":
-                st.session_state.columns[key]["categories"] = st.text_input(
+            if state.columns[key]["type"] == "Categorical" \
+                or state.columns[key]["type"] == "Binary":
+                state.columns[key]["categories"] = st.text_input(
                     f"Categories for {key} (comma separated)",
-                    placeholder=f"List the categories for {key}, separated by commas and provide an explanation when needed, by separating with -",
+                    placeholder=f"List the categories for {key}, separated by commas " +
+                    "and provide an explanation when needed, by separating with -",
                     key=f"{key}_cats"
                 )
 
@@ -119,30 +121,37 @@ def upload_modal():
     with col1:
         if st.button("✅ Confirm", width="stretch"):
             if uploaded:
-                st.session_state.df = df
-                st.session_state.original_df = df.copy()
-                st.session_state.pop("context_report", None)
-                st.session_state.pop("llm_patterns", None)
-                st.session_state.pop("undetected_patterns", None)
-                st.session_state.pop("problems_report", None)
-                st.session_state.pop("card_json", None)
+                state.df = df
+                state.original_df = df.copy()
+                state.pop("context_report", None)
+                state.pop("llm_patterns", None)
+                state.pop("undetected_patterns", None)
+                state.pop("problems_report", None)
+                state.pop("card_json", None)
                 _init_card_json()
-                st.session_state.card_json["summary"]["dataset_name"] = Path(uploaded.name).stem
-                st.session_state.card_json["summary"]["dataset_description"] = dataset_description
-                st.session_state.report, st.session_state.report_str = get_ydataprofiling_report_summary(st.session_state.df)
-                st.session_state.context_features = [
+                state.card_json["summary"]["dataset_name"] = Path(uploaded.name).stem
+                state.card_json["summary"]["dataset_description"] = dataset_description
+                state.report, state.report_str = get_ydataprofiling_report_summary(
+                                                                            state.df
+                                                                        )
+                context_features = [
                     (
                         f"{key} -> {col['type']} ({col['description']} {{{col['categories']}}})"
                         if col["type"] in ["Categorical", "Binary"]
                         else
                         f"{key} -> {col['type']} ({col['description']})"
                     )
-                    for key, col in st.session_state.columns.items()
+                    for key, col in state.columns.items()
                 ]
-                st.session_state.context_features = "; ".join(st.session_state.context_features)
-                st.session_state.feature_context = str(st.session_state.columns)
-                st.session_state.logger = RunLogger()
-                st.session_state.card = DataCard(st.session_state.card_json["summary"]["dataset_name"], save_path=f"src/curatedata/logs/{st.session_state.logger.get_run_id()}/card_filler/data_card")
+                state.context_features = "; ".join(context_features)
+                state.feature_context = str(state.columns)
+                state.logger = RunLogger()
+                state.card = DataCard(
+                    state.card_json["summary"]["dataset_name"],
+                    save_path=f"src/curatedata/logs/{state.logger.get_run_id()}" +
+                    "/card_filler/data_card"
+                )
+                state.page = "Data Profiling"
                 st.rerun()
             else:
                 st.warning("Please upload a dataset first.")

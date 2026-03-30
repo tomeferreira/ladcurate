@@ -159,7 +159,7 @@ def show_example_of_data_points_tab():
     st.markdown("### Example of Data Points")
 
     st.markdown("#### Primary Data Modality")
-    
+
     if "data_modality_options" not in state:
         state.data_modality_options = [
             "Image Data",
@@ -178,7 +178,8 @@ def show_example_of_data_points_tab():
     state.card_json["example_of_data_points"]["primary_data_modality"] = st.selectbox(
         "Primary Data Modality",
         options=state.data_modality_options,
-        index=state.data_modality_options.index(current_value) if current_value in state.data_modality_options else 0,
+        index=state.data_modality_options.index(current_value) if current_value in state.data_modality_options \
+            else 0,
     )
 
     custom = st.text_input(
@@ -243,13 +244,29 @@ def show_terms_of_art_tab():
             col1, col2, col3, col4 = st.columns(4)
 
             with col1:
-                term["term"] = st.text_input("Term", value=term["term"], key=f"term_of_art_{i}")
+                term["term"] = st.text_input(
+                    "Term",
+                    value=term["term"],
+                    key=f"term_of_art_{i}"
+                )
             with col2:
-                term["definition"] = st.text_input("Definition", value=term["definition"], key=f"term_of_art_definition_{i}")
+                term["definition"] = st.text_input(
+                    "Definition",
+                    value=term["definition"],
+                    key=f"term_of_art_definition_{i}"
+                )
             with col3:
-                term["source"] = st.text_input("Source", value=term["source"], key=f"term_of_art_source_{i}")
+                term["source"] = st.text_input(
+                    "Source",
+                    value=term["source"],
+                    key=f"term_of_art_source_{i}"
+                )
             with col4:
-                term["interpretation"] = st.text_input("Interpretation", value=term["interpretation"], key=f"term_of_art_interpretation_{i}")
+                term["interpretation"] = st.text_input(
+                    "Interpretation",
+                    value=term["interpretation"],
+                    key=f"term_of_art_interpretation_{i}"
+                )
 
             if len(term) > 1:
                 if st.button("Remove", key=f"term_remove_{i}"):

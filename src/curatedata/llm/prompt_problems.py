@@ -96,7 +96,12 @@ def get_data_problems(
             print(f"{llm_model} response:")
             print(response)
 
-        json_string_without_think = re.sub(r"<think>.*?</think>","",response, flags=re.DOTALL).strip()
+        json_string_without_think = re.sub(
+            r"<think>.*?</think>",
+            "",
+            response,
+            flags=re.DOTALL
+        ).strip()
 
         start = json_string_without_think.find("{")
         end = json_string_without_think.rfind("}")
@@ -143,7 +148,18 @@ if __name__ == "__main__":
     df = pd.concat([x, y], axis=1)
     df.columns = dataset.columns
     _, report = get_ydataprofiling_report_summary(df)
-    prompt_dataset_info_path = os.path.join(config["paths"]["prompts"]["dataset_info"], "bccoimbra.json")
+    prompt_dataset_info_path = os.path.join(
+        config["paths"]["prompts"]["dataset_info"],
+        "bccoimbra.json"
+    )
     dataset_info = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
     logger = RunLogger(run_id="test_problems")
-    get_data_problems(llm_model="openai/gpt-oss-120b:free", dataset_name="bccoimbra", context=dataset_info, logger=logger, temperature=0.1, report=report, verbose=True)
+    get_data_problems(
+        llm_model="openai/gpt-oss-120b:free",
+        dataset_name="bccoimbra",
+        context=dataset_info,
+        logger=logger,
+        temperature=0.1,
+        report=report,
+        verbose=True
+    )

@@ -53,7 +53,7 @@ def get_context_patterns(
 
     valid = False
     while not valid:
-        
+
         try:
             response = static_llm_call(llm_model, system_prompt, user_prompt, temperature)
         except Exception as e:
@@ -69,7 +69,12 @@ def get_context_patterns(
             print(f"{llm_model} response:")
             print(content)
 
-        json_string_without_think = re.sub(r"<think>.*?</think>","",content, flags=re.DOTALL).strip()
+        json_string_without_think = re.sub(
+            r"<think>.*?</think>",
+            "",
+            content,
+            flags=re.DOTALL
+        ).strip()
 
         start = json_string_without_think.find("{")
         end = json_string_without_think.rfind("}")
@@ -113,6 +118,16 @@ if __name__ == "__main__":
     log_dir = config["paths"]["logs"]
     logger = RunLogger(run_id="test_context",base_log_dir=log_dir)
     report = get_ydataprofiling_report_summary(df)
-    prompt_dataset_info_path = os.path.join(config["paths"]["prompts"]["dataset_info"], "bccoimbra.json")
+    prompt_dataset_info_path = os.path.join(
+        config["paths"]["prompts"]["dataset_info"],
+        "bccoimbra.json"
+    )
     context = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
-    get_context_patterns("arcee-ai/trinity-large-preview:free","bccoimbra",context,logger,report=None,verbose=True)
+    get_context_patterns(
+        "arcee-ai/trinity-large-preview:free",
+        "bccoimbra",
+        context,
+        logger,
+        report=None,
+        verbose=True
+    )

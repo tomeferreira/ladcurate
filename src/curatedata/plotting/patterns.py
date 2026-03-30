@@ -185,7 +185,10 @@ def plot_not_detected_clusters(
         )
 
     else:
-        reducer = TSNE(n_components=2, random_state=42) if reduction == "tsne" else PCA(n_components=2)
+        if reduction == "tsne":
+            reducer = TSNE(n_components=2, random_state=42)
+        else:
+             reducer = PCA(n_components=2)
         coords = reducer.fit_transform(df_preprocessed)
         reduced = pd.DataFrame(coords, columns=["Dimension 1", "Dimension 2"], index=df.index)
         reduced["Cluster"] = unified_labels.values
@@ -202,7 +205,12 @@ def plot_not_detected_clusters(
             _add_convex_hull_trace(fig, pts, color=color_map[cid], name=f"Cluster {cid}")
 
         detected_pts = coords[detected_mask.values]
-        _add_convex_hull_trace(fig, detected_pts, color=color_map["detected"], name="Detected Pattern")
+        _add_convex_hull_trace(
+            fig,
+            detected_pts,
+            color=color_map["detected"],
+            name="Detected Pattern"
+        )
 
     return fig
 
@@ -288,7 +296,9 @@ def plot_pattern_ranges(patterns: list[dict], labels: list[str] | None = None) -
                 label = labels[i]
             else:
                 label = f"Pattern {i + 1}"
-            pattern_rows = {r["feature"]: r["values"].split(", ") for r in categorical_rows if r["pattern"] == label}
+            pattern_rows = {
+                r["feature"]: r["values"].split(", ") for r in categorical_rows if r["pattern"] == label
+            }
 
             for feature in cat_features:
                 active_vals = pattern_rows.get(feature, [])
@@ -316,7 +326,11 @@ def plot_pattern_ranges(patterns: list[dict], labels: list[str] | None = None) -
     fig.update_layout(
         barmode="overlay",
         legend_title="Pattern",
-        height=max(400, len(features) * 60 + (len(set(r["feature"] for r in categorical_rows)) * 60 if has_categoricals else 0) + 100),
+        height=max(
+            400,
+            len(features) * 60 + (len(set(r["feature"] for r in categorical_rows)
+            ) * 60 if has_categoricals \
+            else 0) + 100),
         margin=dict(l=120, r=20, t=40, b=40),
     )
 

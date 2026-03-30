@@ -32,7 +32,11 @@ def split_data(
             le_x = LabelEncoder()
             le_x.fit(x_train[col])
             x_train[col] = pd.Series(le_x.transform(x_train[col]), index=x_train.index, name=col)
-            x_test[col] = pd.Series(x_test[col].map(lambda v: le_x.transform([v])[0] if v in le_x.classes_ else -1), index=x_test.index, name=col)
+            x_test[col] = pd.Series(
+                x_test[col].map(lambda v: le_x.transform([v])[0] if v in le_x.classes_ else -1),
+                index=x_test.index,
+                name=col
+            )
     y_train = y.iloc[train_index]
     y_test  = y.iloc[test_index]
 
@@ -51,7 +55,8 @@ def one_hot_encode(
     df_filled = df.copy()
     for col in categorical_columns:
         df_filled[col] = df_filled[col].apply(
-                lambda x: '__MISSING__' if pd.isna(x) else str(int(x)) if isinstance(x, float) else str(x)
+                lambda x: '__MISSING__' if pd.isna(x) \
+                    else str(int(x)) if isinstance(x, float) else str(x)
             )
 
     if encoder is None:
@@ -104,7 +109,10 @@ def normalize(
         columns=x_train_numeric.columns,
         index=x_train_numeric.index
     )
-    x_train_scaled = pd.concat([x_train.drop(columns=numeric_features), x_train_numeric_scaled], axis=1)
+    x_train_scaled = pd.concat(
+        [x_train.drop(columns=numeric_features), x_train_numeric_scaled],
+        axis=1
+    )
     return x_train_scaled, scaler
 
 @typechecked

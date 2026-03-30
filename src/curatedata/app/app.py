@@ -57,7 +57,9 @@ if "df" not in st.session_state:
         unsafe_allow_html=True
     )
     st.markdown(
-        "<p style='text-align:center; color:#888; font-size:0.8rem; letter-spacing:0.2em; text-transform:uppercase;'>Upload a dataset to begin</p>",
+        "<p style='text-align:center; color:#888; font-size:0.8rem; " +
+        "letter-spacing:0.2em; text-transform:uppercase;'> " +
+        "Upload a dataset to begin</p>",
         unsafe_allow_html=True
     )
 else:

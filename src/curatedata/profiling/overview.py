@@ -7,7 +7,7 @@ from typeguard import typechecked
 def _sanitize(obj):
     """Recursively converts all non-serializable types to plain Python types."""
     if isinstance(obj, pd.DataFrame):
-        return {col: {str(k): round(float(v), 3) for k, v in obj[col].items()} 
+        return {col: {str(k): round(float(v), 3) for k, v in obj[col].items()}
                 for col in obj.columns}
     if isinstance(obj, pd.Series):
         return {str(k): _sanitize(v) for k, v in obj.items()}
@@ -33,14 +33,14 @@ def _sanitize(obj):
 
 @typechecked
 def _simplify_report(report_descriptor: dict) -> dict:
-    REMOVE_KEYS = {"value_counts_without_nan", "value_counts_index_sorted"}
+    remove_keys = {"value_counts_without_nan", "value_counts_index_sorted"}
 
     slimmed = {}
     for col, stats in report_descriptor["variables"].items():
         slimmed[col] = {
             k: _sanitize(v)
             for k, v in stats.items()
-            if k not in REMOVE_KEYS
+            if k not in remove_keys
         }
 
     simplified_report = {

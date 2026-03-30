@@ -45,7 +45,9 @@ def evaluate_classification(
         return scores
 
     if len(x_train) != len(y_train):
-        raise ValueError(f"Length mismatch between x_train ({len(x_train)}) and y_train ({len(y_train)}).")
+        raise ValueError(
+            f"Length mismatch between x_train ({len(x_train)}) and y_train ({len(y_train)})."
+        )
 
     if y_train.isna().any() or y_test.isna().any() \
         or x_train.isna().any().any() or x_test.isna().any().any():

@@ -18,13 +18,13 @@ def show_missing_data():
 
     if "missing_data_options" not in st.session_state:
         st.session_state.missing_data_options = {
-                                                "MICE": IterativeImputer(),
-                                                "GAIN": WrapperGAIN(),
-                                                "missForest": IterativeImputer(estimator=RandomForestRegressor(n_jobs=4)),
-                                                "kNN": KNNImputer(),
-                                                "Mean Imputation": SimpleImputer(strategy="mean"),
-                                                "Deletion": None
-                                            }
+            "MICE": IterativeImputer(),
+            "GAIN": WrapperGAIN(),
+            "missForest": IterativeImputer(estimator=RandomForestRegressor(n_jobs=4)),
+            "kNN": KNNImputer(),
+            "Mean Imputation": SimpleImputer(strategy="mean"),
+            "Deletion": None
+        }
 
     method = st.selectbox(
         "Select a method to handle missing data:",

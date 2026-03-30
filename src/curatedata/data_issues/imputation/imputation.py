@@ -36,8 +36,16 @@ def impute_missing_values(
     for name, imputer in imputers.items():
         if imputer is not None:
             imputer.fit(x_train)
-            x_train_imputed = pd.DataFrame(imputer.transform(x_train.copy()), columns=x_train.columns, index=x_train.index)
-            x_test_imputed = pd.DataFrame(imputer.transform(x_test.copy()), columns=x_test.columns, index=x_test.index)
+            x_train_imputed = pd.DataFrame(
+                imputer.transform(x_train.copy()),
+                columns=x_train.columns,
+                index=x_train.index
+            )
+            x_test_imputed = pd.DataFrame(
+                imputer.transform(x_test.copy()),
+                columns=x_test.columns,
+                index=x_test.index
+            )
 
             data[name] = (x_train_imputed, x_test_imputed, y_train, y_test)
         else:

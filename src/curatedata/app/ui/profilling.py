@@ -1,8 +1,9 @@
 import streamlit as st
 import matplotlib.pyplot as plt
 
-from core.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns, find_undetected_patterns,
-                            get_numeric_feature_stats, get_categorical_feature_stats, create_feature_histogram,
+from core.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns,
+                            find_undetected_patterns, get_numeric_feature_stats,
+                            get_categorical_feature_stats, create_feature_histogram,
                             create_interactions_plot, generate_missing_data_figure)
 from src.curatedata.llm.prompt_problems import get_data_problems
 from src.curatedata.utils.helpers import get_numeric_features
@@ -13,12 +14,12 @@ def _format_context_checking(context_checking_results: dict) -> str:
     found = {k: v for k, v in context_checking_results.items() if v["matching_rows"]}
     not_found = {k: v for k, v in context_checking_results.items() if not v["matching_rows"]}
 
-    context_str = """<div style="display: flex; flex-direction: column; gap: 24px;">"""
+    context_str = "<div style='display: flex; flex-direction: column; gap: 24px;'>"
 
     for group_title, group in [("Found Patterns", found), ("Not Found Patterns", not_found)]:
         if not group:
             continue
-        context_str += f"""<h4 style="margin: 0;">{group_title}</h4>"""
+        context_str += f"<h4 style='margin: 0;'>{group_title}</h4>"
         for pattern_desc, pattern_info in group.items():
             if pattern_info["occurrence"] == "COMMON":
                 color = "#2ca24c"
@@ -28,38 +29,58 @@ def _format_context_checking(context_checking_results: dict) -> str:
                 color = "#e83838"
             else:
                 raise ValueError(f"Unknown occurrence type: {pattern_info['occurrence']}")
-            context_str += """<div style="display: flex; align-items: center; gap: 20px;">"""
-            context_str += f"""<div style="
-                min-width: 120px;
-                height: 120px;
-                border: 4px solid {color};
-                border-radius: 50%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                color: {color};
-                font-weight: bold;
-                font-size: 20px;">
-                {pattern_info["occurrence"]}
-            </div>"""
-            context_str += """<div style="display: flex; flex-direction: column; gap: 4px;">"""
-            context_str += f"""<h3 style="margin: 0;">{pattern_desc}</h3>"""
-            context_str += f"""<p style="margin: 0;">Count: {pattern_info["count"]}</p>"""
-            context_str += f"""<p style="margin: 0;">Percentage: {round(pattern_info["percentage"], 2)}%</p>"""
-            context_str += f"""<p style="margin: 0;">Features: {", ".join(pattern_info["features"])}</p>"""
+            context_str += "<div style='display: flex; align-items: center; gap: 20px;'>"
+            context_str += (
+                "<div style='\n"
+                "min-width: 120px;\n"
+                "height: 120px;\n"
+                f"border: 4px solid {color};\n"
+                "border-radius: 50%;\n"
+                "display: flex;\n"
+                "align-items: center;\n"
+                "justify-content: center;\n"
+                f"color: {color};\n"
+                "font-weight: bold;\n"
+                "font-size: 20px;'>\n"
+                f"{pattern_info['occurrence']}\n"
+                "</div>\n"
+            )
+            context_str += "<div style='display: flex; flex-direction: column; gap: 4px;'>"
+            context_str += f"<h3 style='margin: 0;'>{pattern_desc}</h3>"
+            context_str += f"<p style='margin: 0;'>Count: {pattern_info['count']}</p>"
+            context_str += (
+                    "<p style='margin: 0;'>"
+                    f"Percentage: {round(pattern_info["percentage"], 2)}%"
+                    "</p>"
+                )
+            context_str += (
+                "<p style='margin: 0;'>"
+                f"Features: {', '.join(pattern_info['features'])}</p>"
+            )
             if pattern_info["matching_rows"]:
                 headers = pattern_info["matching_rows"][0].keys()
-                context_str += """<details style="margin-top: 6px;">"""
-                context_str += """<summary style="cursor: pointer; font-weight: bold;">Matching Rows (up to 5)</summary>"""
-                context_str += """<table style="border-collapse: collapse; margin-top: 6px; font-size: 13px;">"""
+                context_str += "<details style='margin-top: 6px;'>"
+                context_str += (
+                    "<summary style='cursor: pointer; font-weight: bold;'>"
+                    "Matching Rows (up to 5)</summary>"
+                )
+                context_str += (
+                    "<table style='border-collapse: collapse; margin-top: 6px; font-size: 13px;'>"
+                )
                 context_str += "<tr>"
                 for col in headers:
-                    context_str += f"""<th style="border: 1px solid #555; padding: 4px 10px; text-align: left; background-color: #2a2a2a;">{col}</th>"""
+                    context_str += (
+                        "<th style='border: 1px solid #555; padding: 4px 10px; text-align: left;"
+                        f"background-color: #2a2a2a;'>{col}</th>"
+                    )
                 context_str += "</tr>"
                 for row in pattern_info["matching_rows"]:
                     context_str += "<tr>"
                     for val in row.values():
-                        context_str += f"""<td style="border: 1px solid #555; padding: 4px 10px;">{val}</td>"""
+                        context_str += (
+                            "<td style='border: 1px solid #555; padding: 4px 10px;'>"
+                            f"{val}</td>"
+                        )
                     context_str += "</tr>"
                 context_str += "</table>"
                 context_str += "</details>"
@@ -128,7 +149,10 @@ def render_patterns():
             st.markdown("_No undetected patterns found._")
             continue
 
-        parent_pattern = next((p for p in state.llm_patterns["patterns"] if p["description"] == pattern_desc), None)
+        parent_pattern = next(
+            (p for p in state.llm_patterns["patterns"] if p["description"] == pattern_desc),
+            None
+        )
 
         full_patterns = [parent_pattern] if parent_pattern else []
         labels = ["Detected Pattern"] if parent_pattern else []
@@ -159,15 +183,15 @@ def render_problems():
     if "problems_report" not in st.session_state:
         with st.spinner("Detecting data problems..."):
             st.session_state.problems_report = get_data_problems(
-                                llm_model="arcee-ai/trinity-large-preview:free",
-                                dataset_name=st.session_state.card_json["summary"]["dataset_name"],
-                                context={
-                                    "Context": st.session_state.card_json["summary"]["dataset_description"],
-                                    "Features": st.session_state.context_features
-                                    },
-                                logger=st.session_state.logger,
-                                report=st.session_state.report_str
-                            )
+                llm_model="arcee-ai/trinity-large-preview:free",
+                dataset_name=st.session_state.card_json["summary"]["dataset_name"],
+                context={
+                    "Context": st.session_state.card_json["summary"]["dataset_description"],
+                    "Features": st.session_state.context_features
+                    },
+                logger=st.session_state.logger,
+                report=st.session_state.report_str
+            )
 
     for data_issue in st.session_state.problems_report["data_issues"]:
         st.markdown(f"- **{data_issue["data_issue"]}**: {data_issue["reasoning"]}")

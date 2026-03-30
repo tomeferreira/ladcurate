@@ -54,12 +54,15 @@ def _format_cluster_rules(
         pattern = {"features": {}, "description": "", "occurrence": f"{cluster_mask.sum()} samples"}
         cluster_data = df_not_detected[continuous_features + categorical_features][cluster_mask]
         for feat in continuous_features:
-            pattern["features"][feat] = {"min": float(round(cluster_data[feat].min(), 3)), "max": float(round(cluster_data[feat].max(), 3))}
+            pattern["features"][feat] = {
+                "min": float(round(cluster_data[feat].min(), 3)),
+                "max": float(round(cluster_data[feat].max(), 3))
+            }
         for feat in categorical_features:
             vals = cluster_data[feat].unique().tolist()
             pattern["features"][feat] = vals[0] if len(vals) == 1 else vals
         patterns.append(pattern)
-    
+
     return patterns
 
 def _search_pattern_helper(pattern, dataset):
@@ -69,7 +72,8 @@ def _search_pattern_helper(pattern, dataset):
     for feature_name, feature_values in pattern["features"].items():
         if isinstance(feature_values, list):
             mask = mask & dataset[feature_name].isin(feature_values)
-        elif isinstance(feature_values, dict) and "min" in feature_values and "max" in feature_values:
+        elif isinstance(feature_values, dict) \
+            and "min" in feature_values and "max" in feature_values:
             mask = mask & (
                     (dataset[feature_name] >= feature_values["min"] - eps) &
                     (dataset[feature_name] <= feature_values["max"] + eps)

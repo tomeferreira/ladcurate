@@ -4,13 +4,13 @@ import time
 import pandas as pd
 from pathlib import Path
 from dotenv import load_dotenv
+from jinja2 import Template
 from langgraph.graph import MessagesState, StateGraph, START, END
-from langchain_openai import ChatOpenAI
-from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.prebuilt import ToolNode, tools_condition
 from langgraph.types import interrupt, Command
 from langgraph.checkpoint.memory import MemorySaver
-from jinja2 import Template
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import HumanMessage, SystemMessage
 from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import IterativeImputer, KNNImputer, SimpleImputer
 from sklearn.ensemble import RandomForestRegressor
@@ -90,7 +90,7 @@ class AdvisorAgent:
         config = load_config()
         system_prompt_template_path = config["paths"]["prompts"]["advisor_system"]
         user_prompt_template_path = config["paths"]["prompts"]["advisor_user"]
-        
+
         schema_path = config["paths"]["schemas"]["advisor"]
         with open(schema_path, "r", encoding="utf-8") as f:
             self.schema = json.load(f)
@@ -154,16 +154,17 @@ class AdvisorAgent:
     def _human_feedback_node(self, state: MessagesState) -> Command:
         """Pauses graph, surfaces suggestions to human, resumes with feedback."""
         last_message = state["messages"][-1]
-        
+
         llm_output = {
             "suggestions": last_message.content
         }
 
         feedback = interrupt({
             "suggestions": last_message.content,
-            "instruction": "Review the suggestions. Type 'approve' to accept, or provide revision notes."
+            "instruction": 
+                "Review the suggestions. Type 'approve' to accept, or provide revision notes."
         })
-        
+
         self.logger.log_human_feedback(
             agent="advisor",
             llm_question=llm_output,
@@ -178,7 +179,8 @@ class AdvisorAgent:
             return Command(goto=END)
         else:
             revision_message = HumanMessage(
-                content=f"Please revise your suggestions based on this feedback: {feedback['notes']}"
+                content="Please revise your suggestions" +
+                    f"based on this feedback: {feedback['notes']}"
             )
             return Command(goto="llm_step", update={"messages": [revision_message]})
 
@@ -187,8 +189,10 @@ class AdvisorAgent:
         thread_config = {"configurable": {"thread_id": self.logger.run_id}}
 
         self.user_prompt = Template(self.user_prompt_template).render()
-        suggestions = self.graph.invoke({"messages": [HumanMessage(content=self.user_prompt_template)]},
-                                        config={**thread_config, "callbacks": [self.callback]})
+        suggestions = self.graph.invoke(
+            {"messages": [HumanMessage(content=self.user_prompt_template)]},
+            config={**thread_config, "callbacks": [self.callback]}
+        )
 
         while True:
             state = self.graph.get_state(thread_config)

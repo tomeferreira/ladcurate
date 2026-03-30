@@ -5,14 +5,14 @@ Identify mistakes / inconsistencies the curator might have made while filling th
 
 Follow this schema strictly:
 ```json
-CARD_REPORT:
+CARD_QUALITY_REPORT:
 {
-    ISSUE: {
+    INCONSISTENCY: {
         "description": str
         "location": list[KEY.SUBKEY...]
     }
 }
-ISSUE: str
+INCONSISTENCY: str
 ```
 
 **JSON Response:**
