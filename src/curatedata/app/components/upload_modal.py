@@ -29,23 +29,26 @@ def upload_modal():
 
     if uploaded:
         st.markdown("#### Example Context File (JSON)")
-        st.markdown("""```json
-{
-    "Context": "This dataset contains information about ...",
-    "Features": {
-        "feature1": {
-            "type": "Categorical",
-            "description": "This feature represents ...",
-            "categories": "cat1 - This category means ..., cat2 - This category means ..., cat3 - This category means ..."
-        },
-        "feature2": {
-            "type": "Continuous Real",
-            "description": "This feature represents ..."
-        },
-        ...
-    }
-}      
-```""")
+        st.markdown(
+            "```json\n"
+            "{\n"
+            "    \"Context\": \"This dataset contains information about ...\",\n"
+            "    \"Features\": {\n"
+            "        \"feature1\": {\n"
+            "            \"type\": \"Categorical\",\n"
+            "            \"description\": \"This feature represents ...\",\n"
+            "            \"categories\": \"cat1 - This category means ..., "
+            "cat2 - This category means ..., cat3 - This category means ...\"\n"
+            "        },\n"
+            "        \"feature2\": {\n"
+            "            \"type\": \"Continuous Real\",\n"
+            "            \"description\": \"This feature represents ...\"\n"
+            "        }\n"
+            "        ...\n"
+            "    }\n"
+            "}\n"
+            "```"
+        )
 
         context_file = st.file_uploader(
             "Select a Context File",
@@ -125,6 +128,7 @@ def upload_modal():
             if uploaded:
                 state.df = df
                 state.current_df = df.copy()
+                state.operation_df = df.copy()
                 state.pop("card_json", None)
                 _init_card_json()
                 state.card_json["summary"]["dataset_name"] = Path(uploaded.name).stem

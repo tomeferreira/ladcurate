@@ -8,7 +8,8 @@ def get_dataset_snapshot(state):
         "size_of_dataset": f"{desc["memory_size"]} Bytes",
         "number_of_rows": str(desc["n"]),
         "number_of_features": str(desc["n_var"]),
-        "number_of_classes": str(variables_desc[st.session_state.current_df.columns[-1]]["n_distinct"]) \
+        "number_of_classes": 
+            str(variables_desc[st.session_state.current_df.columns[-1]]["n_distinct"]) \
             if variables_desc[st.session_state.current_df.columns[-1]]["type"] in ["Categorical", "Binary"]\
             else "N/A",
         "missing_values_count": str(desc["n_cells_missing"]),

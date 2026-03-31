@@ -1,6 +1,5 @@
 import streamlit as st
 
-from core.data_card_editor import get_dataset_snapshot, get_description_statistics
 from components.caption_notes import show_caption, show_notes
 
 state = st.session_state
@@ -100,9 +99,6 @@ def show_dataset_overview_tab():
 
     st.markdown("#### Dataset Snapshot")
 
-    if state.card_json["dataset_overview"]["dataset_snapshot"]["size_of_dataset"] == "":
-        state.card_json["dataset_overview"]["dataset_snapshot"] = get_dataset_snapshot(state)
-
     st.table(
         state.card_json["dataset_overview"]["dataset_snapshot"],
         width='stretch'
@@ -133,8 +129,6 @@ def show_dataset_overview_tab():
     )
 
     st.markdown("#### Description Statistics")
-    if state.card_json["dataset_overview"]["description_statistics"]["features"] == {}:
-        state.card_json["dataset_overview"]["description_statistics"]["features"] = get_description_statistics(state)
 
     st.table(
         state.card_json["dataset_overview"]["description_statistics"]["features"],
