@@ -2,8 +2,10 @@ import streamlit as st
 import json
 from jsonschema import validate, ValidationError
 from pathlib import Path
+
+from src.curatedata.app.helpers import handle_dataset_change
+
 from src.curatedata.utils.load_data import load_dataset
-from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.documentation.data_card import DataCard
 from src.curatedata.utils.helpers import load_config
@@ -122,18 +124,11 @@ def upload_modal():
         if st.button("✅ Confirm", width="stretch"):
             if uploaded:
                 state.df = df
-                state.original_df = df.copy()
-                state.pop("context_report", None)
-                state.pop("llm_patterns", None)
-                state.pop("undetected_patterns", None)
-                state.pop("problems_report", None)
+                state.current_df = df.copy()
                 state.pop("card_json", None)
                 _init_card_json()
                 state.card_json["summary"]["dataset_name"] = Path(uploaded.name).stem
                 state.card_json["summary"]["dataset_description"] = dataset_description
-                state.report, state.report_str = get_ydataprofiling_report_summary(
-                                                                            state.df
-                                                                        )
                 context_features = [
                     (
                         f"{key} -> {col['type']} ({col['description']} {{{col['categories']}}})"
@@ -152,7 +147,7 @@ def upload_modal():
                     "/card_filler/data_card"
                 )
                 state.page = "Data Profiling"
-                st.rerun()
+                handle_dataset_change()
             else:
                 st.warning("Please upload a dataset first.")
     with col2:

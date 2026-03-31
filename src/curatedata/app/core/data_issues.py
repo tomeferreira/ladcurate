@@ -1,56 +1,38 @@
 import json
 import streamlit as st
 import pandas as pd
-# from src.curatedata.data_issues.imputation.imputation import impute_missing_values
 
-from src.curatedata.llm.advisor_agent import AdvisorAgent, make_advisor_tools
+from sklearn.experimental import enable_iterative_imputer
+from sklearn.impute import IterativeImputer, KNNImputer, SimpleImputer
+from sklearn.ensemble import RandomForestRegressor
+
+from src.curatedata.data_issues.imputation.custom_techniques.gain_wrapper import WrapperGAIN
 from src.curatedata.utils.helpers import load_config
+from src.curatedata.utils.preprocessing import apply_types
 
 config = load_config()
 
-def handle_missing_data(df, method, session_state):
+def impute_missing_values(
+        df: pd.DataFrame,
+        features_to_impute: list[str],
+        imputation_method: str
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
 
-    # session_state.df = impute_missing_values(df, method)
-
-    print(df.head(10))
-
-    with st.spinner(f"Applying {method} to handle missing data..."):
-        session_state.df = pd.DataFrame(
-            st.session_state.missing_data_options[method].fit_transform(df),
-            columns=df.columns,
-            index=df.index
+    if imputation_method == "MICE":
+        df_to_impute = df.copy()
+        imputed_array = IterativeImputer().fit_transform(df_to_impute)
+        imputed_df_aux = pd.DataFrame(
+            imputed_array,
+            columns=df_to_impute.columns,
+            index=df_to_impute.index
         )
+        imputed_df = df.copy()
+        imputed_df[features_to_impute] = imputed_df_aux[features_to_impute]
+        types = {col: df[col].dtype for col in df.columns}
+        imputed_df = apply_types(imputed_df, types)
 
-    print(session_state.df.head(10))
+        operation_ready_df = imputed_df.copy().fillna(-9999)
 
-    print(f"Applied {method} to handle missing data.")
-
-def show_agent_advice(session_state, issue_type="Missing Data"):
-
-    if "advisor_recommendations" not in session_state:
-        agent = AdvisorAgent(
-            original_report=session_state.report_str,
-            problems_report=session_state.problems_report,
-            llm_model=config["llm_agents"]["advisor"],
-            context={
-                        "Context": st.session_state.card_json["summary"]["dataset_description"],
-                        "Features": st.session_state.context_features
-                    },
-            logger=session_state.logger,
-            tools=make_advisor_tools(st.session_state.df),
-        )
-
-        with st.spinner("Generating suggestions from the Advisor Agent..."):
-            recommendations = agent.run()
-        st.session_state.advisor_recommendations = json.loads(recommendations)
-
-    print("Advisor Agent Recommendations:", session_state.advisor_recommendations)
-
-    ### TEMP ###
-    recommendations = session_state.advisor_recommendations["issues"][0]
-
-    st.subheader(f"Advisor Agent suggests: {recommendations["technique"]}")
-
-    st.markdown(f"**Explanation:** {recommendations['explanation']}")
-
-    st.markdown(f"**Additional Notes / Warnings:** {recommendations['Additional Notes / Warnings']}%")
+        return imputed_df, operation_ready_df
+    else:
+        raise ValueError(f"Imputation method '{imputation_method}' not supported.")

@@ -1,6 +1,7 @@
 import streamlit as st
 import matplotlib.pyplot as plt
 
+from helpers import handle_dataset_change
 from core.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns,
                             find_undetected_patterns, get_numeric_feature_stats,
                             get_categorical_feature_stats, create_feature_histogram,
@@ -122,7 +123,7 @@ def render_patterns():
                 },
                 logger = st.session_state.logger,
                 report = st.session_state.report_str,
-                dataset = st.session_state.df
+                dataset = st.session_state.current_df
             )
             state.llm_patterns = llm_patterns
             state.context_report = context_report
@@ -135,7 +136,7 @@ def render_patterns():
         with st.spinner("Searching for patterns not detected by the model..."):
             state.undetected_patterns = find_undetected_patterns(
                 state.llm_patterns["patterns"],
-                state.df
+                state.operation_df
             )
 
     save_patterns = state.llm_patterns["patterns"]
@@ -231,7 +232,7 @@ def render_overview():
 def render_features():
     st.markdown("### Feature Statistics")
     desc = st.session_state.report.get_description().variables
-    df = st.session_state.df
+    df = st.session_state.current_df
 
     for feature, stats in desc.items():
         st.markdown(f"#### {feature}")
@@ -253,7 +254,7 @@ def render_features():
 def render_interactions():
     st.markdown("### Feature Interactions")
 
-    numeric_cols = get_numeric_features(st.session_state.df)
+    numeric_cols = get_numeric_features(st.session_state.current_df)
     if len(numeric_cols) < 2:
         st.warning("Need at least 2 numeric features for interaction plots.")
         return
@@ -262,7 +263,7 @@ def render_interactions():
     feature1 = c1.selectbox("Feature 1", numeric_cols, index=0)
     feature2 = c2.selectbox("Feature 2", numeric_cols, index=1)
 
-    fig = create_interactions_plot(st.session_state.df, feature1, feature2)
+    fig = create_interactions_plot(st.session_state.current_df, feature1, feature2)
     st.plotly_chart(fig, width="stretch")
 
 def render_correlations():
@@ -273,7 +274,7 @@ def render_correlations():
 
 def render_missing_data():
     st.markdown("### Missing Data Analysis")
-    df = st.session_state.df
+    df = st.session_state.current_df
 
     if df.isnull().sum().sum() == 0:
         st.success("No missing data found in this dataset.")
@@ -301,7 +302,7 @@ def render_missing_data():
 def render_duplicate_rows():
     st.markdown("### Duplicate Rows Analysis")
 
-    dupes = st.session_state.df[st.session_state.df.duplicated()]
+    dupes = st.session_state.current_df[st.session_state.current_df.duplicated()]
     if dupes.empty:
         st.success("No duplicate rows found in this dataset.")
     else:
@@ -310,10 +311,18 @@ def render_duplicate_rows():
 
 def render_sample_data():
     st.markdown("### Sample Data")
-    st.dataframe(st.session_state.df.head(10), width="stretch")
+    st.dataframe(st.session_state.current_df.head(10), width="stretch")
+
+def _reset_dataset():
+    state = st.session_state
+    state.current_df = state.df.copy()
+    state.changed = False
+    handle_dataset_change()
 
 def show_profiling():
     st.title("Data Profiling")
+    if "changed" in st.session_state and st.session_state.changed:
+        st.button("Reset Dataset", on_click=_reset_dataset)
 
     (overview_tab, problems_tab, patterns_tab, feature_tab,
         interactions_tab, corr_tab, md_tab, dr_tab, sample_tab) = st.tabs([
