@@ -107,9 +107,271 @@ def _render_undetected_pattern_card(pattern: dict, key: str) -> bool:
             st.caption(f"Contains {pattern['occurrence']} samples.")
     return selected
 
+@st.dialog("Change method / parameters", width="medium")
+def _undetected_pattern_config_modal():
+    methods_parameter_options = {
+        "HDBSCAN": {
+            "min_cluster_size": {
+                "default": 5,
+                "min": 2,
+                "max": st.session_state.current_df.shape[0],
+                "can_be_none": False
+            },
+            "min_samples": {
+                "default": None,
+                "min": 1,
+                "max": st.session_state.current_df.shape[0],
+                "can_be_none": True
+            },
+            "cluster_selection_epsilon": {
+                "default": 0.0,
+                "min": 0.0,
+                "max": 0.5,
+                "step": 0.01,
+                "can_be_none": False
+            },
+            "max_cluster_size": {
+                "default": None,
+                "min": 2,
+                "max": st.session_state.current_df.shape[0],
+                "can_be_none": True
+            },
+            "metric": {
+                "default": "euclidean",
+                "options": ["cityblock", "cosine", "euclidean",
+                            "l1", "l2", "manhattan", "nan_euclidean",
+                            "minkowski", "braycurtis", "canberra",
+                            "chebyshev", "correlation", "dice",
+                            "hamming", "jaccard", "kulsinski",
+                            "mahalanobis", "minkowski", "rogerstanimoto",
+                            "russellrao", "seuclidean", "sokalmichener",
+                            "sokalsneath", "sqeuclidean", "yule"],
+                "can_be_none": False
+            },
+            "alpha": {
+                "default": 1.0,
+                "min": 0.1,
+                "max": 3.0,
+                "step": 0.1,
+                "can_be_none": False
+            },
+            "algorithm": {
+                "default": "auto",
+                "options": ["auto", "brute", "kd_tree", "ball_tree"],
+                "can_be_none": False
+            },
+            "cluster_selection_method": {
+                "default": "eom",
+                "options": ["eom", "leaf"],
+                "can_be_none": False
+            },
+            "allow_single_cluster": {
+                "default": False,
+                "options": [True, False],
+                "can_be_none": False
+            }
+        },
+        "DBSCAN": {
+            "eps": {
+                "default": 0.5,
+                "min": 0.1,
+                "max": 1.0,
+                "step": 0.1,
+                "can_be_none": False
+            },
+            "min_samples": {
+                "default": "min_samples",
+                "min": 1,
+                "max": st.session_state.current_df.shape[0],
+                "can_be_none": False
+            },
+            "metric": {
+                "default": "euclidean",
+                "options": ["cityblock", "cosine", "euclidean",
+                            "l1", "l2", "manhattan", "nan_euclidean",
+                            "minkowski", "braycurtis", "canberra",
+                            "chebyshev", "correlation", "dice",
+                            "hamming", "jaccard", "kulsinski",
+                            "mahalanobis", "minkowski", "rogerstanimoto",
+                            "russellrao", "seuclidean", "sokalmichener",
+                            "sokalsneath", "sqeuclidean", "yule"],
+                "can_be_none": False
+            },
+            "algorithm": {
+                "default": "auto",
+                "options": ["auto", "brute", "kd_tree", "ball_tree"],
+                "can_be_none": False
+            },
+            "p": {
+                "dependency": {"metric": "minkowski"},
+                "default": 2,
+                "min": 1,
+                "max": 5,
+                "step": 1,
+                "can_be_none": False
+            },
+        },
+        "OPTICS": {
+            "min_samples": {
+                "default": 5,
+                "min": 1,
+                "max": st.session_state.current_df.shape[0],
+                "can_be_none": False
+            },
+            "max_eps": {
+                "default": None,
+                "min": 0.01,
+                "max": 1.0,
+                "step": 0.01,
+                "can_be_none": True
+            },
+            "metric": {
+                "default": "minkowski",
+                "options": ["cityblock", "cosine", "euclidean",
+                            "l1", "l2", "manhattan", "nan_euclidean",
+                            "minkowski", "braycurtis", "canberra",
+                            "chebyshev", "correlation", "dice",
+                            "hamming", "jaccard", "kulsinski",
+                            "mahalanobis", "minkowski", "rogerstanimoto",
+                            "russellrao", "seuclidean", "sokalmichener",
+                            "sokalsneath", "sqeuclidean", "yule"],
+                "can_be_none": False
+            },
+            "p": {
+                "dependency": {"metric": "minkowski"},
+                "default": 2,
+                "min": 1,
+                "max": 5,
+                "step": 1,
+                "can_be_none": False
+            },
+            "cluster_method": {
+                "default": "xi",
+                "options": ["xi", "dbscan"],
+                "can_be_none": False
+            },
+            "eps": {
+                "dependency": {"cluster_method": "dbscan"},
+                "default": None,
+                "min": 0.1,
+                "max": 1.0,
+                "step": 0.1,
+                "can_be_none": True
+            },
+            "xi": {
+                "dependency": {"cluster_method": "xi"},
+                "default": 0.05,
+                "min": 0.01,
+                "max": 1.0,
+                "step": 0.01,
+                "can_be_none": False
+            },
+            "predecessor_correction": {
+                "dependency": {"cluster_method": "xi"},
+                "default": True,
+                "options": [True, False],
+                "can_be_none": False
+            },
+            "min_cluster_size": {
+                "dependency": {"cluster_method": "xi"},
+                "default": None,
+                "min": 0.01,
+                "max": 1.0,
+                "step": 0.01,
+                "can_be_none": True
+            },
+            "algorithm": {
+                "default": "auto",
+                "options": ["auto", "brute", "kd_tree", "ball_tree"],
+                "can_be_none": False
+            }
+        }
+    }
+
+    st.markdown("### Select method and parameters for undetected pattern search")
+
+    if st.session_state.current_df.isna().sum().sum() > 0:
+        st.markdown(
+            "#### Since the dataset contains missing values, "
+            "only decision trees are available."
+        )
+        method = "DecisionTree"
+        st.markdown(f"#### Method selected: {method}")
+    else:
+        method = st.selectbox(
+            "Method",
+            ["HDBSCAN", "DBSCAN", "OPTICS"],
+            index=0
+        )
+        st.markdown(f"#### Method selected: {method}")
+        param_options = methods_parameter_options.get(method, {})
+        params = {}
+        for param_name, param_info in param_options.items():
+            if "dependency" in param_info:
+                dep_name, dep_value = next(iter(param_info["dependency"].items()))
+                if params.get(dep_name) != dep_value:
+                    continue
+            if param_info.get("can_be_none", False):
+                set_to_none = False if param_info["default"] is not None else True
+                c1, c2 = st.columns([0.8, 0.2])
+                if c2.checkbox("Set to None", value=set_to_none, key=f"{param_name}_none_checkbox"):
+                    set_to_none = True
+                with c1:
+                    if "step" in param_info:
+                        params[param_name] = st.slider(
+                            param_name,
+                            value=param_info["default"],
+                            min_value=param_info["min"],
+                            max_value=param_info["max"],
+                            step=param_info["step"],
+                            key=f"{method}_{param_name}",
+                            disabled=set_to_none
+                        )
+                    else:
+                        params[param_name] = st.slider(
+                            param_name,
+                            value=param_info["default"],
+                            min_value=param_info["min"],
+                            max_value=param_info["max"],
+                            step=1,
+                            key=f"{method}_{param_name}",
+                            disabled=set_to_none
+                        )
+                if set_to_none:
+                    params[param_name] = None
+            elif "options" in param_info:
+                params[param_name] = st.selectbox(
+                    param_name,
+                    param_info["options"],
+                    index=param_info["options"].index(param_info["default"]),
+                    key=f"{method}_{param_name}"
+                )
+            elif "step" in param_info:
+                params[param_name] = st.slider(
+                    param_name,
+                    value=param_info["default"],
+                    min_value=param_info["min"],
+                    max_value=param_info["max"],
+                    step=param_info["step"],
+                    key=f"{method}_{param_name}"
+                )
+            else:
+                params[param_name] = st.slider(
+                    param_name,
+                    value=param_info["default"],
+                    min_value=param_info["min"],
+                    max_value=param_info["max"],
+                    step=1,
+                    key=f"{method}_{param_name}"
+                )
+
+    if st.button("Save and recalculate:", width="stretch"):
+        st.session_state.pop("undetected_patterns", None)
+        st.session_state.method_chosen_and_params = {"method": method, "params": params}
+        st.rerun()
 
 def render_patterns():
-    st.markdown("### Data Patterns")
+    st.markdown("## Data Patterns")
     state = st.session_state
 
     if "context_report" not in state:
@@ -130,23 +392,33 @@ def render_patterns():
 
     st.markdown(_format_context_checking(state.context_report), unsafe_allow_html=True)
     st.markdown("---")
-    st.markdown("#### Searching for Undetected Patterns")
+    st.markdown("### Searching for Undetected Patterns")
+
+    if "method_chosen_and_params" not in st.session_state:
+        st.session_state.method_chosen_and_params = {
+            "method": "HDBSCAN" if st.session_state.current_df.isna().sum().sum() == 0 \
+                else "DecisionTree",
+            "params": {}
+        }
+
+    if st.button("Change detection method / parameters", key="change_method_button"):
+        _undetected_pattern_config_modal()
 
     if "undetected_patterns" not in state:
         with st.spinner("Searching for patterns not detected by the model..."):
+            print(st.session_state.method_chosen_and_params)
             state.undetected_patterns = find_undetected_patterns(
                 state.llm_patterns["patterns"],
-                state.operation_df
+                state.operation_df.copy(),
+                method_chosen_and_params=st.session_state.method_chosen_and_params
             )
 
     save_patterns = state.llm_patterns["patterns"]
 
-    for i, (pattern_desc, pattern_info) in enumerate(state.undetected_patterns.items()):
-        st.markdown(f"**{pattern_desc}**")
-        st.plotly_chart(pattern_info["figure"], width='stretch')
+    for i, (pattern_desc, undetected_patterns) in enumerate(state.undetected_patterns.items()):
+        st.markdown(f"#### {pattern_desc}")
 
-        patterns = pattern_info.get("not_detected_patterns", [])
-        if not patterns:
+        if not undetected_patterns:
             st.markdown("_No undetected patterns found._")
             continue
 
@@ -157,23 +429,24 @@ def render_patterns():
 
         full_patterns = [parent_pattern] if parent_pattern else []
         labels = ["Detected Pattern"] if parent_pattern else []
-        for j, p in enumerate(patterns):
+        for j, p in enumerate(undetected_patterns):
             full_patterns.append(p)
             labels.append(f"Undetected Pattern {j+1}")
 
         fig = plot_pattern_ranges(full_patterns, labels=labels)
-        st.plotly_chart(fig, width='stretch', key=f"{i}_fig")
+        if fig:
+            st.plotly_chart(fig, width='stretch', key=f"{i}_fig")
 
         st.markdown("**Possibly undetected patterns** — select any that might be a pattern:")
         selected = []
-        for j, pattern in enumerate(patterns):
+        for j, pattern in enumerate(undetected_patterns):
             checked = _render_undetected_pattern_card(pattern, key=f"{i}_pattern_{j}")
             if checked:
                 selected.append(pattern)
 
-    if selected:
-        st.success(f"{len(selected)} pattern(s) selected.")
-        save_patterns.extend(selected)
+        if selected:
+            st.success(f"{len(selected)} pattern(s) selected.")
+            save_patterns.extend(selected)
 
     st.session_state.card_json["dataset_overview"]["patterns"] = save_patterns
 

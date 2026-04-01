@@ -3,6 +3,8 @@ import matplotlib.pyplot as plt
 import plotly.express as px
 import pandas as pd
 import missingno as msno
+from sklearn.cluster import HDBSCAN, DBSCAN, OPTICS
+from sklearn.tree import DecisionTreeClassifier
 
 from src.curatedata.llm.prompt_context import get_context_patterns
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset, get_not_detected_patterns
@@ -72,18 +74,31 @@ def generate_context_patterns(
 
 def find_undetected_patterns(
         patterns: list,
-        df: pd.DataFrame
+        df: pd.DataFrame,
+        method_chosen_and_params: dict,
     ) -> dict:
     info = {}
+
+    if method_chosen_and_params["method"] == "DecisionTree":
+        method = DecisionTreeClassifier(**method_chosen_and_params.get("params",{}))
+    elif method_chosen_and_params["method"] == "HDBSCAN" \
+        or method_chosen_and_params["method"] == "":
+        method = HDBSCAN(**method_chosen_and_params.get("params",{}))
+    elif method_chosen_and_params["method"] == "DBSCAN":
+        method = DBSCAN(**method_chosen_and_params.get("params",{}))
+    elif method_chosen_and_params["method"] == "OPTICS":
+        method = OPTICS(**method_chosen_and_params.get("params",{}))
+    else:
+        raise ValueError(f"Unsupported method: {method_chosen_and_params['method']}")
+
     for pattern in patterns:
-        fig, patterns = get_not_detected_patterns(
+        patterns = get_not_detected_patterns(
             pattern=pattern,
-            dataset=df
+            dataset=df,
+            mode="cluster" if df.isna().sum().sum() == 0 else "tree",
+            detection_method=method
         )
-        info[pattern["description"]] = {
-            "figure": fig,
-            "not_detected_patterns": patterns
-        }
+        info[pattern["description"]] = patterns
     return info
 
 def get_numeric_feature_stats(stats: dict):

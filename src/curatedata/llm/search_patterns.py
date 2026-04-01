@@ -7,6 +7,7 @@ import numpy as np
 import plotly.graph_objects as go
 from sklearn.cluster import HDBSCAN, DBSCAN, OPTICS
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.tree import DecisionTreeClassifier, _tree
 from typeguard import typechecked
 
 from src.curatedata.utils.helpers import get_categorical_features, get_numeric_features
@@ -83,6 +84,49 @@ def _search_pattern_helper(pattern, dataset):
 
     return mask
 
+def __clean_val(val):
+    if hasattr(val, 'item'):
+        val = val.item()
+    return round(val, 3)
+
+def _extract_rules(tree, dataset, feature_names):
+    """
+    Does not work propelly yet
+    """
+    tree_ = tree.tree_
+    rules = []
+
+    def recurse(node, bounds):
+        # If leaf node
+        if tree_.feature[node] == _tree.TREE_UNDEFINED:
+            # Get the majority class
+            class_id = tree_.value[node][0].argmax()
+            if class_id == 0:
+                rules.append({"features": dict(bounds)})
+            return
+
+        feature = feature_names[tree_.feature[node]]
+        threshold = tree_.threshold[node]
+
+        # Go left (<= threshold)
+        left_bounds = dict(bounds)
+        left_bounds[feature] = {
+            "min": __clean_val(bounds.get(feature, {}).get("min", dataset[feature].min())),
+            "max": __clean_val(threshold)
+        }
+        recurse(tree_.children_left[node], left_bounds)
+
+        # Go right (> threshold)
+        right_bounds = dict(bounds)
+        right_bounds[feature] = {
+            "min": __clean_val(threshold),
+            "max": __clean_val(bounds.get(feature, {}).get("max", dataset[feature].max()))
+        }
+        recurse(tree_.children_right[node], right_bounds)
+
+    recurse(0, {})
+    return rules
+
 ####################
 # Public Functions #
 ####################
@@ -91,11 +135,14 @@ def _search_pattern_helper(pattern, dataset):
 def get_not_detected_patterns(
     pattern: dict,
     dataset: pd.DataFrame,
-    clusterer=None,
-    reduction: str = "tsne"
-) -> tuple[go.Figure, list]:
-    if clusterer is None:
-        clusterer = HDBSCAN()
+    mode = "cluster",
+    detection_method = None,
+) -> list:
+    if detection_method is None:
+        if mode == "cluster":
+            detection_method = HDBSCAN()
+        else:
+            detection_method = DecisionTreeClassifier(max_depth=3)
 
     # --- Build mask for known pattern ---
     mask = pd.Series(True, index=dataset.index)
@@ -110,36 +157,30 @@ def get_not_detected_patterns(
 
     if len(df_not_detected) == 0:
         print(f"Pattern '{pattern['description']}' detected in all samples.")
-        return
+        return None, []
 
-    continuous_features = get_numeric_features(df_not_detected)
-    categorical_features = get_categorical_features(df_not_detected)
-    preprocessed_not_detected, _, _, _ = _preprocess_features(
-        df_not_detected, continuous_features, categorical_features
-    )
-    df_preprocessed, _, _, _ = _preprocess_features(
-        df_pattern, continuous_features, categorical_features
-    )
+    if mode == "cluster":
+        continuous_features = get_numeric_features(df_not_detected)
+        categorical_features = get_categorical_features(df_not_detected)
+        preprocessed_not_detected, _, _, _ = _preprocess_features(
+            df_not_detected, continuous_features, categorical_features
+        )
 
-    raw_labels = clusterer.fit_predict(preprocessed_not_detected)
-    unique_cluster_ids = sorted({l + 1 for l in raw_labels if l != -1})
+        raw_labels = detection_method.fit_predict(preprocessed_not_detected)
+        unique_cluster_ids = sorted({l + 1 for l in raw_labels if l != -1})
 
-    if not unique_cluster_ids:
-        print("Only noise detected.")
+        if not unique_cluster_ids:
+            print("Only noise detected.")
+    elif mode == "tree":
+        df_pattern["target"] = mask.astype(int)
+        detection_method.fit(df_pattern[features], df_pattern["target"])
+        rules = _extract_rules(detection_method, df_pattern[features], list(features))
+        print(rules)
+        return None, []
+    else:
+        raise ValueError(f"Unsupported mode: {mode}")
 
-    # --- Plot ---
-    fig = plot_not_detected_clusters(
-        df_pattern,
-        df_not_detected,
-        df_preprocessed,
-        pattern,
-        raw_labels,
-        unique_cluster_ids,
-        mask,
-        reduction
-    )
-
-    return fig, _format_cluster_rules(
+    return _format_cluster_rules(
                 df_not_detected, raw_labels,
                 continuous_features, categorical_features,
                 unique_cluster_ids
@@ -178,14 +219,14 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
 
 if __name__ == "__main__":
     import json
-    with open("src\\curatedata\\logs\\run_2026-03-28_18-58-49\\patterns\\pattern_report.json", "r", encoding="utf-8") as f:
+    with open("src\\curatedata\\logs\\run_2026-03-31_16-23-19\\patterns\\pattern_report.json", "r", encoding="utf-8") as f:
         patterns = json.load(f)
     patterns = patterns["response"]["patterns"]
-    dataset = pd.read_csv("datasets\\bccoimbra.csv")
+    dataset = pd.read_csv("datasets_test\\bccoimbra_missing.csv")
     clustering_methods = [DBSCAN(), HDBSCAN(), OPTICS()]
     for clusterer in clustering_methods:
         print(f"Using clusterer: {clusterer.__class__.__name__}")
         for pattern in patterns:
             print(f"Pattern: {pattern['description']}")
-            print(get_not_detected_patterns(pattern, dataset, clusterer))
+            print(get_not_detected_patterns(pattern, dataset, mode="tree"))
         wait = input("Press Enter to continue to the next clusterer...")
