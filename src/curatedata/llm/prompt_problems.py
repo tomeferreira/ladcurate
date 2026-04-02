@@ -143,7 +143,7 @@ def get_data_problems(
 if __name__ == "__main__":
     dataset = load_dataset("datasets\\bccoimbra.csv")
     x, y = preprocess_data(dataset)
-    x = multivariate_md_generation(x, y, method="MCAR", missing_rate=40)
+    x,_ = multivariate_md_generation(x, y, method="MCAR", missing_rate=40)
     y = dataset["Classification"]
     df = pd.concat([x, y], axis=1)
     df.columns = dataset.columns
