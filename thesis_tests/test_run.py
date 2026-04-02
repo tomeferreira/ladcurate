@@ -176,14 +176,15 @@ def run_experiment(
                           f"x_test_fold_{l}_original",
                           run_data_save_path)
 
-                x_train_missing = multivariate_md_generation(x_train_original,
+                x_train_missing, pairs = multivariate_md_generation(x_train_original,
                                                              y_train_original.copy(),
                                                              method=missing_mechanism,
                                                              missing_rate=missing_rate)
-                x_test_missing = multivariate_md_generation(x_test_original,
+                x_test_missing, _ = multivariate_md_generation(x_test_original,
                                                             y_test_original.copy(),
                                                             method=missing_mechanism,
-                                                            missing_rate=missing_rate)
+                                                            missing_rate=missing_rate,
+                                                            column_pairs=pairs)
 
                 save_data(pd.concat([x_train_missing, y_train_original], axis=1),
                           f"x_train_fold_{l}_missing",

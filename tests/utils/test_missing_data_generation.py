@@ -20,7 +20,7 @@ def test_multivariate_md_generation_mcar():
 
     y = pd.Series([0, 0, 1, 1, 1])
 
-    x_missing = multivariate_md_generation(x, y, method="MCAR", missing_rate=40)
+    x_missing,_ = multivariate_md_generation(x, y, method="MCAR", missing_rate=40)
 
     assert x_missing.isna().sum().sum() > 0
 
@@ -33,7 +33,7 @@ def test_multivariate_md_generation_mar():
 
     y = pd.Series([0, 0, 1, 1, 1])
 
-    x_missing = multivariate_md_generation(x, y, method="MAR", missing_rate=40)
+    x_missing,_ = multivariate_md_generation(x, y, method="MAR", missing_rate=40)
 
     assert x_missing.isna().sum().sum() > 0
 
@@ -46,7 +46,7 @@ def test_multivariate_md_generation_mnar():
 
     y = pd.Series([0, 0, 1, 1, 1])
 
-    x_missing = multivariate_md_generation(x, y, method="MNAR", missing_rate=40)
+    x_missing,_ = multivariate_md_generation(x, y, method="MNAR", missing_rate=40)
 
     assert x_missing.isna().sum().sum() > 0
 
@@ -77,17 +77,3 @@ def test_multivariate_md_generation_invalid_missing_rate():
         assert False, "Expected ValueError for invalid missing rate"
     except ValueError as e:
         assert str(e) == "Invalid missing_rate: 150. Missing rate must in [0, 100]."
-
-def test_multivariate_md_generation_invalid_n_xmiss():
-    x = pd.DataFrame({
-        "feature1": [1, 2, 3, 4, 5],
-        "feature2": [10, 20, 30, 40, 50]
-    })
-
-    y = pd.Series([0, 0, 1, 1, 1])
-
-    try:
-        multivariate_md_generation(x, y, method="MAR", missing_rate=40, n_xmiss=5)
-        assert False, "Expected ValueError for invalid n_xmiss"
-    except ValueError as e:
-        assert str(e) == "Invalid n_xmiss: 5. Number of features to miss must in [1, nº features in x]."
