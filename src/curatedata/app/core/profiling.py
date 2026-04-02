@@ -10,8 +10,6 @@ from src.curatedata.llm.prompt_context import get_context_patterns
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset, get_not_detected_patterns
 from src.curatedata.loggers.loggers import RunLogger
 
-# def get_patterns
-
 def get_overview(report_table: dict) -> list[dict,dict]:
 
     overview_data = {
@@ -83,7 +81,7 @@ def find_undetected_patterns(
         method = DecisionTreeClassifier(**method_chosen_and_params.get("params",{}))
     elif method_chosen_and_params["method"] == "HDBSCAN" \
         or method_chosen_and_params["method"] == "":
-        method = HDBSCAN(**method_chosen_and_params.get("params",{}))
+        method = HDBSCAN(**method_chosen_and_params.get("params",{}), copy=True)
     elif method_chosen_and_params["method"] == "DBSCAN":
         method = DBSCAN(**method_chosen_and_params.get("params",{}))
     elif method_chosen_and_params["method"] == "OPTICS":

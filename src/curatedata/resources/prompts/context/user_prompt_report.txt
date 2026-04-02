@@ -23,6 +23,7 @@ PATTERN:
     "<feature_name>": CATEGORICAL_VALUE 
 					| RANGE 
 					| List[CATEGORICAL_VALUE]
+          | null
 },
 "description": String,
 "occurrence": String "RARE" | "UNCOMMON" | "COMMON"

@@ -4,14 +4,14 @@ Module for searching patterns in datasets.
 
 import pandas as pd
 import numpy as np
-import plotly.graph_objects as go
 from sklearn.cluster import HDBSCAN, DBSCAN, OPTICS
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
-from sklearn.tree import DecisionTreeClassifier, _tree
+import lightgbm as lgb
+from itertools import product
 from typeguard import typechecked
+import matplotlib.pyplot as plt
 
 from src.curatedata.utils.helpers import get_categorical_features, get_numeric_features
-from src.curatedata.plotting.patterns import plot_not_detected_clusters
 
 NOISE_CLUSTERERS = (HDBSCAN, DBSCAN, OPTICS)
 
@@ -71,7 +71,9 @@ def _search_pattern_helper(pattern, dataset):
     eps = 1e-6
 
     for feature_name, feature_values in pattern["features"].items():
-        if isinstance(feature_values, list):
+        if feature_values is None:
+            mask &= dataset[feature_name].isna()
+        elif isinstance(feature_values, list):
             mask = mask & dataset[feature_name].isin(feature_values)
         elif isinstance(feature_values, dict) \
             and "min" in feature_values and "max" in feature_values:
@@ -81,51 +83,124 @@ def _search_pattern_helper(pattern, dataset):
                 )
         else:
             mask = mask & (dataset[feature_name] == feature_values)
+        mask &= mask.fillna(False)
 
     return mask
 
-def __clean_val(val):
-    if hasattr(val, 'item'):
-        val = val.item()
-    return round(val, 3)
+def _extract_rules_lgbm(clf, dataset: pd.DataFrame, categorical_features: list) -> list:
+    tree_df = clf.booster_.trees_to_dataframe()
+    total = len(dataset)
 
-def _extract_rules(tree, dataset, feature_names):
-    """
-    Does not work propelly yet
-    """
-    tree_ = tree.tree_
-    rules = []
+    def _parse_threshold(threshold, is_categorical):
+        print(f"Parsing threshold: {threshold} (categorical={is_categorical})")
+        if is_categorical:
+            # LightGBM encodes categorical splits as "||val1||val2||"
+            vals = [v for v in str(threshold).split("||") if v.strip() != ""]
+            return [int(v) for v in vals]
+        return round(float(threshold), 3)
 
-    def recurse(node, bounds):
-        # If leaf node
-        if tree_.feature[node] == _tree.TREE_UNDEFINED:
-            # Get the majority class
-            class_id = tree_.value[node][0].argmax()
-            if class_id == 0:
-                rules.append({"features": dict(bounds)})
-            return
+    def recurse(node_index: str, bounds: dict) -> list:
+        row = tree_df[tree_df["node_index"] == node_index]
+        if row.empty:
+            return []
 
-        feature = feature_names[tree_.feature[node]]
-        threshold = tree_.threshold[node]
+        row = row.iloc[0]
 
-        # Go left (<= threshold)
-        left_bounds = dict(bounds)
-        left_bounds[feature] = {
-            "min": __clean_val(bounds.get(feature, {}).get("min", dataset[feature].min())),
-            "max": __clean_val(threshold)
-        }
-        recurse(tree_.children_left[node], left_bounds)
+        print(row)
 
-        # Go right (> threshold)
-        right_bounds = dict(bounds)
-        right_bounds[feature] = {
-            "min": __clean_val(threshold),
-            "max": __clean_val(bounds.get(feature, {}).get("max", dataset[feature].max()))
-        }
-        recurse(tree_.children_right[node], right_bounds)
+        # If it's a split node
+        if pd.isna(row["split_feature"]):
+            if row["value"] > 0:
+                return []
 
-    recurse(0, {})
-    return rules
+            # Each feature with includes_nan=True spawns two variants: range and null
+            feature_options = {}
+            for feat, cond in bounds.items():
+                if cond is None:
+                    feature_options[feat] = [None]
+                elif isinstance(cond, dict) and "categories" in cond:
+                    opts = [cond["categories"]]
+                    if cond.get("includes_nan", False):
+                        opts.append(None)
+                    feature_options[feat] = opts
+                elif isinstance(cond, dict) and "min" in cond:
+                    opts = [{"min": cond["min"], "max": cond["max"]}]
+                    if cond.get("includes_nan", False):
+                        opts.append(None)
+                    feature_options[feat] = opts
+                else:
+                    feature_options[feat] = [cond]
+
+            feat_keys = list(feature_options.keys())
+            rules = []
+
+            for combo in product(*[feature_options[k] for k in feat_keys]):
+                features_out = dict(zip(feat_keys, combo))
+                pattern = {"features": features_out, "description": "", "occurrence": ""}
+                mask = _search_pattern_helper(pattern, dataset)
+                count = int(mask.sum())
+
+                if count == 0:
+                    continue
+
+                rules.append({
+                    "features": features_out,
+                    "description": "",
+                    "occurrence": f"{count} samples ({round(count/total*100, 2)}%)"
+                })
+
+            return rules
+
+        feature = row["split_feature"]
+        is_categorical = feature in categorical_features
+        missing_dir = row["missing_direction"]
+        threshold_parsed = _parse_threshold(row["threshold"], is_categorical)
+
+        current = bounds.get(feature)
+
+        if is_categorical:
+            # Left branch: categories in the split set
+            left_bounds = dict(bounds)
+            left_bounds[feature] = {
+                "categories": threshold_parsed,
+                "includes_nan": missing_dir == "left"
+            }
+
+            # Right branch: categories NOT in the split set
+            # Get all known categories from the dataset
+            all_cats = dataset[feature].dropna().unique().tolist()
+            right_cats = [c for c in all_cats if c not in threshold_parsed]
+            right_bounds = dict(bounds)
+            right_bounds[feature] = {
+                "categories": right_cats,
+                "includes_nan": missing_dir == "right"
+            }
+        else:
+            if isinstance(current, dict) and "min" in current:
+                current_min = current["min"]
+                current_max = current["max"]
+            else:
+                current_min = round(float(dataset[feature].min()), 3)
+                current_max = round(float(dataset[feature].max()), 3)
+
+            left_bounds = dict(bounds)
+            left_bounds[feature] = {
+                "min": current_min,
+                "max": threshold_parsed,
+                "includes_nan": missing_dir == "left"
+            }
+
+            right_bounds = dict(bounds)
+            right_bounds[feature] = {
+                "min": threshold_parsed,
+                "max": current_max,
+                "includes_nan": missing_dir == "right"
+            }
+
+        return recurse(row["left_child"], left_bounds) + recurse(row["right_child"], right_bounds)
+
+    root = tree_df[tree_df["node_depth"] == 1].iloc[0]["node_index"]
+    return recurse(root, {})
 
 ####################
 # Public Functions #
@@ -142,7 +217,7 @@ def get_not_detected_patterns(
         if mode == "cluster":
             detection_method = HDBSCAN()
         else:
-            detection_method = DecisionTreeClassifier(max_depth=3)
+            detection_method = None
 
     # --- Build mask for known pattern ---
     mask = pd.Series(True, index=dataset.index)
@@ -150,18 +225,19 @@ def get_not_detected_patterns(
 
     features = pattern["features"].keys()
 
-    df_pattern = dataset[features]
+    df_pattern = dataset[features].copy()
 
     not_detected_mask = ~mask
     df_not_detected = df_pattern[not_detected_mask]
 
     if len(df_not_detected) == 0:
         print(f"Pattern '{pattern['description']}' detected in all samples.")
-        return None, []
+        return []
+
+    continuous_features = get_numeric_features(df_not_detected)
+    categorical_features = get_categorical_features(df_not_detected)
 
     if mode == "cluster":
-        continuous_features = get_numeric_features(df_not_detected)
-        categorical_features = get_categorical_features(df_not_detected)
         preprocessed_not_detected, _, _, _ = _preprocess_features(
             df_not_detected, continuous_features, categorical_features
         )
@@ -172,11 +248,23 @@ def get_not_detected_patterns(
         if not unique_cluster_ids:
             print("Only noise detected.")
     elif mode == "tree":
+        print(mask)
+        df_pattern = df_pattern.copy()
         df_pattern["target"] = mask.astype(int)
-        detection_method.fit(df_pattern[features], df_pattern["target"])
-        rules = _extract_rules(detection_method, df_pattern[features], list(features))
-        print(rules)
-        return None, []
+
+        clf = lgb.LGBMClassifier(
+            max_depth=3,
+            n_estimators=1,
+            min_child_samples=5,
+            class_weight="balanced"
+        )
+        clf.fit(df_pattern[list(features)], df_pattern["target"], categorical_feature=categorical_features)
+
+        rules = _extract_rules_lgbm(clf, df_pattern, categorical_features)
+        if len(rules) == 1 and rules[0]["features"] == {}:
+            print("No patterns detected by the decision tree.")
+            return []
+        return rules
     else:
         raise ValueError(f"Unsupported mode: {mode}")
 
