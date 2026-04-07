@@ -96,26 +96,26 @@ def upload_modal():
             placeholder="Describe what this dataset contains..."
         )
 
-        state.columns = {}
+        columns = {}
         for key in df.columns:
-            state.columns[key] = {}
+            columns[key] = {}
             st.markdown(f"- **{key}**:")
 
             type_options = ["Categorical", "Binary", "Continuous Real", "Continuous Integer"]
 
-            state.columns[key]["type"] = st.selectbox(
+            columns[key]["type"] = st.selectbox(
                 f"Type of {key}",
                 type_options,
                 key=f"{key}_type"
             )
-            state.columns[key]["description"] = st.text_input(
+            columns[key]["description"] = st.text_input(
                 f"Description of {key}",
                 placeholder=f"Describe what the {key} column represents...",
                 key=f"{key}_desc"
             )
-            if state.columns[key]["type"] == "Categorical" \
-                or state.columns[key]["type"] == "Binary":
-                state.columns[key]["categories"] = st.text_input(
+            if columns[key]["type"] == "Categorical" \
+                or columns[key]["type"] == "Binary":
+                columns[key]["categories"] = st.text_input(
                     f"Categories for {key} (comma separated)",
                     placeholder=f"List the categories for {key}, separated by commas " +
                     "and provide an explanation when needed, by separating with -",
@@ -140,10 +140,10 @@ def upload_modal():
                         else
                         f"{key} -> {col['type']} ({col['description']})"
                     )
-                    for key, col in state.columns.items()
+                    for key, col in columns.items()
                 ]
                 state.context_features = "; ".join(context_features)
-                state.feature_context = str(state.columns)
+                state.feature_context = str(columns)
                 state.logger = RunLogger()
                 state.card = DataCard(
                     state.card_json["summary"]["dataset_name"],

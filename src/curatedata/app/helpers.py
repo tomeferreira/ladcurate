@@ -19,6 +19,7 @@ def handle_dataset_change(reset_report: bool = True):
     state.pop("problems_report", None)
     state.pop("report", None)
     state.pop("report_str", None)
+    state.pop("method_chosen_and_params", None)
     if reset_report:
         state.report, state.report_str = get_ydataprofiling_report_summary(
             state.current_df
