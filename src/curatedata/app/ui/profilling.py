@@ -396,7 +396,7 @@ def render_patterns():
 
     if "method_chosen_and_params" not in st.session_state:
         st.session_state.method_chosen_and_params = {
-            "method": "HDBSCAN" if st.session_state.current_df.isna().sum().sum() == 0 \
+            "method": "HDBSCAN" if st.session_state.operation_df.isna().sum().sum() == 0 \
                 else "DecisionTree",
             "params": {}
         }
@@ -589,6 +589,7 @@ def render_sample_data():
 def _reset_dataset():
     state = st.session_state
     state.current_df = state.df.copy()
+    state.operation_df = state.current_df.copy()
     state.changed = False
     handle_dataset_change()
 
