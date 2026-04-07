@@ -143,7 +143,6 @@ def upload_modal():
                     for key, col in columns.items()
                 ]
                 state.context_features = "; ".join(context_features)
-                state.feature_context = str(columns)
                 state.logger = RunLogger()
                 state.card = DataCard(
                     state.card_json["summary"]["dataset_name"],
