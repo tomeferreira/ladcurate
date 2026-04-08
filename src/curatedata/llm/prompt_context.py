@@ -24,7 +24,8 @@ def get_context_patterns(
           logger: RunLogger,
           temperature = 0.1,
           report: str | None = None,
-          verbose = False
+          verbose: bool = False,
+          max_retries: int = 5
     ) -> dict:
 
     system_prompt_template_path = config["paths"]["prompts"]["context_system"]
@@ -52,6 +53,7 @@ def get_context_patterns(
         schema = json.load(f)
 
     valid = False
+    attempt = 0
     while not valid:
 
         try:
@@ -59,6 +61,9 @@ def get_context_patterns(
         except Exception as e:
             print(f"Error getting response from model {llm_model}: {e}")
             print("Waiting 30s and trying again...")
+            if attempt >= max_retries:
+                raise Exception(f"Failed to get valid response from model {llm_model} after {max_retries} attempts")
+            attempt += 1
             time.sleep(30)
             continue
 

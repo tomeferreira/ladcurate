@@ -24,5 +24,6 @@ DATASET:
 
 **Constraints:**
 - Return only a JSON object with a top-level key "data_issues". Do not wrap it inside "DATASET".
+- Problems MUST not already be present on the "alerts" section of the report.
 
 **JSON Response:**

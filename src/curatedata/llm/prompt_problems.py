@@ -53,7 +53,8 @@ def get_data_problems(
           logger: RunLogger,
           temperature: float = 0.1,
           report: str | None = None,
-          verbose: bool = False
+          verbose: bool = False,
+          max_retries: int = 5
     ) -> dict:
 
     system_prompt_template_path = config["paths"]["prompts"]["problems_system"]
@@ -81,6 +82,7 @@ def get_data_problems(
         schema = json.load(f)
 
     valid = False
+    attempt = 0
     while not valid:
 
         try:
@@ -88,6 +90,9 @@ def get_data_problems(
         except Exception as e:
             print(f"Error getting response from model {llm_model}: {e}")
             print("Waiting 30s and trying again...")
+            if attempt >= max_retries:
+                raise Exception(f"Failed to get valid response from model {llm_model} after {max_retries} attempts")
+            attempt+=1
             time.sleep(30)
             continue
 

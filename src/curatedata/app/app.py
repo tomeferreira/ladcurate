@@ -7,6 +7,8 @@ from ui.data_issues import show_data_issues
 from ui.data_card_editor import show_data_card_editor
 from ui.data_card import show_data_card
 
+from _development_only import show_session_state
+
 from components.upload_modal import upload_modal
 
 st.set_page_config(
@@ -38,6 +40,9 @@ with st.sidebar:
 
     if st.button("📂 Load Dataset", width="stretch"):
         upload_modal()
+
+    if st.button("Show current session state"):
+        show_session_state()
 
     if "df" in st.session_state:
         st.markdown("---")
