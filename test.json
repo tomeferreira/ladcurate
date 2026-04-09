@@ -3,44 +3,54 @@
 	"Features": {
 		"Age": {
 			"type": "Continuous Integer",
-			"description": "years"
+			"description": "years",
+			"is_target": false
 		},
 		"BMI": {
 			"type": "Continuous Real",
-			"description": "kg/m2"
+			"description": "kg/m2",
+			"is_target": false
 		},
 		"Glucose": {
 			"type": "Continuous Integer",
-			"description": "mg/dL"
+			"description": "mg/dL",
+			"is_target": false
 		},
 		"Insulin": {
 			"type": "Continuous Real",
-			"description": "µU/mL"
+			"description": "µU/mL",
+			"is_target": false
 		},
 		"HOMA": {
 			"type":"Continuous Real",
-			"description":""
+			"description":"",
+			"is_target": false
 		},
 		"Leptin": {
 			"type":"Continuous Real",
-			"description":"(ng/mL)"
+			"description":"(ng/mL)",
+			"is_target": false
 		},
 		"Adiponectin": {
 			"type":"Continuous Real",
-			"description":"µg/mL"
+			"description":"µg/mL",
+			"is_target": false
 		},
 		"Resistin": {
 			"type":"Continuous Real",
-			"description":"ng/mL"
+			"description":"ng/mL",
+			"is_target": false
 		},
 		"MCP.1": {
 			"type":"Continuous Real",
-			"description":"pg/dL"
+			"description":"pg/dL",
+			"is_target": false
 		},
 		"Classification": {
 			"type":"Binary",
 			"description":"Target class, measures condition of patient",
-			"categories": "1=Healthy controls, 2=Patients"
+			"categories": "1=Healthy controls, 2=Patients",
+			"is_target": true
 		}
 	}
 }

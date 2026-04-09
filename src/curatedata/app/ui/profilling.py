@@ -456,9 +456,7 @@ def _undetected_pattern_config_modal():
         pattern = re.compile(r"^\d+_pattern_\d+$")
 
         for key in list(st.session_state.keys()):
-            print(f"Checking {key} in session state...")
             if pattern.match(key):
-                print(f"Deleting {key} from session state...")
                 st.session_state.pop(key, None)
 
         st.rerun()
