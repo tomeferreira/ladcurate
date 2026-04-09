@@ -1,4 +1,5 @@
 import streamlit as st
+import re
 import matplotlib.pyplot as plt
 
 from helpers import handle_dataset_change
@@ -137,6 +138,11 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
 
 
 def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
+    key = f"{i}_pattern_{j}"
+
+    if key not in st.session_state.undetected_selections:
+        st.session_state.undetected_selections[key] = False
+
     with st.container(border=True):
         check_col, pattern_col, occurrence_button, btn_col1, btn_col2, btn_col3 = st.columns([0.02, 0.4, 0.2, 0.11, 0.11, 0.16])
         with occurrence_button:
@@ -167,7 +173,12 @@ def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
             ):
                 pass
         with check_col:
-            selected = st.checkbox(" ", key=f"{i}_pattern_{j}")
+            selected = st.checkbox(
+                " ",
+                key=key,
+                value=st.session_state.undetected_selections[key]
+            )
+            st.session_state.undetected_selections[key] = selected
         with pattern_col:
             for feature, value in pattern["features"].items():
                 if isinstance(value, dict) and "min" in value and "max" in value:
@@ -440,6 +451,16 @@ def _undetected_pattern_config_modal():
     if st.button("Save and recalculate:", width="stretch"):
         st.session_state.pop("undetected_patterns", None)
         st.session_state.method_chosen_and_params = {"method": method, "params": params}
+        st.session_state.pop("undetected_selections",None)
+
+        pattern = re.compile(r"^\d+_pattern_\d+$")
+
+        for key in list(st.session_state.keys()):
+            print(f"Checking {key} in session state...")
+            if pattern.match(key):
+                print(f"Deleting {key} from session state...")
+                st.session_state.pop(key, None)
+
         st.rerun()
 
 def render_patterns():
@@ -486,7 +507,9 @@ def render_patterns():
 
     save_patterns = state.context_report.copy()
 
-    # Dar review a isto
+    if "undetected_selections" not in st.session_state:
+        st.session_state.undetected_selections = {}
+
     for i, (pattern_desc, undetected_patterns) in enumerate(state.undetected_patterns.items()):
         with st.expander(f"{pattern_desc}", expanded=False):
 

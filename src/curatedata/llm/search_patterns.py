@@ -43,6 +43,7 @@ def _preprocess_features(
     return x, scaler, encoder, ohe_columns
 
 def _format_cluster_rules(
+    n_samples: int,
     df_not_detected: pd.DataFrame,
     raw_labels: np.ndarray,
     continuous_features: list,
@@ -52,7 +53,7 @@ def _format_cluster_rules(
     patterns = []
     for cid in unique_cluster_ids:
         cluster_mask = raw_labels == (cid - 1)
-        pattern = {"features": {}, "description": "", "count": f"{cluster_mask.sum()}", "occurrence": "", "matching_rows": df_not_detected[cluster_mask].head(5).to_dict(orient="records")}
+        pattern = {"features": {}, "description": "", "count": int(cluster_mask.sum()), "percentage": round(cluster_mask.sum()/n_samples*100,2), "occurrence": "", "matching_rows": df_not_detected[cluster_mask].head(5).to_dict(orient="records")}
         cluster_data = df_not_detected[continuous_features + categorical_features][cluster_mask]
         for feat in continuous_features:
             pattern["features"][feat] = {
@@ -106,8 +107,6 @@ def _extract_rules_lgbm(clf, dataset: pd.DataFrame, categorical_features: list) 
 
         row = row.iloc[0]
 
-        print(row)
-
         # If it's a split node
         if pd.isna(row["split_feature"]):
             if row["value"] > 0:
@@ -136,7 +135,7 @@ def _extract_rules_lgbm(clf, dataset: pd.DataFrame, categorical_features: list) 
 
             for combo in product(*[feature_options[k] for k in feat_keys]):
                 features_out = dict(zip(feat_keys, combo))
-                pattern = {"features": features_out, "description": "", "count": "","occurrence": ""}
+                pattern = {"features": features_out, "description": "", "count": 0, "percentage": 0,"occurrence": ""}
                 mask = _search_pattern_helper(pattern, dataset)
                 count = int(mask.sum())
 
@@ -146,7 +145,8 @@ def _extract_rules_lgbm(clf, dataset: pd.DataFrame, categorical_features: list) 
                 rules.append({
                     "features": features_out,
                     "description": "",
-                    "count": f"{count}",
+                    "count": int(count),
+                    "percentage": round(count/total*100, 2),
                     "occurrence": ""
                 })
 
@@ -270,6 +270,7 @@ def get_not_detected_patterns(
         raise ValueError(f"Unsupported mode: {mode}")
 
     return _format_cluster_rules(
+                dataset.shape[0],
                 df_not_detected, raw_labels,
                 continuous_features, categorical_features,
                 unique_cluster_ids
@@ -300,7 +301,7 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
             {
                 "description": pattern["description"],
                 "occurrence": pattern["occurrence"],
-                "count": f"{count}",
+                "count": int(count),
                 "percentage": count/len(dataset)*100,
                 "features": pattern["features"],
                 "matching_rows": df_occurrence.head(5).to_dict(orient="records")
