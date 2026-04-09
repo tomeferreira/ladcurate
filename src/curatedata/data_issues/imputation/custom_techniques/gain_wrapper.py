@@ -2,6 +2,7 @@ from typing import Tuple
 from .base_wrapper import ImputerWrapper, ImputerRequiredDataset
 from .gain import GAIN
 import numpy as np
+import tensorflow.compat.v1 as tf
 
 
 class WrapperGAIN(ImputerWrapper):
@@ -44,6 +45,32 @@ class WrapperGAIN(ImputerWrapper):
         test_data = dataset.to_numpy().astype(np.float32)
         dataset.iloc[:, :] = self._model.predict(test_data)[:, :]
         return dataset
+
+    def cleanup(self):
+        """Explicitly free TensorFlow resources created by the underlying model.
+
+        Call this when you are done using the fitted `WrapperGAIN` instance.
+        """
+        try:
+            sess = getattr(self._model, 'sess', None)
+            if sess is not None:
+                try:
+                    sess.close()
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
+        try:
+            tf.reset_default_graph()
+        except Exception:
+            pass
+
+    def __del__(self):
+        try:
+            self.cleanup()
+        except Exception:
+            pass
 
     def set_params(self, **params):
         for param, value in params.items():

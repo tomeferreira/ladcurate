@@ -46,6 +46,8 @@ def impute_missing_values(
                 columns=x_test.columns,
                 index=x_test.index
             )
+            if name == "GAIN":
+                imputer.cleanup()
 
             data[name] = (x_train_imputed, x_test_imputed, y_train, y_test)
         else:
