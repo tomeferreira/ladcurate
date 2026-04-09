@@ -23,4 +23,4 @@ def static_llm_call(
         HumanMessage(content=user_prompt)
     ]
     response = llm.invoke(messages)
-    return response.content
+    return response

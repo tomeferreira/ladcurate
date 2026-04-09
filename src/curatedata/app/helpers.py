@@ -1,10 +1,12 @@
 import streamlit as st
+import logging
 
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.helpers import load_config
 
 from core.data_card_editor import get_dataset_snapshot, get_description_statistics
 
+log = logging.getLogger("streamlit_app")
 config = load_config()
 
 def auto_fill_card_json():
@@ -14,6 +16,7 @@ def auto_fill_card_json():
 
 
 def handle_dataset_change(reset_report: bool = True):
+    log.info("[Dataset Change] Dataset change detected. Resetting state and regenerating report.")
     state = st.session_state
     state.pop("undetected_patterns", None)
     state.pop("problems_report", None)
@@ -25,4 +28,5 @@ def handle_dataset_change(reset_report: bool = True):
             state.current_df
         )
     auto_fill_card_json()
+    log.info("[Dataset Change] Dataset changed. State reset and report regenerated.")
     st.rerun()

@@ -57,7 +57,9 @@ def get_context_patterns(
     while not valid:
 
         try:
+            start = time.perf_counter()
             response = static_llm_call(llm_model, system_prompt, user_prompt, temperature)
+            latency_ms = (time.perf_counter() - start) * 1000
         except Exception as e:
             print(f"Error getting response from model {llm_model}: {e}")
             print("Waiting 30s and trying again...")
@@ -67,7 +69,7 @@ def get_context_patterns(
             time.sleep(30)
             continue
 
-        content = response
+        content = response.content
 
         if verbose:
             print("=" * 50)
@@ -104,14 +106,32 @@ def get_context_patterns(
             print("Trying again...")
             continue
 
+    usage = response.response_metadata.get("token_usage", {})
+
     log = {
-        "model": llm_model,
-        "temp": temperature,
-        "top-k": None,
-        "system_prompt": system_prompt,
-        "user_prompt": user_prompt,
+        "llm_info": {
+                "model": llm_model,
+                "tokens": {
+                        "input": usage.get("prompt_tokens", 0),
+                        "output": usage.get("completion_tokens", 0),
+                        "total": usage.get("total_tokens", 0)
+                    },
+                "latency (ms)": latency_ms,
+                "params": {
+                    "temperature": temperature
+                },
+                "generation_id": response.id
+            },
+        "content":{
+            "prompts": {
+                "system": system_prompt,
+                "user": user_prompt
+            },
+            "response": data_dict
+        },
         "dataset": dataset_name,
-        "response": data_dict
+        "id": f"{dataset_name}_initial_context_patterns",
+        "type": "initial"
     }
 
     logger.log_step_json_report(step="patterns", report=log)
@@ -122,14 +142,14 @@ if __name__ == "__main__":
     df = pd.read_csv("datasets/bccoimbra.csv")
     log_dir = config["paths"]["logs"]
     logger = RunLogger(run_id="test_context",base_log_dir=log_dir)
-    report = get_ydataprofiling_report_summary(df)
+    # report = get_ydataprofiling_report_summary(df)
     prompt_dataset_info_path = os.path.join(
         config["paths"]["prompts"]["dataset_info"],
         "bccoimbra.json"
     )
     context = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
     get_context_patterns(
-        "arcee-ai/trinity-large-preview:free",
+        "openai/gpt-oss-120b:free",
         "bccoimbra",
         context,
         logger,

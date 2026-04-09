@@ -1,5 +1,5 @@
 import streamlit as st
-
+import logging
 
 from ui.profilling import show_profiling
 from ui.visualisation import show_visualisation
@@ -10,6 +10,12 @@ from ui.data_card import show_data_card
 from _development_only import show_session_state
 
 from components.upload_modal import upload_modal
+from src.curatedata.loggers.loggers import RunLogger
+
+log = logging.getLogger("streamlit_app")
+
+if "logger" not in st.session_state:
+    st.session_state.logger = RunLogger()
 
 st.set_page_config(
     page_title="Curate Data",
@@ -72,12 +78,17 @@ else:
         st.session_state.page = "Data Profiling"
 
     if st.session_state.page == "Data Profiling":
+        log.info("[General] Showing data profiling page.")
         show_profiling()
     elif st.session_state.page == "Visualisation":
+        log.info("[General] Showing visualisation page.")
         show_visualisation()
     elif st.session_state.page == "Data Issues":
+        log.info("[General] Showing data issues page.")
         show_data_issues()
     elif st.session_state.page == "Data Card Editor":
+        log.info("[General] Showing data card editor page.")
         show_data_card_editor()
     elif st.session_state.page == "Data Card":
+        log.info("[General] Showing data card page.")
         show_data_card()

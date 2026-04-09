@@ -1,7 +1,9 @@
 import streamlit as st
+import logging
 
 from components.caption_notes import show_caption, show_notes
 
+log = logging.getLogger("streamlit_app")
 state = st.session_state
 
 ### HELPETS ###
@@ -58,10 +60,12 @@ def show_summary_tab():
 
             if len(members) > 1:
                 if st.button("Remove", key=f"member_remove_{i}"):
+                    log.info("[Data Card Editor] Removing member: %s", member)
                     members.pop(i)
                     st.rerun()
 
     if st.button("+ Add person", key="member_add"):
+        log.info("[Data Card Editor] Adding a member")
         members.append({"name": "", "team": "", "role": roles[0]})
         st.rerun()
 
@@ -94,6 +98,7 @@ def show_dataset_overview_tab():
     custom = st.text_input("Add custom data subject", placeholder="Type and press Enter")
 
     if custom and custom not in state.data_subjects_options:
+        log.info("[Data Card Editor] Adding custom data subject: %s", custom)
         state.data_subjects_options.append(custom)
         st.rerun()
 
@@ -182,6 +187,7 @@ def show_example_of_data_points_tab():
     )
 
     if custom and custom not in state.data_modality_options:
+        log.info("[Data Card Editor] Adding custom data modality: %s", custom)
         state.data_modality_options.append(custom)
         st.rerun()
 
@@ -264,10 +270,12 @@ def show_terms_of_art_tab():
 
             if len(term) > 1:
                 if st.button("Remove", key=f"term_remove_{i}"):
+                    log.info("[Data Card Editor] Removing term of art: %s", term)
                     term.pop(i)
                     st.rerun()
 
     if st.button("+ Add term of art", key="term_add"):
+        log.info("[Data Card Editor] Adding a term of art")
         terms.append({"term": "", "definition": "", "source": "", "interpretation": ""})
         st.rerun()
 

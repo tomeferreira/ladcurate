@@ -6,6 +6,21 @@ import json
 from datetime import datetime
 from pathlib import Path
 from langchain_core.callbacks import BaseCallbackHandler
+import logging
+
+
+def setup_run_logger(run_dir):
+    logger = logging.getLogger("streamlit_app")
+    logger.setLevel(logging.DEBUG)
+
+    handler = logging.FileHandler(run_dir / "run.log", encoding="utf-8")
+    handler.setFormatter(logging.Formatter(
+        "%(asctime)s [%(levelname)s] %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S"
+    ))
+
+    logger.addHandler(handler)
+    return logger
 
 class RunLogger:
     """
@@ -16,6 +31,7 @@ class RunLogger:
         └── run_2026-03-10_14-32-05/
             ├── run_summary.json
             ├── patterns/
+            │   ├── conversation.jsonl
             │   └── pattern_report.json
             ├── problems/
             │   └── problem_report.json
@@ -46,6 +62,8 @@ class RunLogger:
         })
 
         print(f"[Logger] Run started. Logging to: {self.run_dir}")
+
+        self.log = setup_run_logger(self.run_dir)
 
     def get_run_id(self) -> str:
         """Returns the current run ID."""

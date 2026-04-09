@@ -1,4 +1,7 @@
 import streamlit as st
+import logging
+
+log = logging.getLogger("streamlit_app")
 
 @st.dialog("Comment and Save", width="small")
 def comment_and_save_modal():
@@ -10,7 +13,7 @@ def comment_and_save_modal():
         ########
         # TODO #
         ########
-        print("Image saved with comment:", comment)
+        log.info("[Visualisation] Image saved with comment: %s", comment)
         st.success("Image and comment saved successfully!")
     if st.button("✖ Cancel", width="stretch"):
         pass

@@ -1,6 +1,7 @@
 import streamlit as st
 import re
 import matplotlib.pyplot as plt
+import logging
 
 from helpers import handle_dataset_change
 from core.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns,
@@ -12,6 +13,7 @@ from src.curatedata.utils.helpers import get_numeric_features
 from src.curatedata.plotting.patterns import plot_pattern_ranges
 from src.curatedata.utils.helpers import load_config
 
+log = logging.getLogger("streamlit_app")
 config = load_config()
 
 def format_feature(name, value):
@@ -135,7 +137,6 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
                 counter+=1
 
                 html_col.markdown(html, unsafe_allow_html=True)
-
 
 def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
     key = f"{i}_pattern_{j}"
@@ -456,11 +457,10 @@ def _undetected_pattern_config_modal():
         pattern = re.compile(r"^\d+_pattern_\d+$")
 
         for key in list(st.session_state.keys()):
-            print(f"Checking {key} in session state...")
             if pattern.match(key):
-                print(f"Deleting {key} from session state...")
                 st.session_state.pop(key, None)
 
+        log.info("[Data Profiling] Undetected pattern search method/parameters updated. Triggering recalculation.")
         st.rerun()
 
 def render_patterns():
@@ -469,6 +469,7 @@ def render_patterns():
 
     if "context_report" not in state:
         with st.spinner("Checking data context..."):
+            log.info("[Data Profiling] Starting context pattern generation")
             llm_patterns, context_report = generate_context_patterns(
                 llm_model = config["llm_agents"]["pattern"],
                 dataset_name = st.session_state.card_json["summary"]["dataset_name"],
@@ -482,6 +483,7 @@ def render_patterns():
             )
             state.llm_patterns = llm_patterns
             state.context_report = context_report
+            log.info("[Data Profiling] Context pattern generation completed")
 
     _format_context_checking(state.context_report)
     st.markdown("---")
@@ -501,11 +503,16 @@ def render_patterns():
 
     if "undetected_patterns" not in state:
         with st.spinner("Searching for patterns not detected by the model..."):
+            log.info("[Data Profiling] Starting undetected pattern search with method: %s,"
+                     " parameters: %s", st.session_state.method_chosen_and_params["method"],
+                    st.session_state.method_chosen_and_params["params"]
+                )
             state.undetected_patterns = find_undetected_patterns(
                 state.llm_patterns["patterns"],
                 operation_df.copy(),
                 method_chosen_and_params=st.session_state.method_chosen_and_params
             )
+            log.info("[Data Profiling] Undetected pattern search completed.")
 
     save_patterns = state.context_report.copy()
 
@@ -543,6 +550,10 @@ def render_patterns():
                     selected.append(pattern)
 
             if selected:
+                log.info(
+                    "[Data Profilling] User selected %d undetected patterns related to '%s' for saving.",
+                    len(selected), pattern_desc
+                )
                 st.success(f"{len(selected)} pattern(s) selected.")
                 save_patterns.extend(selected)
 
@@ -553,6 +564,8 @@ def render_problems():
     st.markdown("### Data Problems")
 
     st.markdown("#### Automatically Detected Problems")
+
+    log.info("[Data Profiling] Starting automatic problem display.")
 
     data = get_automatic_problems(st.session_state)
 
@@ -567,10 +580,13 @@ def render_problems():
         }
     )
 
+    log.info("[Data Profiling] Automatic problem display completed.")
+
     st.markdown("#### LLM-based Problem Detection")
 
     if "problems_report" not in st.session_state:
         with st.spinner("Detecting data problems..."):
+            log.info("[Data Profiling] Starting LLM-based problem detection.")
             st.session_state.problems_report = get_data_problems(
                 llm_model=config["llm_agents"]["problems"],
                 dataset_name=st.session_state.card_json["summary"]["dataset_name"],
@@ -581,16 +597,21 @@ def render_problems():
                 logger=st.session_state.logger,
                 report=st.session_state.report_str
             )
+            log.info("[Data Profiling] LLM-based problem detection completed.")
 
     for data_issue in st.session_state.problems_report["data_issues"]:
         st.markdown(f"- **{data_issue["data_issue"]}**: {data_issue["reasoning"]}")
 
-    # Devia dar opção de deixar um comentário ou algo do genero do porquê do rerun, para a LLM ter isso em conta
+    # Devia dar opção de deixar um comentário ou algo do genero do porquê do rerun, 
+    # para a LLM ter isso em conta
     if st.button("Re-run LLM-based problem detection", width="stretch"):
+        log.info("[Data Profiling] User triggered re-run of LLM-based problem detection.")
         st.session_state.pop("problems_report", None)
         st.rerun()
 
 def render_overview():
+
+    log.info("[Data Profiling] Rendering dataset overview.")
 
     desc = st.session_state.report.get_description().table
     overview_data, variable_data = get_overview(desc)
@@ -620,9 +641,13 @@ def render_overview():
                     "Value": st.column_config.Column(label=" "),
                 }
         )
-        pass
+    
+    log.info("[Data Profiling] Dataset overview rendered.")
 
 def render_features():
+
+    log.info("[Data Profiling] Rendering feature statistics.")
+
     st.markdown("### Feature Statistics")
     desc = st.session_state.report.get_description().variables
     df = st.session_state.current_df
@@ -643,8 +668,12 @@ def render_features():
             c1.dataframe(stats_dict["summary_metrics"], width="stretch", hide_index=True)
             fig = create_feature_histogram(df, feature)
             c2.plotly_chart(fig)
+    
+    log.info("[Data Profiling] Feature statistics rendered.")
 
 def render_interactions():
+    log.info("[Data Profiling] Rendering feature interactions.")
+
     st.markdown("### Feature Interactions")
 
     numeric_cols = get_numeric_features(st.session_state.current_df)
@@ -659,13 +688,21 @@ def render_interactions():
     fig = create_interactions_plot(st.session_state.current_df, feature1, feature2)
     st.plotly_chart(fig, width="stretch")
 
+    log.info("[Data Profiling] Feature interactions rendered.")
+
 def render_correlations():
+    log.info("[Data Profiling] Rendering correlations.")
+
     st.markdown("### Correlations")
     fig = create_correlation_heatmap(st.session_state.report.get_description().correlations["auto"])
     st.pyplot(fig)
     plt.close(fig)
 
+    log.info("[Data Profiling] Correlations rendered.")
+
 def render_missing_data():
+    log.info("[Data Profiling] Rendering missing data analysis.")
+
     st.markdown("### Missing Data Analysis")
     df = st.session_state.current_df
 
@@ -691,8 +728,12 @@ def render_missing_data():
         fig = generate_missing_data_figure(df, "dendrogram")
         st.pyplot(fig)
         plt.close(fig)
+    
+    log.info("[Data Profiling] Missing data analysis rendered.")
 
 def render_duplicate_rows():
+    log.info("[Data Profiling] Rendering duplicate rows analysis.")
+
     st.markdown("### Duplicate Rows Analysis")
 
     dupes = st.session_state.current_df[st.session_state.current_df.duplicated()]
@@ -701,10 +742,16 @@ def render_duplicate_rows():
     else:
         st.warning(f"{len(dupes)} duplicate rows found.")
         st.dataframe(dupes, width="stretch")
+    
+    log.info("[Data Profiling] Duplicate rows analysis rendered.")
 
 def render_sample_data():
+    log.info("[Data Profiling] Rendering sample data.")
+
     st.markdown("### Sample Data")
     st.dataframe(st.session_state.current_df.head(10), width="stretch")
+
+    log.info("[Data Profiling] Sample data rendered.")
 
 def _reset_dataset():
     state = st.session_state
