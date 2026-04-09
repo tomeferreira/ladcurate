@@ -65,7 +65,7 @@ def show_missing_data():
 
     if ready:
         with st.spinner("Imputing missing values..."):
-            state.current_df, state.operation_df = impute_missing_values(
+            state.current_df = impute_missing_values(
                 df=state.df,
                 features_to_impute=columns_to_impute,
                 imputation_method="MICE"
@@ -80,11 +80,6 @@ def show_missing_data():
         st.markdown("**Imputed Dataset**")
         st.dataframe(
             state.current_df.head(20),
-            width='stretch'
-        )
-        st.markdown("**Imputed Dataset non imputed values as -9999**")
-        st.dataframe(
-            state.operation_df.head(20),
             width='stretch'
         )
 

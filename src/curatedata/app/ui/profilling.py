@@ -487,9 +487,11 @@ def render_patterns():
     st.markdown("---")
     st.markdown("### Searching for Undetected Patterns")
 
+    operation_df = st.session_state.current_df.copy().fillna(-9999)
+
     if "method_chosen_and_params" not in st.session_state:
         st.session_state.method_chosen_and_params = {
-            "method": "HDBSCAN" if st.session_state.operation_df.isna().sum().sum() == 0 \
+            "method": "HDBSCAN" if operation_df.isna().sum().sum() == 0 \
                 else "DecisionTree",
             "params": {}
         }
@@ -501,7 +503,7 @@ def render_patterns():
         with st.spinner("Searching for patterns not detected by the model..."):
             state.undetected_patterns = find_undetected_patterns(
                 state.llm_patterns["patterns"],
-                state.operation_df.copy(),
+                operation_df.copy(),
                 method_chosen_and_params=st.session_state.method_chosen_and_params
             )
 
@@ -707,7 +709,6 @@ def render_sample_data():
 def _reset_dataset():
     state = st.session_state
     state.current_df = state.df.copy()
-    state.operation_df = state.current_df.copy()
     state.changed = False
     handle_dataset_change()
 

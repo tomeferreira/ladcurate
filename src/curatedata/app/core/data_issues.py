@@ -31,8 +31,6 @@ def impute_missing_values(
         types = {col: df[col].dtype for col in df.columns}
         imputed_df = apply_types(imputed_df, types)
 
-        operation_ready_df = imputed_df.copy().fillna(-9999)
-
-        return imputed_df, operation_ready_df
+        return imputed_df
     else:
         raise ValueError(f"Imputation method '{imputation_method}' not supported.")

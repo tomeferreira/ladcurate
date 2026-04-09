@@ -128,7 +128,6 @@ def upload_modal():
             if uploaded:
                 state.df = df
                 state.current_df = df.copy()
-                state.operation_df = df.copy()
                 state.pop("card_json", None)
                 _init_card_json()
                 state.card_json["summary"]["dataset_name"] = Path(uploaded.name).stem
