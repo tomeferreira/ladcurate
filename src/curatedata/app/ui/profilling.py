@@ -5,106 +5,178 @@ from helpers import handle_dataset_change
 from core.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns,
                             find_undetected_patterns, get_numeric_feature_stats,
                             get_categorical_feature_stats, create_feature_histogram,
-                            create_interactions_plot, generate_missing_data_figure)
+                            create_interactions_plot, generate_missing_data_figure, get_automatic_problems)
 from src.curatedata.llm.prompt_problems import get_data_problems
 from src.curatedata.utils.helpers import get_numeric_features
-
 from src.curatedata.plotting.patterns import plot_pattern_ranges
+from src.curatedata.utils.helpers import load_config
 
-def _format_context_checking(context_checking_results: dict) -> str:
-    found = {k: v for k, v in context_checking_results.items() if v["matching_rows"]}
-    not_found = {k: v for k, v in context_checking_results.items() if not v["matching_rows"]}
+config = load_config()
 
-    context_str = "<div style='display: flex; flex-direction: column; gap: 24px;'>"
+def format_feature(name, value):
+    if value is None:
+        return f"{name}: N/A"
+    if isinstance(value, list):
+        return f"{name}: {', '.join(str(v) for v in value)}"
+    if isinstance(value, dict):
+        return f"{name}: [{value['min']}, {value['max']}]"
+    return f"{name}: {value}"
 
+def _format_context_checking(context_checking_results: list[dict]) -> None:
+
+    occurrence_order = {"COMMON": 0, "UNCOMMON": 1, "RARE": 2}
+
+    sorted_items = sorted(
+        context_checking_results,
+        key=lambda item: occurrence_order[item["occurrence"]]
+    )
+
+    found = [item for item in sorted_items if item["matching_rows"]]
+    not_found = [item for item in sorted_items if not item["matching_rows"]]
+
+    counter = 0
     for group_title, group in [("Found Patterns", found), ("Not Found Patterns", not_found)]:
         if not group:
             continue
-        context_str += f"<h4 style='margin: 0;'>{group_title}</h4>"
-        for pattern_desc, pattern_info in group.items():
-            if pattern_info["occurrence"] == "COMMON":
-                color = "#2ca24c"
-            elif pattern_info["occurrence"] == "UNCOMMON":
-                color = "#e6a23c"
-            elif pattern_info["occurrence"] == "RARE":
-                color = "#e83838"
-            else:
-                raise ValueError(f"Unknown occurrence type: {pattern_info['occurrence']}")
-            context_str += "<div style='display: flex; align-items: center; gap: 20px;'>"
-            context_str += (
-                "<div style='\n"
-                "min-width: 120px;\n"
-                "height: 120px;\n"
-                f"border: 4px solid {color};\n"
-                "border-radius: 50%;\n"
-                "display: flex;\n"
-                "align-items: center;\n"
-                "justify-content: center;\n"
-                f"color: {color};\n"
-                "font-weight: bold;\n"
-                "font-size: 20px;'>\n"
-                f"{pattern_info['occurrence']}\n"
-                "</div>\n"
-            )
-            context_str += "<div style='display: flex; flex-direction: column; gap: 4px;'>"
-            context_str += f"<h3 style='margin: 0;'>{pattern_desc}</h3>"
-            context_str += f"<p style='margin: 0;'>Count: {pattern_info['count']}</p>"
-            context_str += (
-                    "<p style='margin: 0;'>"
-                    f"Percentage: {round(pattern_info["percentage"], 2)}%"
-                    "</p>"
+
+        st.markdown(f"### {group_title}")
+
+        for pattern in group:
+            with st.expander(pattern["description"], expanded=True):
+
+                html_col, btn_col1, btn_col2, btn_col3 = st.columns([0.7, 0.1, 0.1, 0.1])
+                with btn_col1:
+                    if st.button(
+                        "👁 Ignore",
+                        key=f"ignore_{counter}",
+                        help="Ignore this pattern"
+                    ):
+                        pass
+                with btn_col2:
+                    if st.button(
+                        "✖ Remove",
+                        key=f"remove_{counter}",
+                        help="Remove samples matching this pattern"
+                    ):
+                        pass
+                with btn_col3:
+                    if st.button(
+                        "➕ Create samples",
+                        key=f"create_{counter}",
+                        help="Synthetically create samples for this pattern"
+                    ):
+                        pass
+
+                # --- Occurrence badge + details ---
+                if pattern["occurrence"] == "COMMON":
+                    color = "#2ca24c"
+                elif pattern["occurrence"] == "UNCOMMON":
+                    color = "#e6a23c"
+                elif pattern["occurrence"] == "RARE":
+                    color = "#e83838"
+                else:
+                    raise ValueError(f"Unknown occurrence type: {pattern['occurrence']}")
+
+                features_items = "".join(
+                    f"<li>{format_feature(name, val)}</li>"
+                    for name, val in pattern["features"].items()
                 )
-            context_str += (
-                "<p style='margin: 0;'>"
-                f"Features: {', '.join(pattern_info['features'])}</p>"
-            )
-            if pattern_info["matching_rows"]:
-                headers = pattern_info["matching_rows"][0].keys()
-                context_str += "<details style='margin-top: 6px;'>"
-                context_str += (
-                    "<summary style='cursor: pointer; font-weight: bold;'>"
-                    "Matching Rows (up to 5)</summary>"
+
+                html = (
+                    "<div style='display: flex; align-items: center; gap: 20px;'>"
+
+                    # Badge
+                    f"<div style='"
+                    f"min-width: 120px; height: 120px; "
+                    f"border: 4px solid {color}; border-radius: 50%;"
+                    f"display: flex; align-items: center; justify-content: center;"
+                    f"color: {color}; font-weight: bold; font-size: 20px;'>"
+                    f"{pattern['occurrence']}"
+                    f"</div>"
+
+                    # Details
+                    "<div style='display: flex; flex-direction: column; gap: 4px;'>"
+                    f"<p style='margin: 0;'>Count: {pattern['count']}</p>"
+                    f"<p style='margin: 0;'>Percentage: {round(pattern['percentage'], 2)}%</p>"
+                    "<p style='margin: 0;'>Features:</p>"
+                    f"<ul style='margin: 0;'>{features_items}</ul>"
+                    "</div>"
+
+                    "</div>"
                 )
-                context_str += (
-                    "<table style='border-collapse: collapse; margin-top: 6px; font-size: 13px;'>"
-                )
-                context_str += "<tr>"
-                for col in headers:
-                    context_str += (
-                        "<th style='border: 1px solid #555; padding: 4px 10px; text-align: left;"
-                        f"background-color: #2a2a2a;'>{col}</th>"
+
+                # --- Matching rows table ---
+                if pattern["matching_rows"]:
+                    headers = pattern["matching_rows"][0].keys()
+                    table_html = (
+                        "<details style='margin-top: 12px;'>"
+                        "<summary style='cursor: pointer; font-weight: bold;'>"
+                        "Matching Rows (up to 5)</summary>"
+                        "<table style='border-collapse: collapse; "
+                        "margin-top: 6px; font-size: 13px;'>"
+                        "<tr>"
                     )
-                context_str += "</tr>"
-                for row in pattern_info["matching_rows"]:
-                    context_str += "<tr>"
-                    for val in row.values():
-                        context_str += (
-                            "<td style='border: 1px solid #555; padding: 4px 10px;'>"
-                            f"{val}</td>"
+                    for col in headers:
+                        table_html += (
+                            f"<th style='border: 1px solid #555; "
+                            f"padding: 4px 10px; text-align: left;"
+                            f"background-color: #2a2a2a;'>{col}</th>"
                         )
-                    context_str += "</tr>"
-                context_str += "</table>"
-                context_str += "</details>"
-            context_str += "</div>"
-            context_str += "</div>"
+                    table_html += "</tr>"
+                    for row in pattern["matching_rows"]:
+                        table_html += "<tr>"
+                        for val in row.values():
+                            table_html += f"<td style='border: 1px solid #555; padding: 4px 10px;'>{val}</td>"
+                        table_html += "</tr>"
+                    table_html += "</table></details>"
+                    html += table_html
+                
+                counter+=1
 
-    context_str += "</div>"
-    return context_str
+                html_col.markdown(html, unsafe_allow_html=True)
 
-def _render_undetected_pattern_card(pattern: dict, key: str) -> bool:
+
+def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
     with st.container(border=True):
-        col1, col2 = st.columns([0.1, 0.9])
-        with col1:
-            selected = st.checkbox(" ", key=key)
-        with col2:
+        check_col, pattern_col, occurrence_button, btn_col1, btn_col2, btn_col3 = st.columns([0.02, 0.4, 0.2, 0.11, 0.11, 0.16])
+        with occurrence_button:
+            pattern["occurrence"] = st.selectbox(
+                "Occurrence",
+                options=["COMMON", "UNCOMMON", "RARE"],
+                key=f"{i}_{j}_occurrence"
+            )
+        with btn_col1:
+            if st.button(
+                "👁 Ignore",
+                key=f"{i}_ignore_{j}",
+                help="Ignore this pattern"
+            ):
+                pass
+        with btn_col2:
+            if st.button(
+                "✖ Remove",
+                key=f"{i}_remove_{j}",
+                help="Remove samples matching this pattern"
+            ):
+                pass
+        with btn_col3:
+            if st.button(
+                "➕ Create samples",
+                key=f"{i}_create_{j}",
+                help="Synthetically create samples for this pattern"
+            ):
+                pass
+        with check_col:
+            selected = st.checkbox(" ", key=f"{i}_pattern_{j}")
+        with pattern_col:
             for feature, value in pattern["features"].items():
                 if isinstance(value, dict) and "min" in value and "max" in value:
-                    st.markdown(f"- **{feature}**: between {value['min']} and {value['max']}")
+                    st.markdown(f"- {feature}: [{value['min']}, {value['max']}]")
                 elif isinstance(value, list):
-                    st.markdown(f"- **{feature}**: in {', '.join(map(str, value))}")
+                    st.markdown(f"- {feature}: {', '.join(map(str, value))}")
                 else:
-                    st.markdown(f"- **{feature}**: {value}")
-            st.caption(f"Contains {pattern['occurrence']} samples.")
+                    st.markdown(f"- {feature}: {value}")
+            st.caption(f"Contains {pattern['count']} samples.")
     return selected
 
 @st.dialog("Change method / parameters", width="medium")
@@ -377,7 +449,7 @@ def render_patterns():
     if "context_report" not in state:
         with st.spinner("Checking data context..."):
             llm_patterns, context_report = generate_context_patterns(
-                llm_model = "arcee-ai/trinity-large-preview:free",
+                llm_model = config["llm_agents"]["pattern"],
                 dataset_name = st.session_state.card_json["summary"]["dataset_name"],
                 context = {
                     "Context": st.session_state.card_json["summary"]["dataset_description"],
@@ -390,7 +462,7 @@ def render_patterns():
             state.llm_patterns = llm_patterns
             state.context_report = context_report
 
-    st.markdown(_format_context_checking(state.context_report), unsafe_allow_html=True)
+    _format_context_checking(state.context_report)
     st.markdown("---")
     st.markdown("### Searching for Undetected Patterns")
 
@@ -406,47 +478,48 @@ def render_patterns():
 
     if "undetected_patterns" not in state:
         with st.spinner("Searching for patterns not detected by the model..."):
-            print(st.session_state.method_chosen_and_params)
             state.undetected_patterns = find_undetected_patterns(
                 state.llm_patterns["patterns"],
                 state.operation_df.copy(),
                 method_chosen_and_params=st.session_state.method_chosen_and_params
             )
 
-    save_patterns = state.llm_patterns["patterns"]
+    save_patterns = state.context_report.copy()
 
+    # Dar review a isto
     for i, (pattern_desc, undetected_patterns) in enumerate(state.undetected_patterns.items()):
-        st.markdown(f"#### {pattern_desc}")
+        with st.expander(f"{pattern_desc}", expanded=False):
 
-        if not undetected_patterns:
-            st.markdown("_No undetected patterns found._")
-            continue
+            if not undetected_patterns:
+                st.markdown("_No undetected patterns found._")
+                continue
 
-        parent_pattern = next(
-            (p for p in state.llm_patterns["patterns"] if p["description"] == pattern_desc),
-            None
-        )
+            parent_pattern = next(
+                (p for p in state.llm_patterns["patterns"] if p["description"] == pattern_desc),
+                None
+            )
 
-        full_patterns = [parent_pattern] if parent_pattern else []
-        labels = ["Detected Pattern"] if parent_pattern else []
-        for j, p in enumerate(undetected_patterns):
-            full_patterns.append(p)
-            labels.append(f"Undetected Pattern {j+1}")
+            full_patterns = [parent_pattern] if parent_pattern else []
+            labels = ["Detected Pattern"] if parent_pattern else []
+            for j, p in enumerate(undetected_patterns):
+                full_patterns.append(p)
+                labels.append(f"Undetected Pattern {j+1}")
 
-        fig = plot_pattern_ranges(full_patterns, labels=labels)
-        if fig:
-            st.plotly_chart(fig, width='stretch', key=f"{i}_fig")
+            fig = plot_pattern_ranges(full_patterns, labels=labels)
+            if fig:
+                st.plotly_chart(fig, width='stretch', key=f"{i}_fig")
 
-        st.markdown("**Possibly undetected patterns** — select any that might be a pattern:")
-        selected = []
-        for j, pattern in enumerate(undetected_patterns):
-            checked = _render_undetected_pattern_card(pattern, key=f"{i}_pattern_{j}")
-            if checked:
-                selected.append(pattern)
+            st.markdown("**Possibly undetected patterns** — select any that might be a pattern:")
+            selected = []
+            for j, pattern in enumerate(undetected_patterns):
+                pattern["description"] = f"LLM-undetected pattern related to: {pattern_desc}"
+                checked = _render_undetected_pattern_card(pattern, i, j)
+                if checked:
+                    selected.append(pattern)
 
-        if selected:
-            st.success(f"{len(selected)} pattern(s) selected.")
-            save_patterns.extend(selected)
+            if selected:
+                st.success(f"{len(selected)} pattern(s) selected.")
+                save_patterns.extend(selected)
 
     st.session_state.card_json["dataset_overview"]["patterns"] = save_patterns
 
@@ -454,10 +527,27 @@ def render_problems():
     """Placeholder for problem detection and visualization."""
     st.markdown("### Data Problems")
 
+    st.markdown("#### Automatically Detected Problems")
+
+    data = get_automatic_problems(st.session_state)
+
+    st.dataframe(
+        data,
+        width='stretch',
+        hide_index=True,
+        column_config={
+            "Problem": st.column_config.TextColumn(width="small"),
+            "Occurs": st.column_config.TextColumn(width="small"),
+            "Details": st.column_config.TextColumn(width="large")
+        }
+    )
+
+    st.markdown("#### LLM-based Problem Detection")
+
     if "problems_report" not in st.session_state:
         with st.spinner("Detecting data problems..."):
             st.session_state.problems_report = get_data_problems(
-                llm_model="arcee-ai/trinity-large-preview:free",
+                llm_model=config["llm_agents"]["problems"],
                 dataset_name=st.session_state.card_json["summary"]["dataset_name"],
                 context={
                     "Context": st.session_state.card_json["summary"]["dataset_description"],
@@ -469,6 +559,11 @@ def render_problems():
 
     for data_issue in st.session_state.problems_report["data_issues"]:
         st.markdown(f"- **{data_issue["data_issue"]}**: {data_issue["reasoning"]}")
+
+    # Devia dar opção de deixar um comentário ou algo do genero do porquê do rerun, para a LLM ter isso em conta
+    if st.button("Re-run LLM-based problem detection", width="stretch"):
+        st.session_state.pop("problems_report", None)
+        st.rerun()
 
 def render_overview():
 

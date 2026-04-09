@@ -53,7 +53,7 @@ def generate_context_patterns(
         logger: RunLogger,
         report: str,
         dataset: pd.DataFrame
-    ) -> tuple[dict, dict]:
+    ) -> tuple[dict, list]:
     llm_patterns = get_context_patterns(
         llm_model=llm_model,
         dataset_name=dataset_name,
@@ -161,3 +161,12 @@ def generate_missing_data_figure(df, plot_type: str):
         msno.dendrogram(df, ax=ax, fontsize=8)
     fig.tight_layout(pad=4.0)
     return fig
+
+def get_automatic_problems(state) -> pd.DataFrame:
+
+    alerts = state.report.get_description().alerts
+    data = {
+        "Problem": [str(alert) for alert in alerts],
+    }
+
+    return pd.DataFrame(data)

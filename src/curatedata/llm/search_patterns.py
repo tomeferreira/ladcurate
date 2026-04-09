@@ -52,7 +52,7 @@ def _format_cluster_rules(
     patterns = []
     for cid in unique_cluster_ids:
         cluster_mask = raw_labels == (cid - 1)
-        pattern = {"features": {}, "description": "", "occurrence": f"{cluster_mask.sum()} samples"}
+        pattern = {"features": {}, "description": "", "count": f"{cluster_mask.sum()}", "occurrence": "", "matching_rows": df_not_detected[cluster_mask].head(5).to_dict(orient="records")}
         cluster_data = df_not_detected[continuous_features + categorical_features][cluster_mask]
         for feat in continuous_features:
             pattern["features"][feat] = {
@@ -136,7 +136,7 @@ def _extract_rules_lgbm(clf, dataset: pd.DataFrame, categorical_features: list) 
 
             for combo in product(*[feature_options[k] for k in feat_keys]):
                 features_out = dict(zip(feat_keys, combo))
-                pattern = {"features": features_out, "description": "", "occurrence": ""}
+                pattern = {"features": features_out, "description": "", "count": "","occurrence": ""}
                 mask = _search_pattern_helper(pattern, dataset)
                 count = int(mask.sum())
 
@@ -146,7 +146,8 @@ def _extract_rules_lgbm(clf, dataset: pd.DataFrame, categorical_features: list) 
                 rules.append({
                     "features": features_out,
                     "description": "",
-                    "occurrence": f"{count} samples ({round(count/total*100, 2)}%)"
+                    "count": f"{count}",
+                    "occurrence": ""
                 })
 
             return rules
@@ -284,7 +285,7 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
         - matching_rows: a sample of the rows that match the pattern
     """
 
-    pattern_info = dict()
+    pattern_info = list()
 
     for pattern in patterns:
         mask = pd.Series(True, index=dataset.index)
@@ -295,13 +296,16 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
 
         df_occurrence = dataset[mask]
 
-        pattern_info[pattern["description"]] = {
-            "occurrence": pattern["occurrence"],
-            "count": count,
-            "percentage": count/len(dataset)*100,
-            "features": pattern["features"],
-            "matching_rows": df_occurrence.head().to_dict(orient="records")
-        }
+        pattern_info.append(
+            {
+                "description": pattern["description"],
+                "occurrence": pattern["occurrence"],
+                "count": f"{count}",
+                "percentage": count/len(dataset)*100,
+                "features": pattern["features"],
+                "matching_rows": df_occurrence.head(5).to_dict(orient="records")
+            }
+        )
 
     return pattern_info
 

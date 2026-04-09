@@ -22,3 +22,5 @@ paths:
   logs: "src\\curatedata\\logs"
 llm_agents:
   advisor: "arcee-ai/trinity-large-preview:free"
+  problems: "openai/gpt-oss-120b:free"
+  pattern: "openai/gpt-oss-120b:free"

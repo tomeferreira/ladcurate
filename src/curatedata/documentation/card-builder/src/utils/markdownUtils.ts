@@ -23,7 +23,7 @@ import { gfm, gfmHtml } from "micromark-extension-gfm";
 /** Uses micromark to convert GitHub-flavored markdown to HTML */
  export function markdownToHTML(markdown: string): string {
   return micromark(markdown, {
-    allowDangerousHtml: false,
+    allowDangerousHtml: true,
     extensions: [gfm()],
     htmlExtensions: [gfmHtml()]
   });

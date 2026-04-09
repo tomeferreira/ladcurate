@@ -5,6 +5,7 @@ Module to define the DataCard class for dataset documentation.
 import os
 import json
 import subprocess
+import nh3
 from pathlib import Path
 from typeguard import typechecked
 
@@ -55,6 +56,25 @@ class DataCard():
     ############################
     #         Helpers          #
     ############################
+
+    @typechecked
+    def _sanitize_card_json(self, card_json: dict) -> dict:
+        return {
+            self._sanitize_value(k): self._sanitize_value(v)
+            for k, v in card_json.items()
+        }
+
+    def _sanitize_value(self, value):
+        if isinstance(value, dict):
+            return self._sanitize_card_json(value)
+        elif isinstance(value, list):
+            return [self._sanitize_value(item) for item in value]
+        elif isinstance(value, str):
+            return nh3.clean(value, tags=set())
+        elif isinstance(value, (int, float, bool)) or value is None:
+            return value
+        else:
+            raise ValueError(f"Unexpected type in card JSON: {type(value)}")
 
     @typechecked
     def _format_general_overview(
@@ -148,27 +168,102 @@ class DataCard():
                          ![Performance Comparison]({performance_path})\n"""
         return comparison
 
+    # @typechecked
+    # def _format_patterns(self, patterns: list) -> str:
+    #     context_str = ""
+    #     for i, pattern in enumerate(patterns):
+    #         context_str_aux = f"**Pattern {i+1}:** {pattern["description"]}\n\n"
+    #         context_str_aux += "Features:\n"
+    #         for feature in pattern["features"]:
+    #             context_str_aux += f"- {feature}\n"
+    #             if isinstance(pattern["features"][feature], dict) \
+    #                     and "min" in pattern["features"][feature] \
+    #                     and "max" in pattern["features"][feature]:
+    #                 context_str_aux += (
+    #                     f"  - Range: {pattern['features'][feature]['min']} "
+    #                     f"- {pattern['features'][feature]['max']}\n\n"
+    #                 )
+    #             elif isinstance(pattern["features"][feature], list):
+    #                 context_str_aux += f"  - Values: {', '.join(pattern['features'][feature])}\n\n"
+    #             else:
+    #                 context_str_aux += f"  - Value: {pattern['features'][feature]}\n\n"
+    #         context_str_aux += f"Occurrence: {pattern['occurrence']}\n\n"
+    #         context_str += context_str_aux + "\n\n"
+
+    #     return context_str
+
     @typechecked
     def _format_patterns(self, patterns: list) -> str:
-        context_str = ""
-        for i, pattern in enumerate(patterns):
-            context_str_aux = f"**Pattern {i+1}:** {pattern["description"]}\n\n"
-            context_str_aux += "Features:\n"
-            for feature in pattern["features"]:
-                context_str_aux += f"- {feature}\n"
-                if isinstance(pattern["features"][feature], dict) \
-                        and "min" in pattern["features"][feature] \
-                        and "max" in pattern["features"][feature]:
-                    context_str_aux += (
-                        f"  - Range: {pattern['features'][feature]['min']} "
-                        f"- {pattern['features'][feature]['max']}\n\n"
+
+        context_str = "<div style='display: flex; flex-direction: column; gap: 24px;'>"
+
+        for i, pattern_info in enumerate(patterns):
+            if pattern_info["occurrence"] == "COMMON":
+                color = "#2ca24c"
+            elif pattern_info["occurrence"] == "UNCOMMON":
+                color = "#e6a23c"
+            elif pattern_info["occurrence"] == "RARE":
+                color = "#e83838"
+            else:
+                raise ValueError(f"Unknown occurrence type: {pattern_info['occurrence']}")
+            context_str += "<div style='display: flex; align-items: center; gap: 20px;'>"
+            context_str += (
+                "<div style='\n"
+                "min-width: 120px;\n"
+                "height: 120px;\n"
+                f"border: 4px solid {color};\n"
+                "border-radius: 50%;\n"
+                "display: flex;\n"
+                "align-items: center;\n"
+                "justify-content: center;\n"
+                f"color: {color};\n"
+                "font-weight: bold;\n"
+                "font-size: 20px;'>\n"
+                f"{pattern_info['occurrence']}\n"
+                "</div>\n"
+            )
+            context_str += "<div style='display: flex; flex-direction: column; gap: 4px;'>"
+            context_str += f"<h3 style='margin: 0;'><b>Pattern {i+1}:</b> {pattern_info["description"]}</h3>"
+            context_str += f"<p style='margin: 0;'>Count: {pattern_info['count']}</p>"
+            context_str += (
+                    "<p style='margin: 0;'>"
+                    f"Percentage: {round(pattern_info["percentage"], 2)}%"
+                    "</p>"
+                )
+            context_str += (
+                "<p style='margin: 0;'>"
+                f"Features: {', '.join(pattern_info['features'])}</p>"
+            )
+            if pattern_info["matching_rows"]:
+                headers = pattern_info["matching_rows"][0].keys()
+                context_str += "<details style='margin-top: 6px;'>"
+                context_str += (
+                    "<summary style='cursor: pointer; font-weight: bold;'>"
+                    "Matching Rows (up to 5)</summary>"
+                )
+                context_str += (
+                    "<table style='border-collapse: collapse; margin-top: 6px; font-size: 13px;'>"
+                )
+                context_str += "<tr>"
+                for col in headers:
+                    context_str += (
+                        "<th style='border: 1px solid #555; padding: 4px 10px; text-align: left;"
+                        f"background-color: #2a2a2a;'>{col}</th>"
                     )
-                elif isinstance(pattern["features"][feature], list):
-                    context_str_aux += f"  - Values: {', '.join(pattern['features'][feature])}\n\n"
-                else:
-                    context_str_aux += f"  - Value: {pattern['features'][feature]}\n\n"
-            context_str_aux += f"Occurrence: {pattern['occurrence']}\n\n"
-            context_str += context_str_aux + "\n\n"
+                context_str += "</tr>"
+                for row in pattern_info["matching_rows"]:
+                    context_str += "<tr>"
+                    for val in row.values():
+                        context_str += (
+                            "<td style='border: 1px solid #555; padding: 4px 10px;'>"
+                            f"{val}</td>"
+                        )
+                    context_str += "</tr>"
+                context_str += "</table>"
+                context_str += "</details>"
+            context_str += "</div>"
+            context_str += "</div>"
+        context_str += "</div>\n\n"
 
         return context_str
 
@@ -500,6 +595,10 @@ class DataCard():
         output_json = Path(self.save_path) / f"{self.dataset_name}.json"
         with output_json.open("w", encoding="utf-8") as f:
             json.dump(card_json, f, indent=4)
+
+        card_json = self._sanitize_card_json(card_json)
+
+        print(f"Sanitized card JSON: {json.dumps(card_json, indent=4)}")
 
         if "summary" in card_json:
             self.update_summary(
