@@ -1,0 +1,38 @@
+**Dataset Context:**
+{{ context }}
+
+**Features (Last feature is target):**
+{{ features }}
+
+Using domain knowledge and reasonable statistical assumptions, identify patterns likely to exist in this dataset.
+
+Follow this schema strictly:
+```json
+CATEGORICAL_VALUE: String | Number
+RANGE:
+{
+  "min": Number,
+  "max": Number
+}
+PATTERN:
+{
+"features": {
+    "<feature_name>": CATEGORICAL_VALUE 
+					| RANGE 
+					| List[CATEGORICAL_VALUE]
+},
+"label": Int | String | null,
+"description": String,
+"occurrence": String "RARE" | "UNCOMMON" | "COMMON"
+}
+DATASET:
+{    
+"patterns": [PATTERN]
+}
+```
+
+**Constraints:**
+- "features" must be a single JSON object. Do NOT return a list. Do NOT wrap features inside [] under any circumstance.
+- Return only a JSON object with a top-level key "patterns". Do not wrap it inside "DATASET".
+
+**JSON Response:**

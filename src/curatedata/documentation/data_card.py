@@ -1,0 +1,732 @@
+"""
+Module to define the DataCard class for dataset documentation.
+"""
+
+import os
+import json
+import subprocess
+import nh3
+from pathlib import Path
+from typeguard import typechecked
+
+class DataCard():
+    """
+    Class to create and manage a data card for dataset documentation.
+    Planned structure (According to Data Card Playbook sections):
+        - update_summary;
+        - update_authorship;
+        - update_dataset_overview;
+        - update_example_data_points;
+        - update_motivations_and_intentions;
+        - update_access_retention_and_wipeout;
+        - update_provenance;
+        - update_human_and_other_sensitive_attributes;
+        - update_extended_use;
+        - update_transformations;
+        - update_annotations_and_labeling;
+        - update_validation_types;
+        - update_sampling_methods;
+        - update_known_applications_and_benchmarks;
+        - update_terms_of_art;
+        - update_reflections_on_data.
+    All of them will receive a Dictionary with the information to be added / updated in the card,
+    and will be responsible for formatting it and adding it to the card info.
+    """
+
+    @typechecked
+    def __init__(
+        self,
+        dataset_name: str,
+        card_path: str | None = None,
+        save_path: str = "output"
+    ):
+        self.dataset_name = dataset_name
+        self.save_path = save_path
+        self.stats = None
+
+        self.markdown={}
+
+        os.makedirs(save_path, exist_ok=True)
+
+        if card_path is None:
+            self.card_path = os.path.join(save_path,"data_card_" + self.dataset_name + ".md")
+        else:
+            self.card_path = card_path
+
+    ############################
+    #         Helpers          #
+    ############################
+
+    @typechecked
+    def _sanitize_card_json(self, card_json: dict) -> dict:
+        return {
+            self._sanitize_value(k): self._sanitize_value(v)
+            for k, v in card_json.items()
+        }
+
+    def _sanitize_value(self, value):
+        if isinstance(value, dict):
+            return self._sanitize_card_json(value)
+        elif isinstance(value, list):
+            return [self._sanitize_value(item) for item in value]
+        elif isinstance(value, str):
+            return nh3.clean(value, tags=set())
+        elif isinstance(value, (int, float, bool)) or value is None:
+            return value
+        else:
+            raise ValueError(f"Unexpected type in card JSON: {type(value)}")
+
+    @typechecked
+    def _format_general_overview(
+        self,
+        overview_info: dict
+    ) -> str:
+
+        general_stats = "Category | Data\n--- | ---\n"
+        if "size_of_dataset" in overview_info:
+            general_stats += f"Size of dataset | {overview_info['size_of_dataset']}\n"
+        general_stats += f"Nº rows | {overview_info['number_of_rows']}\n"
+        general_stats += f"Nº features | {overview_info['number_of_features']}\n"
+        if "number_of_classes" in overview_info:
+            general_stats += f"Nº classes | {overview_info['number_of_classes']}\n"
+        general_stats += f"Nº missing cells | {overview_info['missing_values_count']}\n"
+        general_stats += f"% of missing cells | {overview_info['missing_values_percentage']}\n"
+        general_stats += f"Nº duplicate rows | {overview_info['duplicate_rows_count']}\n"
+        general_stats += f"% of duplicate rows | {overview_info['duplicate_rows_percentage']}\n"
+
+        return general_stats
+
+    @typechecked
+    def _format_feature_statistics(
+        self,
+        features: dict
+    ) -> str:
+
+        feature_statistics = "Statistic"
+        aux_str = "\n ---"
+        for feature in features.keys():
+            feature_statistics += f" | {feature}"
+            aux_str += " | ---"
+        feature_statistics += aux_str + "\n"
+
+        list_of_statistics = ["count", "mean", "std", "min", "25%", "50%", "75%", "max", "mode"]
+
+        for stat in list_of_statistics:
+            feature_statistics += f"{stat}"
+            for feature in features.keys():
+                if stat in features[feature].keys():
+                    feature_statistics += f" | {features[feature][stat]}"
+                else:
+                    feature_statistics += " | N/A"
+            feature_statistics += "\n"
+
+        return feature_statistics
+
+    @typechecked
+    def _format_missing_data_per_feature(
+        self
+    ) -> str:
+        missing_data_per_feature = ""
+        for feature in self.stats.feature_types.keys():
+            missing_data_per_feature += (
+                f"{feature} | "
+                f"{self.stats.missing_values_count_per_feature[feature]} | "
+                f"{round(self.stats.missing_values_percentage_per_feature[feature],2)}\n"
+            )
+        return missing_data_per_feature
+
+    @typechecked
+    def _format_imputers(
+        self,
+        imputers: list
+    ) -> str:
+        imputation_methods = ""
+        for imputer in imputers:
+            imputation_methods += f"- {imputer}: more info\n"
+
+        return imputation_methods
+
+    @typechecked
+    def _format_missing_data_comparison(
+        self,
+        pareto_path: str,
+        performance_path: str
+    ) -> str:
+        comparison = f"""![Pareto Curve]({pareto_path})\n \
+                         ![Performance Comparison]({performance_path})\n"""
+        return comparison
+
+    # @typechecked
+    # def _format_patterns(self, patterns: list) -> str:
+    #     context_str = ""
+    #     for i, pattern in enumerate(patterns):
+    #         context_str_aux = f"**Pattern {i+1}:** {pattern["description"]}\n\n"
+    #         context_str_aux += "Features:\n"
+    #         for feature in pattern["features"]:
+    #             context_str_aux += f"- {feature}\n"
+    #             if isinstance(pattern["features"][feature], dict) \
+    #                     and "min" in pattern["features"][feature] \
+    #                     and "max" in pattern["features"][feature]:
+    #                 context_str_aux += (
+    #                     f"  - Range: {pattern['features'][feature]['min']} "
+    #                     f"- {pattern['features'][feature]['max']}\n\n"
+    #                 )
+    #             elif isinstance(pattern["features"][feature], list):
+    #                 context_str_aux += f"  - Values: {', '.join(pattern['features'][feature])}\n\n"
+    #             else:
+    #                 context_str_aux += f"  - Value: {pattern['features'][feature]}\n\n"
+    #         context_str_aux += f"Occurrence: {pattern['occurrence']}\n\n"
+    #         context_str += context_str_aux + "\n\n"
+
+    #     return context_str
+
+    @typechecked
+    def _format_patterns(self, patterns: list) -> str:
+        occurrence_order = {"COMMON": 0, "UNCOMMON": 1, "RARE": 2}
+
+        sorted_items = sorted(
+            patterns,
+            key=lambda item: occurrence_order[item["occurrence"]]
+        )
+
+        found = [item for item in sorted_items if item["matching_rows"]]
+        not_found = [item for item in sorted_items if not item["matching_rows"]]
+
+        counter = 0
+        context_str = ""
+
+        for group_title, group in [("Patterns found in dataset", found), ("Patterns not found in dataset", not_found)]:
+            if not group:
+                continue
+
+            context_str += f"<b style='margin-top: 32px;'>{group_title}</b>\n"
+            context_str += "<div style='display: flex; flex-direction: column; gap: 24px;'>"
+
+            for pattern_info in group:
+                if pattern_info["occurrence"] == "COMMON":
+                    color = "#2ca24c"
+                elif pattern_info["occurrence"] == "UNCOMMON":
+                    color = "#e6a23c"
+                elif pattern_info["occurrence"] == "RARE":
+                    color = "#e83838"
+                else:
+                    raise ValueError(f"Unknown occurrence type: {pattern_info['occurrence']}")
+                context_str += "<div style='display: flex; align-items: center; gap: 20px;'>"
+                context_str += (
+                    "<div style='\n"
+                    "min-width: 120px;\n"
+                    "height: 120px;\n"
+                    f"border: 4px solid {color};\n"
+                    "border-radius: 50%;\n"
+                    "display: flex;\n"
+                    "align-items: center;\n"
+                    "justify-content: center;\n"
+                    f"color: {color};\n"
+                    "font-weight: bold;\n"
+                    "font-size: 20px;'>\n"
+                    f"{pattern_info['occurrence']}\n"
+                    "</div>\n"
+                )
+                context_str += "<div style='display: flex; flex-direction: column; gap: 4px;'>"
+                context_str += f"<h3 style='margin: 0;'><b>Pattern {counter+1}:</b> {pattern_info["description"]}</h3>"
+                context_str += f"<p style='margin: 0;'>Count: {pattern_info['count']}</p>"
+                context_str += (
+                        "<p style='margin: 0;'>"
+                        f"Percentage: {round(pattern_info["percentage"], 2)}%"
+                        "</p>"
+                    )
+                context_str += (
+                    "<p style='margin: 0;'>"
+                    f"Features: {', '.join(pattern_info['features'])}</p>"
+                )
+                if pattern_info["matching_rows"]:
+                    headers = pattern_info["matching_rows"][0].keys()
+                    context_str += "<details style='margin-top: 6px;'>"
+                    context_str += (
+                        "<summary style='cursor: pointer; font-weight: bold;'>"
+                        "Matching Rows (up to 5)</summary>"
+                    )
+                    context_str += (
+                        "<table style='border-collapse: collapse; margin-top: 6px; font-size: 13px;'>"
+                    )
+                    context_str += "<tr>"
+                    for col in headers:
+                        context_str += (
+                            "<th style='border: 1px solid #555; padding: 4px 10px; text-align: left;"
+                            f"background-color: #2a2a2a;'>{col}</th>"
+                        )
+                    context_str += "</tr>"
+                    for row in pattern_info["matching_rows"]:
+                        context_str += "<tr>"
+                        for val in row.values():
+                            context_str += (
+                                "<td style='border: 1px solid #555; padding: 4px 10px;'>"
+                                f"{val}</td>"
+                            )
+                        context_str += "</tr>"
+                    context_str += "</table>"
+                    context_str += "</details>"
+                context_str += "</div>"
+                context_str += "</div>"
+            context_str += "</div>\n\n"
+
+        return context_str
+
+    def _format_data_card_authors(
+            self,
+            authors: list
+        ) -> str:
+        authors_str = ""
+        for author in authors:
+            authors_str += f"- **{author['name']}, {author['team']}**: {author['role']}\n"
+        return authors_str
+
+    ###################################
+    #         Updating Parts          #
+    ###################################
+
+    def update_summary(
+            self,
+            summary_info: dict
+        ) -> None:
+        """
+        Update the summary section of the data card with the provided information.
+        """
+        parts = []
+
+        if "dataset_name" in summary_info:
+            parts.append(f"# {summary_info['dataset_name']}\n")
+        if "dataset_description" in summary_info:
+            parts.append(f"{summary_info['dataset_description']}\n\n")
+        if "dataset_link" in summary_info:
+            parts.append(
+                "#### Dataset Link:\n"
+                "<!-- info: Provide a link to the dataset: -->\n"
+                "<!-- width: half -->\n"
+            )
+            if summary_info["dataset_link"] == "":
+                parts.append("N/A\n\n")
+            else:
+                parts.append(f"{summary_info['dataset_link']}\n\n")
+        if "datacard_authors" in summary_info:
+            parts.append(
+                "#### Datacard Author(s):\n"
+                "<!-- info: Select **one role per** Data Card Author:\n\n"
+                "(Usage Note: Select the most appropriate choice to describe the author's role"
+                "in creating the Data Card.) -->\n"
+                "<!-- width: half -->\n"
+            )
+            if summary_info["datacard_authors"][0]["name"] == "" \
+                and summary_info["datacard_authors"][0]["team"] == "":
+                parts.append("N/A")
+            else:
+                parts.append(self._format_data_card_authors(summary_info["datacard_authors"]))
+            parts.append("\n\n")
+        self.markdown["summary"] = "".join(parts)
+
+    def update_authorship(
+            self,
+            authorship_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Authorship\n\n")
+
+        self.markdown["authorship"] = "".join(parts)
+        pass
+
+    def update_dataset_overview(
+            self,
+            dataset_overview_info: dict
+        ) -> None:
+        """
+        Update the Dataset Overview section of the data card with the provided information.
+
+                                NOT COMPLETE
+
+        """
+        parts = []
+
+        parts.append("## Dataset Overview\n\n")
+
+        if "data_subjects" in dataset_overview_info:
+            parts.append(
+                "#### Data Subject(s):\n"
+                "<!-- scope: telescope -->\n"
+                "<!-- info: Select ***all applicable**** "
+                "subjects contained the dataset: -->\n"
+                )
+            if len(dataset_overview_info["data_subjects"]) == 0:
+                parts.append("N/A\n\n")
+            else:
+                for subject in dataset_overview_info["data_subjects"]:
+                    parts.append(f"- {subject}\n")
+                parts.append("\n\n")
+        if "dataset_snapshot" in dataset_overview_info:
+            parts.append(
+                "#### Dataset Snapshot:\n"
+                "<!-- scope: periscope -->\n"
+                "<!-- info: Provide a snapshot of the dataset:<br><br>"
+                "(Use the additional notes to include relevant information, "
+                "considerations, and links to table(s) with"
+                "more detailed breakdowns.) -->\n"
+                f"{self._format_general_overview(
+                    dataset_overview_info['dataset_snapshot']
+                )}"
+            )
+            if "caption" in dataset_overview_info["dataset_snapshot"] \
+                and dataset_overview_info["dataset_snapshot"]["caption"] != "":
+                parts.append(
+                    f"**Above:** "
+                    f"{dataset_overview_info['dataset_snapshot']['caption']} \n\n"
+                )
+            if "notes" in dataset_overview_info["dataset_snapshot"] \
+                and dataset_overview_info["dataset_snapshot"]["notes"] != "":
+                parts.append(
+                    f"**Additional Notes:** "
+                    f"{dataset_overview_info['dataset_snapshot']['notes']} \n\n"
+                )
+
+        if "content_description" in dataset_overview_info:
+            parts.append(
+                "#### Content Description:\n"
+                "<!-- scope: microscope -->\n"
+                "<!-- info: Provide a short description "
+                "of the content in a data point: -->\n"
+            )
+            if dataset_overview_info["content_description"]["description"] == "":
+                parts.append("N/A\n\n")
+            else:
+                parts.append(f"{dataset_overview_info['content_description']['description']}\n\n")
+            if "notes" in dataset_overview_info["content_description"] \
+                and dataset_overview_info["content_description"]["notes"] != "":
+                parts.append(
+                    f"**Additional Notes:** "
+                    f"{dataset_overview_info['content_description']['notes']}\n"
+                )
+
+        if "patterns" in dataset_overview_info and len(dataset_overview_info["patterns"]) > 0:
+            parts.append(
+                "#### Notable Patterns in the Data:\n"
+                "<!-- width: full -->\n"
+                f"{self._format_patterns(dataset_overview_info["patterns"])}\n"
+            )
+
+        if "description_statistics" in dataset_overview_info:
+            parts.append(
+                "#### Descriptive Statistics:\n"
+                "<!-- width: full -->\n"
+                "<!-- info: Provide basic descriptive statistics for each field.\n\n"
+                "Use additional notes to capture any other relevant information or"
+                "considerations.\n\n"
+                "Usage Note: Some statistics will be relevant for numeric data, for not for"
+                "strings. -->\n"
+                f"{self._format_feature_statistics(
+                    dataset_overview_info["description_statistics"]["features"]
+                )}\n"
+            )
+            if "caption" in dataset_overview_info["description_statistics"] \
+                and dataset_overview_info["description_statistics"]["caption"] != "":
+                parts.append(
+                    "**Above:** "
+                    f"{dataset_overview_info['description_statistics']['caption']} \n\n"
+                )
+            if "notes" in dataset_overview_info["description_statistics"] \
+                and dataset_overview_info["description_statistics"]["notes"] != "":
+                parts.append(
+                    "**Additional Notes:** "
+                    f"{dataset_overview_info['description_statistics']['notes']} \n\n"
+                )
+
+        self.markdown["dataset_overview"] = "".join(parts)
+
+    def update_example_data_points(
+            self,
+            example_data_points_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Example of Data Points\n\n")
+
+        self.markdown["example_of_data_points"] = "".join(parts)
+        pass
+
+    def update_motivations_and_intentions(
+            self,
+            motivations_and_intentions_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Motivations & Intentions\n\n")
+
+        self.markdown["motivations_intentions"] = "".join(parts)
+        pass
+
+    def update_access_retention_and_wipeout(
+            self,
+            access_retention_and_wipeout_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Access, Retention, & Wipeout\n\n")
+
+        self.markdown["access_retention_wipeout"] = "".join(parts)
+        pass
+
+    def update_provenance(
+            self,
+            provenance_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Provenance\n\n")
+
+        self.markdown["provenance"] = "".join(parts)
+        pass
+
+    def update_human_and_other_sensitive_attributes(
+            self,
+            human_and_other_sensitive_attributes_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Human and Other Sensitive Attributes\n\n")
+
+        self.markdown["human_and_other_sensitive_attributes"] = "".join(parts)
+        pass
+
+    def update_extended_use(
+            self,
+            extended_use_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Extended Use\n\n")
+
+        self.markdown["extended_use"] = "".join(parts)
+        pass
+
+    def update_transformations(
+            self,
+            transformations_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Transformations\n\n")
+
+        self.markdown["transformations"] = "".join(parts)
+        pass
+
+    def update_annotations_and_labeling(
+            self,
+            annotations_and_labeling_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Annotations & Labeling\n\n")
+
+        self.markdown["annotations_labeling"] = "".join(parts)
+        pass
+
+    def update_validation_types(
+            self,
+            validation_types_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Validation Types\n\n")
+
+        self.markdown["validation_types"] = "".join(parts)
+        pass
+
+    def update_sampling_methods(
+            self,
+            sampling_methods_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Sampling Methods\n\n")
+
+        self.markdown["sampling_methods"] = "".join(parts)
+        pass
+
+    def update_known_applications_and_benchmarks(
+            self,
+            known_applications_and_benchmarks_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Known Applications & Benchmarks\n\n")
+
+        self.markdown["known_applications_benchmarks"] = "".join(parts)
+        pass
+
+    def update_terms_of_art(
+            self,
+            terms_of_art_info: list
+        ) -> None:
+        if terms_of_art_info[0]["term"]=="":
+            return
+        parts = []
+        parts.append("## Terms of Art\n\n")
+        parts.append(
+            "### Concepts and Definitions referenced in this Data Card"
+            "<!-- info: Use this space to include the expansions and definitions of any"
+            "acronyms, concepts, or terms of art used across the Data Card."
+            "Use standard definitions where possible. Include the source of the definition"
+            "where indicated. If you are using an interpretation,"
+            "adaptation, or modification of the standard definition for the purposes of your"
+            "Data Card or dataset, include your interpretation as well. -->\n"
+        )
+
+        for term_dict in terms_of_art_info:
+            parts.append(f"### {term_dict["term"]}\n\n")
+            if "definition" in term_dict:
+                parts.append(f"Definition: {term_dict['definition']}\n\n")
+            if "source" in term_dict:
+                parts.append(f"Source: {term_dict['source']}\n\n")
+            if "interpretation" in term_dict:
+                parts.append(f"Interpretation: {term_dict['interpretation']}\n\n")
+
+        self.markdown["terms_of_art"] = "".join(parts)
+        pass
+
+    def update_reflections_on_data(
+            self,
+            reflections_on_data_info: dict
+        ) -> None:
+        parts = []
+        parts.append("## Reflections on Data\n\n")
+
+        self.markdown["reflections_on_data"] = "".join(parts)
+        pass
+
+    ############################
+    #       JSON to MD         #
+    ############################
+
+    def json_to_md(
+            self,
+            card_json: dict
+        ) -> None:
+        output_json = Path(self.save_path) / f"{self.dataset_name}.json"
+        with output_json.open("w", encoding="utf-8") as f:
+            json.dump(card_json, f, indent=4)
+
+        card_json = self._sanitize_card_json(card_json)
+
+        print(f"Sanitized card JSON: {json.dumps(card_json, indent=4)}")
+
+        if "summary" in card_json:
+            self.update_summary(
+                card_json["summary"]
+            )
+        if "authorship" in card_json:
+            self.update_authorship(
+                card_json["authorship"]
+            )
+        if "dataset_overview" in card_json:
+            self.update_dataset_overview(
+                card_json["dataset_overview"]
+            )
+        if "example_of_data_points" in card_json:
+            self.update_example_data_points(
+                card_json["example_of_data_points"]
+            )
+        if "motivations_intentions" in card_json:
+            self.update_motivations_and_intentions(
+                card_json["motivations_intentions"]
+            )
+        if "access_retention_wipeout" in card_json:
+            self.update_access_retention_and_wipeout(
+                card_json["access_retention_wipeout"]
+            )
+        if "provenance" in card_json:
+            self.update_provenance(
+                card_json["provenance"]
+            )
+        if "human_and_other_sensitive_attributes" in card_json:
+            self.update_human_and_other_sensitive_attributes(
+                card_json["human_and_other_sensitive_attributes"]
+            )
+        if "extended_use" in card_json:
+            self.update_extended_use(
+                card_json["extended_use"]
+            )
+        if "transformations" in card_json:
+            self.update_transformations(
+                card_json["transformations"]
+            )
+        if "annotations_labeling" in card_json:
+            self.update_annotations_and_labeling(
+                card_json["annotations_labeling"]
+            )
+        if "validation_types" in card_json:
+            self.update_validation_types(
+                card_json["validation_types"]
+            )
+        if "sampling_methods" in card_json:
+            self.update_sampling_methods(
+                card_json["sampling_methods"]
+            )
+        if "known_applications_benchmarks" in card_json:
+            self.update_known_applications_and_benchmarks(
+                card_json["known_applications_benchmarks"]
+            )
+        if "terms_of_art" in card_json:
+            self.update_terms_of_art(
+                card_json["terms_of_art"]
+            )
+        if "reflections_on_data" in card_json:
+            self.update_reflections_on_data(
+                card_json["reflections_on_data"]
+            )
+
+    ############################
+    #       GETTERS            #
+    ############################
+
+    def get_markdown(self) -> dict:
+        return self.rendered
+
+    ############################
+    #       Finalising         #
+    ############################
+
+    @typechecked
+    def render(
+        self
+    ) -> None:
+
+        self.rendered = ""
+        for _, value in self.markdown.items():
+            if value != "":
+                self.rendered += value + "\n\n"
+
+        Path(self.card_path).write_text(self.rendered, encoding="utf-8")
+        return
+
+    @typechecked
+    def compile_card(self) -> str:
+        output_html = Path(self.save_path) / f"{self.dataset_name}.html"
+        subprocess.run(
+            [
+                "node",
+                "convert.js",
+                str(Path(self.card_path).resolve()),
+                str(output_html.resolve())
+            ],
+            cwd=Path("src/curatedata/documentation/card-builder"),
+            check=True,
+            shell=True
+        )
+
+        dist = Path("src/curatedata/documentation/card-builder") / "dist"
+        css = (dist / "card-default.css").read_text(encoding="utf-8")
+        builder_js = (dist / "card-builder.js").read_text(encoding="utf-8")
+        interactions_js = (dist / "card-interactions.js").read_text(encoding="utf-8")
+
+        html = output_html.read_text(encoding="utf-8")
+        html = html.replace(
+            '<link rel="stylesheet" href="dist/card-default.css">',
+            f'<style>{css}</style>'
+        )
+        html = html.replace(
+            '<script src="dist/card-builder.js"></script>',
+            f'<script>{builder_js}</script>'
+        )
+        html = html.replace(
+            '<script src="dist/card-interactions.js"></script>',
+            f'<script>{interactions_js}</script>'
+        )
+
+        output_html.write_text(html, encoding="utf-8")
+        return html

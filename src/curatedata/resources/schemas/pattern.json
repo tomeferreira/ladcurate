@@ -1,0 +1,62 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["patterns"],
+  "properties": {
+    "patterns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pattern"
+      }
+    }
+  },
+  "$defs": {
+    "categoricalValue": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "number" }
+      ]
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "number" },
+        "max": { "type": "number" }
+      }
+    },
+    "featureValue": {
+      "oneOf": [
+        { "$ref": "#/$defs/categoricalValue" },
+        { "$ref": "#/$defs/range" },
+        {
+          "type": "array",
+          "items": { "$ref": "#/$defs/categoricalValue" }
+        },
+        { "type": "null" }
+      ]
+    },
+    "pattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["features", "description", "occurrence"],
+      "properties": {
+        "features": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/featureValue"
+          }
+        },
+        "description": {
+          "type": "string"
+        },
+        "occurrence": {
+          "type": "string",
+          "enum": ["COMMON", "UNCOMMON", "RARE"]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "data_issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "data_issue": { "type": "string" },
+          "reasoning": { "type": "string" }
+        },
+        "required": ["data_issue", "reasoning"]
+      }
+    }
+  },
+  "required": ["data_issues"]
+}

@@ -1,0 +1,34 @@
+**Dataset Context:**
+{{ context }}
+
+**Features (Last feature is target):**
+{{ features }}
+
+**Dataset Report:**
+{{ report }}
+
+**Problem Report:**
+{{ problem }}
+
+Given this information and training knowledge, provide suggestions for approaches to address the missing data issue.
+
+Follow this schema:
+```json
+ISSUE:
+{
+	"issue": String "Missing Data" | "Imbalanced Data",
+	"technique": String "MICE" | "missForest" | "GAIN" | "Mean Imputation" | "Deletion",
+	"explanation": String,
+	"Additional Notes / Warnings": String
+}
+DATASET:
+{
+"issues": [ISSUE]
+}
+```
+
+**Constraints:**
+- DO NOT include a 'DATASET' key.
+- Response MUST contain a "issues" key.
+
+**JSON Response:**

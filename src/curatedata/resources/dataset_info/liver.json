@@ -1,0 +1,5 @@
+{
+    "Context":"BUPA Medical Research Ltd. database donated by Richard S. Forsyth. The first 5 variables are all blood tests which are thought to be sensitive to liver disorders that might arise from excessive alcohol consumption. Each line in the dataset constitutes the record of a single male individual.",
+    "Features": "mean corpuscular volume, alkaline phosphotase, alanine aminotransferase, aspartate aminotransferase, gamma-glutamyl transpeptidase",
+    "Labels": "number of half-pint equivalents of alcoholic beverages drunk per day"
+}

@@ -1,0 +1,28 @@
+{
+    "type": "object",
+    "required": ["Context", "Features"],
+    "properties": {
+        "Context": {"type": "string"},
+        "Features": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "required": ["type", "description"],
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": ["Categorical", "Binary", "Continuous Real", "Continuous Integer"]
+                    },
+                    "description": {"type": "string"},
+                    "categories": {"type": "string"}
+                },
+                "if": {
+                    "properties": {"type": {"enum": ["Categorical", "Binary"]}}
+                },
+                "then": {
+                    "required": ["categories"]
+                }
+            }
+        }
+    }
+}

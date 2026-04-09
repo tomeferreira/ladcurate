@@ -1,0 +1,29 @@
+**Dataset Context:**
+{{ context }}
+
+**Features (Last feature is target):**
+{{ features }}
+
+**Dataset Report:**
+{{ report }}
+
+Using domain knowledge and the information provided, identify any data quality issues, beyond the statistical alerts already flagged, likely to exist in this dataset.
+
+Strictly follow this schema:
+```json
+DATA_ISSUE:
+{
+	"data_issue": String,
+	"reasoning": String
+}
+DATASET:
+{
+	"data_issues": [DATA_ISSUE]
+}
+```
+
+**Constraints:**
+- Return only a JSON object with a top-level key "data_issues". Do not wrap it inside "DATASET".
+- Problems MUST not already be present on the "alerts" section of the report.
+
+**JSON Response:**

@@ -1,0 +1,46 @@
+{
+	"Context": "Clinical features were observed or measured for 64 patients with breast cancer and 52 healthy controls. There are 10 predictors, all quantitative, and a binary dependent variable, indicating the presence or absence of breast cancer. The predictors are anthropometric data and parameters which can be gathered in routine blood analysis. Prediction models based on these predictors, if accurate, can potentially be used as a biomarker of breast cancer. The data comes from Coimbra",
+	"Features": {
+		"Age": {
+			"type": "Continuous Integer",
+			"description": "years"
+		},
+		"BMI": {
+			"type": "Continuous Real",
+			"description": "kg/m2"
+		},
+		"Glucose": {
+			"type": "Continuous Integer",
+			"description": "mg/dL"
+		},
+		"Insulin": {
+			"type": "Continuous Real",
+			"description": "µU/mL"
+		},
+		"HOMA": {
+			"type":"Continuous Real",
+			"description":""
+		},
+		"Leptin": {
+			"type":"Continuous Real",
+			"description":"(ng/mL)"
+		},
+		"Adiponectin": {
+			"type":"Continuous Real",
+			"description":"µg/mL"
+		},
+		"Resistin": {
+			"type":"Continuous Real",
+			"description":"ng/mL"
+		},
+		"MCP.1": {
+			"type":"Continuous Real",
+			"description":"pg/dL"
+		},
+		"Classification": {
+			"type":"Binary",
+			"description":"Target class, measures condition of patient",
+			"categories": "1=Healthy controls, 2=Patients"
+		}
+	}
+}
