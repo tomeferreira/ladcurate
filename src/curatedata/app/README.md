@@ -34,7 +34,6 @@ card_json					← Information for the data card in JSON format
 
 df							← Originally uploaded dataframe
 current_df					← Dataframe used for operations not hindered by missing data
-operation_df				← Dataframe used for operations not by missing data (replaces Nans with -9999)
 
 report_str					← String to be used by LLMs/Agents that profiles the dataset
 
@@ -43,6 +42,7 @@ context_features			← Feature information
 llm_patterns				← Patterns returned by the LLM
 context_report				← Patterns with their count (nº of samples that satisfy them) and some example samples (up to 5)
 undetected_patterns			← Possible patterns not detected by the LLM
+undetected_selections		← Selected patterns helper
 
 problems_report				← Report of issues that might be present in the data
 

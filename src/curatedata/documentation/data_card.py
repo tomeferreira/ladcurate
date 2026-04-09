@@ -96,18 +96,6 @@ class DataCard():
 
         return general_stats
 
-    # @typechecked
-    # def _format_complexity_overview(
-    #     self,
-    #     target: str
-    # ) -> str:
-    #     complexity_overview = ""
-    #     if target is not None and self.stats.complexity_metrics is not None:
-    #         for metric, value in self.stats.complexity_metrics.items():
-    #             complexity_overview += f"{metric} | {round(value,2)}\n"
-
-    #     return complexity_overview
-
     @typechecked
     def _format_feature_statistics(
         self,
@@ -194,76 +182,93 @@ class DataCard():
 
     @typechecked
     def _format_patterns(self, patterns: list) -> str:
+        occurrence_order = {"COMMON": 0, "UNCOMMON": 1, "RARE": 2}
 
-        context_str = "<div style='display: flex; flex-direction: column; gap: 24px;'>"
+        sorted_items = sorted(
+            patterns,
+            key=lambda item: occurrence_order[item["occurrence"]]
+        )
 
-        for i, pattern_info in enumerate(patterns):
-            if pattern_info["occurrence"] == "COMMON":
-                color = "#2ca24c"
-            elif pattern_info["occurrence"] == "UNCOMMON":
-                color = "#e6a23c"
-            elif pattern_info["occurrence"] == "RARE":
-                color = "#e83838"
-            else:
-                raise ValueError(f"Unknown occurrence type: {pattern_info['occurrence']}")
-            context_str += "<div style='display: flex; align-items: center; gap: 20px;'>"
-            context_str += (
-                "<div style='\n"
-                "min-width: 120px;\n"
-                "height: 120px;\n"
-                f"border: 4px solid {color};\n"
-                "border-radius: 50%;\n"
-                "display: flex;\n"
-                "align-items: center;\n"
-                "justify-content: center;\n"
-                f"color: {color};\n"
-                "font-weight: bold;\n"
-                "font-size: 20px;'>\n"
-                f"{pattern_info['occurrence']}\n"
-                "</div>\n"
-            )
-            context_str += "<div style='display: flex; flex-direction: column; gap: 4px;'>"
-            context_str += f"<h3 style='margin: 0;'><b>Pattern {i+1}:</b> {pattern_info["description"]}</h3>"
-            context_str += f"<p style='margin: 0;'>Count: {pattern_info['count']}</p>"
-            context_str += (
-                    "<p style='margin: 0;'>"
-                    f"Percentage: {round(pattern_info["percentage"], 2)}%"
-                    "</p>"
-                )
-            context_str += (
-                "<p style='margin: 0;'>"
-                f"Features: {', '.join(pattern_info['features'])}</p>"
-            )
-            if pattern_info["matching_rows"]:
-                headers = pattern_info["matching_rows"][0].keys()
-                context_str += "<details style='margin-top: 6px;'>"
+        found = [item for item in sorted_items if item["matching_rows"]]
+        not_found = [item for item in sorted_items if not item["matching_rows"]]
+
+        counter = 0
+        context_str = ""
+
+        for group_title, group in [("Patterns found in dataset", found), ("Patterns not found in dataset", not_found)]:
+            if not group:
+                continue
+
+            context_str += f"<b style='margin-top: 32px;'>{group_title}</b>\n"
+            context_str += "<div style='display: flex; flex-direction: column; gap: 24px;'>"
+
+            for pattern_info in group:
+                if pattern_info["occurrence"] == "COMMON":
+                    color = "#2ca24c"
+                elif pattern_info["occurrence"] == "UNCOMMON":
+                    color = "#e6a23c"
+                elif pattern_info["occurrence"] == "RARE":
+                    color = "#e83838"
+                else:
+                    raise ValueError(f"Unknown occurrence type: {pattern_info['occurrence']}")
+                context_str += "<div style='display: flex; align-items: center; gap: 20px;'>"
                 context_str += (
-                    "<summary style='cursor: pointer; font-weight: bold;'>"
-                    "Matching Rows (up to 5)</summary>"
+                    "<div style='\n"
+                    "min-width: 120px;\n"
+                    "height: 120px;\n"
+                    f"border: 4px solid {color};\n"
+                    "border-radius: 50%;\n"
+                    "display: flex;\n"
+                    "align-items: center;\n"
+                    "justify-content: center;\n"
+                    f"color: {color};\n"
+                    "font-weight: bold;\n"
+                    "font-size: 20px;'>\n"
+                    f"{pattern_info['occurrence']}\n"
+                    "</div>\n"
                 )
+                context_str += "<div style='display: flex; flex-direction: column; gap: 4px;'>"
+                context_str += f"<h3 style='margin: 0;'><b>Pattern {counter+1}:</b> {pattern_info["description"]}</h3>"
+                context_str += f"<p style='margin: 0;'>Count: {pattern_info['count']}</p>"
                 context_str += (
-                    "<table style='border-collapse: collapse; margin-top: 6px; font-size: 13px;'>"
-                )
-                context_str += "<tr>"
-                for col in headers:
-                    context_str += (
-                        "<th style='border: 1px solid #555; padding: 4px 10px; text-align: left;"
-                        f"background-color: #2a2a2a;'>{col}</th>"
+                        "<p style='margin: 0;'>"
+                        f"Percentage: {round(pattern_info["percentage"], 2)}%"
+                        "</p>"
                     )
-                context_str += "</tr>"
-                for row in pattern_info["matching_rows"]:
+                context_str += (
+                    "<p style='margin: 0;'>"
+                    f"Features: {', '.join(pattern_info['features'])}</p>"
+                )
+                if pattern_info["matching_rows"]:
+                    headers = pattern_info["matching_rows"][0].keys()
+                    context_str += "<details style='margin-top: 6px;'>"
+                    context_str += (
+                        "<summary style='cursor: pointer; font-weight: bold;'>"
+                        "Matching Rows (up to 5)</summary>"
+                    )
+                    context_str += (
+                        "<table style='border-collapse: collapse; margin-top: 6px; font-size: 13px;'>"
+                    )
                     context_str += "<tr>"
-                    for val in row.values():
+                    for col in headers:
                         context_str += (
-                            "<td style='border: 1px solid #555; padding: 4px 10px;'>"
-                            f"{val}</td>"
+                            "<th style='border: 1px solid #555; padding: 4px 10px; text-align: left;"
+                            f"background-color: #2a2a2a;'>{col}</th>"
                         )
                     context_str += "</tr>"
-                context_str += "</table>"
-                context_str += "</details>"
-            context_str += "</div>"
-            context_str += "</div>"
-        context_str += "</div>\n\n"
+                    for row in pattern_info["matching_rows"]:
+                        context_str += "<tr>"
+                        for val in row.values():
+                            context_str += (
+                                "<td style='border: 1px solid #555; padding: 4px 10px;'>"
+                                f"{val}</td>"
+                            )
+                        context_str += "</tr>"
+                    context_str += "</table>"
+                    context_str += "</details>"
+                context_str += "</div>"
+                context_str += "</div>"
+            context_str += "</div>\n\n"
 
         return context_str
 
