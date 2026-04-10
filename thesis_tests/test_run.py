@@ -374,8 +374,8 @@ def run_experiment(
 
 def test_run():
 
-    for mechanism in ["MAR"]:#, "MAR", "MNAR"]:
-        for rate in [5]: # [5, 10, 20, 30]:
+    for mechanism in ["MCAR", "MAR", "MNAR"]:
+        for rate in [5, 10, 20, 30]:
             print(f"Running mechanism: {mechanism}, rate: {rate}")
             run_experiment(number_of_runs=10,
                            missing_mechanism=mechanism,
