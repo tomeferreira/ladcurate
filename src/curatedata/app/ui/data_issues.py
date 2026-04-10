@@ -37,7 +37,7 @@ def _get_columns_to_impute():
         hide_index=True,
     )
 
-    selected_rows = edited_data[edited_data["Select"] is True]
+    selected_rows = edited_data[edited_data["Select"] == True]
 
     return selected_rows["Feature"].tolist()
 

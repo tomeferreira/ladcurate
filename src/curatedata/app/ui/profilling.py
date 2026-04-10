@@ -757,6 +757,10 @@ def _reset_dataset():
     state = st.session_state
     state.current_df = state.df.copy()
     state.changed = False
+    state.logger.log_transformation(
+            operation = "Dataset Reset",
+            reason = "User Triggered"
+        )
     handle_dataset_change()
 
 def show_profiling():
