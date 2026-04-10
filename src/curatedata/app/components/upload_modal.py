@@ -130,7 +130,16 @@ def upload_modal():
         if st.button("✅ Confirm", width="stretch"):
             if uploaded:
 
-                log.info("[Uploading] Confirming dataset upload and context information for: %s.", uploaded.name)
+                log.info(
+                    "[Uploading] Confirming dataset upload and context information for: %s.",
+                    uploaded.name
+                )
+
+                state.logger.set_active_dataset(uploaded.getvalue(), Path(uploaded.name).stem)
+                state.logger.save_dataset_version(
+                    df = df,
+                    label = "Initial Version"
+                )
 
                 state.df = df
                 state.current_df = df.copy()
@@ -150,8 +159,7 @@ def upload_modal():
                 state.context_features = "; ".join(context_features)
                 state.card = DataCard(
                     state.card_json["summary"]["dataset_name"],
-                    save_path=f"src/curatedata/logs/{state.logger.get_run_id()}" +
-                    "/card_filler/data_card"
+                    save_path=state.logger.get_current_dataset_save_dir(),
                 )
                 state.page = "Data Profiling"
 

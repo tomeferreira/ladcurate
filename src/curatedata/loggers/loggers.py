@@ -3,10 +3,12 @@ Logging module with structured logging for pipeline runs.
 """
 
 import json
+import logging
+import hashlib
+import pandas as pd
 from datetime import datetime
 from pathlib import Path
 from langchain_core.callbacks import BaseCallbackHandler
-import logging
 from typeguard import typechecked
 
 
@@ -53,8 +55,7 @@ class RunLogger:
         self.run_dir = Path(base_log_dir) / self.run_id
         self.start_time = datetime.now().isoformat()
 
-        for agent in ["patterns", "problems", "advisor", "card_filler", "data"]:
-            (self.run_dir / agent).mkdir(parents=True, exist_ok=True)
+        self.run_dir.mkdir(parents=True, exist_ok=True)
 
         self._write_json("run_summary.json", {
             "run_id": run_id,
@@ -75,6 +76,27 @@ class RunLogger:
         """Returns the current run ID."""
         return self.run_id
 
+    def get_current_dataset_save_dir(self) -> str:
+        """Returns the directory path where current run logs are being saved."""
+        return str(f"{self.run_dir}/datasets/{self.active_dataset_id}")
+
+    def set_active_dataset(self, file_bytes: bytes, dataset_name: str):
+        """Create folder for new dataset"""
+        file_hash = hashlib.md5(file_bytes).hexdigest()[:7]
+        self.active_dataset_id = f"dataset_{dataset_name}_{file_hash}"
+        self.dataset_version = 0
+        dataset_dir = self.run_dir / "datasets" / self.active_dataset_id
+
+        for subfolder in ["versions", "reports", "patterns", "problems", "advisor", "card_filler", "data"]:
+            (dataset_dir / subfolder).mkdir(parents=True, exist_ok=True)
+
+        # Write dataset summary
+        self._write_json(f"datasets/{self.active_dataset_id}/dataset_summary.json", {
+            "name": dataset_name,
+            "file_hash": file_hash,
+            "upload_time": datetime.now().isoformat(),
+        })
+
     def finalize(self):
         """Call at the end of the pipeline. Saves data card and closes the run summary."""
 
@@ -85,7 +107,7 @@ class RunLogger:
             "status": "completed"
         })
 
-        print(f"[Logger] Run finalized. Outputs in: {self.run_dir}")
+        self.log.info(f"[Logger] Run finalized. Outputs in: {self.run_dir}")
 
     def _write_json(self, relative_path: str, data: dict):
         """Writes a dict to a JSON file, overwriting if it exists."""
@@ -103,6 +125,14 @@ class RunLogger:
         """Generates a unique run ID based on the current timestamp."""
         return "run_" + datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
+    def _load_versions_index(self) -> list:
+        """Loads the versions index for the active dataset, or returns empty list if it doesn't exist."""
+        index_path = Path(self.get_current_dataset_save_dir() + "/" + "versions/versions_index.json")
+        if not index_path.exists():
+            return []
+        with open(index_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+
     #######################
     #   General Methods   #
     #######################
@@ -115,12 +145,13 @@ class RunLogger:
         it_suffix = f"_{iteration}" if iteration is not None else ""
 
         filename_map = {
-            "patterns": f"pattern_report{it_suffix}.json",
-            "problems": f"problem_report{it_suffix}.json",
-            "advisor": f"suggestions{it_suffix}.json"
+            "reports": f"{self.dataset_version}_report.json",
+            "patterns": f"{self.dataset_version}_pattern_report{it_suffix}.json",
+            "problems": f"{self.dataset_version}_problem_report{it_suffix}.json",
+            "advisor": f"{self.dataset_version}_suggestions{it_suffix}.json"
         }
         filename = filename_map.get(step, f"{step}_output{it_suffix}.json")
-        self._write_json(f"{step}/{filename}", report)
+        self._write_json(f"datasets/{self.active_dataset_id}/{step}/{filename}", report)
         print(f"[Logger] {step} report saved.")
 
     @typechecked
@@ -132,12 +163,42 @@ class RunLogger:
             "card_filler": "data_card.md"
         }
         filename = filename_map.get(step, f"{step}_output.md")
-        self._write_json(f"{step}/{filename}", report)
+        self._write_json(f"datasets/{self.active_dataset_id}/{step}/{filename}", report)
         print(f"[Logger] {step} report saved.")
 
     ###############################
     #   Dataset Related Methods   #
     ###############################
+
+    @typechecked
+    def save_dataset_version(self, df, label: str, transformation: dict | None = None):
+        """Saves a new dataset version to disk and updates the index."""
+        self.dataset_version += 1
+        index = self._load_versions_index()
+        filename = f"v{self.dataset_version}_{label.replace(' ', '_')}.parquet"
+
+        df.to_parquet(
+            (self.get_current_dataset_save_dir() + "/" + f"versions/{filename}"),
+            index=False
+        )
+
+        index.append({
+            "version": self.dataset_version,
+            "label": label,
+            "timestamp": datetime.now().isoformat(),
+            "file": filename,
+            "transformation": transformation
+        })
+        self._write_json(f"datasets/{self.active_dataset_id}/versions/versions_index.json", index)
+        return
+
+    @typechecked
+    def load_version(self, version_num: int):
+        """NOT WORKING/BEING USED YET"""
+        #"""Loads a dataset version from disk back into memory."""
+        index = self._load_versions_index()
+        entry = next(e for e in index if e["version"] == version_num)
+        return pd.read_parquet(self._dataset_path(f"versions/{entry['file']}"))
 
     @typechecked
     def log_transformation(

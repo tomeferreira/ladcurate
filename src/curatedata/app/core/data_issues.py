@@ -37,6 +37,15 @@ def impute_missing_values(
             reason = "User Triggered"
         )
 
+        st.session_state.logger.save_dataset_version(
+            df = imputed_df,
+            label = "After Missing Data Imputation",
+            transformation = {
+                "features_imputed": features_to_impute,
+                "imputation_method": imputation_method
+            }
+        )
+
         return imputed_df
     else:
         raise ValueError(f"Imputation method '{imputation_method}' not supported.")

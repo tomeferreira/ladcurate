@@ -27,6 +27,13 @@ def handle_dataset_change(reset_report: bool = True):
         state.report, state.report_str = get_ydataprofiling_report_summary(
             state.current_df
         )
+        state.logger.log_step_json_report(
+            step = "reports",
+            report = {
+                "report": state.report.to_json(),
+                "report_str": state.report_str
+            }
+        )
     auto_fill_card_json()
     log.info("[Dataset Change] Dataset changed. State reset and report regenerated.")
     st.rerun()
