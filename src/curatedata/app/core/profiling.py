@@ -164,7 +164,7 @@ def generate_missing_data_figure(df, plot_type: str):
 
 def get_automatic_problems(state) -> pd.DataFrame:
 
-    alerts = state.report.get_description().alerts
+    alerts = state.report.alerts
     data = {
         "Problem": [str(alert) for alert in alerts],
     }

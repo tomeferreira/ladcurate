@@ -17,8 +17,8 @@ def show_visualisation():
     st.title("Visualisation")
     st.markdown("### Custom Visualisation")
 
-    numeric_cols = get_numeric_features(st.session_state.current_df)
-    categorical_cols = get_categorical_features(st.session_state.current_df)
+    numeric_cols = get_numeric_features(st.session_state.df)
+    categorical_cols = get_categorical_features(st.session_state.df)
 
     plot_type = st.selectbox("Plot Type", ["Scatter Plot", "Histogram", "Box Plot", "Bar Chart"])
 
@@ -31,7 +31,7 @@ def show_visualisation():
         y = c2.selectbox("Y", numeric_cols, index=min(1, len(numeric_cols) - 1))
         color = c3.selectbox("Color by", ["None"] + categorical_cols)
         fig = create_scatter(
-            st.session_state.current_df,
+            st.session_state.df,
             x,
             y,
             color if color != "None" else None
@@ -43,7 +43,7 @@ def show_visualisation():
         col = c1.selectbox("Column", numeric_cols)
         color = c2.selectbox("Color by", ["None"] + categorical_cols)
         fig = create_histogram(
-            st.session_state.current_df,
+            st.session_state.df,
             col,
             color if color != "None" else None
         )
@@ -54,7 +54,7 @@ def show_visualisation():
         col = c1.selectbox("Column", numeric_cols)
         group = c2.selectbox("Group by", ["None"] + categorical_cols)
         fig = create_box(
-            st.session_state.current_df,
+            st.session_state.df,
             col,
             group if group != "None" else None
         )
@@ -65,7 +65,7 @@ def show_visualisation():
             st.warning("No categorical columns available for Bar Chart.")
             return
         col = st.selectbox("Column", categorical_cols)
-        fig = create_bar(st.session_state.current_df, col)
+        fig = create_bar(st.session_state.df, col)
 
     if fig:
         st.plotly_chart(fig, width="stretch")

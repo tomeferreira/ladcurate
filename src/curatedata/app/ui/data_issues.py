@@ -18,7 +18,7 @@ def _get_columns_to_impute():
         "Missing Percentage": [],
         "Select": []
     }
-    for feature, stats in st.session_state.report.get_description().variables.items():
+    for feature, stats in st.session_state.report.variables.items():
         if stats['n_missing'] > 0:
             data["Feature"].append(feature)
             data["Missing Values"].append(stats['n_missing'])
@@ -69,7 +69,7 @@ def show_missing_data():
     if ready:
         with st.spinner("Imputing missing values..."):
             log.info("[Data Issues] Imputing missing values for features: %s", columns_to_impute)
-            state.current_df = impute_missing_values(
+            state.df = impute_missing_values(
                 df=state.df,
                 features_to_impute=columns_to_impute,
                 imputation_method="MICE"

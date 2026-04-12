@@ -30,23 +30,7 @@ class RunLogger:
     Logs all activity from a pipeline run into a structured folder.
 
     Folder structure created:
-        logs/
-        └── run_2026-03-10_14-32-05/
-            ├── run_summary.json
-            ├── patterns/
-            │   ├── conversation.jsonl
-            │   └── pattern_report.json
-            ├── problems/
-            │   └── problem_report.json
-            ├── advisor/
-            │   ├── tool_calls_x.jsonl
-            │   ├── suggestions_x.json
-            │   ├── human_feedback_x.jsonl
-            │   └── suggestions_final.json
-            └── card_filler/
-                ├── tool_calls.jsonl
-                ├── human_feedback.jsonl
-                └── data_card.md
+        
     """
 
     @typechecked
@@ -64,9 +48,8 @@ class RunLogger:
             "status": "running"
         })
 
-        print(f"[Logger] Run started. Logging to: {self.run_dir}")
-
         self.log = setup_run_logger(self.run_dir)
+        self.log.info("[Logger] Run started. Logging to: %s}", self.run_dir)
 
     ##############################
     #   Utility/Helper Methods   #
@@ -87,7 +70,8 @@ class RunLogger:
         self.dataset_version = 0
         dataset_dir = self.run_dir / "datasets" / self.active_dataset_id
 
-        for subfolder in ["versions", "reports", "patterns", "problems", "advisor", "card_filler", "data"]:
+        for subfolder in ["versions", "reports", "patterns",
+                          "problems", "advisor", "card_filler", "data"]:
             (dataset_dir / subfolder).mkdir(parents=True, exist_ok=True)
 
         # Write dataset summary
@@ -107,7 +91,7 @@ class RunLogger:
             "status": "completed"
         })
 
-        self.log.info(f"[Logger] Run finalized. Outputs in: {self.run_dir}")
+        self.log.info("[Logger] Run finalized. Outputs in: %s", self.run_dir)
 
     def _write_json(self, relative_path: str, data: dict):
         """Writes a dict to a JSON file, overwriting if it exists."""
@@ -126,8 +110,10 @@ class RunLogger:
         return "run_" + datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
     def _load_versions_index(self) -> list:
-        """Loads the versions index for the active dataset, or returns empty list if it doesn't exist."""
-        index_path = Path(self.get_current_dataset_save_dir() + "/" + "versions/versions_index.json")
+        """Loads the versions index for the active dataset, 
+        or returns empty list if it doesn't exist."""
+        path = self.get_current_dataset_save_dir() + "/" + "versions/versions_index.json"
+        index_path = Path(path)
         if not index_path.exists():
             return []
         with open(index_path, "r", encoding="utf-8") as f:
@@ -152,7 +138,7 @@ class RunLogger:
         }
         filename = filename_map.get(step, f"{step}_output{it_suffix}.json")
         self._write_json(f"datasets/{self.active_dataset_id}/{step}/{filename}", report)
-        print(f"[Logger] {step} report saved.")
+        self.log.info("[Logger] %s report saved.", step)
 
     @typechecked
     def log_step_md_report(self, step: str, report: str):
@@ -164,7 +150,7 @@ class RunLogger:
         }
         filename = filename_map.get(step, f"{step}_output.md")
         self._write_json(f"datasets/{self.active_dataset_id}/{step}/{filename}", report)
-        print(f"[Logger] {step} report saved.")
+        self.log.info("[Logger] %s report saved.", step)
 
     ###############################
     #   Dataset Related Methods   #
@@ -193,12 +179,32 @@ class RunLogger:
         return
 
     @typechecked
-    def load_version(self, version_num: int):
-        """NOT WORKING/BEING USED YET"""
-        #"""Loads a dataset version from disk back into memory."""
+    def load_dataset_version(self, version_num: int):
+        """Loads a dataset version from disk back into memory."""
         index = self._load_versions_index()
         entry = next(e for e in index if e["version"] == version_num)
-        return pd.read_parquet(self._dataset_path(f"versions/{entry['file']}"))
+        path = self.run_dir / "datasets" / self.active_dataset_id / "versions" / entry['file']
+        return pd.read_parquet(path)
+
+    @typechecked
+    def load_report_version(self, version_num: int):
+        path = self.run_dir / "datasets" / self.active_dataset_id / "reports" / f"{version_num}_report.json"
+        with open(
+            path,
+            "r",
+            encoding="utf-8"
+        ) as f:
+            return json.load(f)
+
+    @typechecked
+    def load_problems_report_version(self, version_num: int):
+        path = self.run_dir / "datasets" / self.active_dataset_id / "problems" / f"{version_num}_problem_report.json"
+        with open(
+            path,
+            "r",
+            encoding="utf-8"
+        ) as f:
+            return json.load(f)["content"]["response"]
 
     @typechecked
     def log_transformation(
@@ -220,7 +226,7 @@ class RunLogger:
                 "operation": operation,
                 "reason": reason
             }
-        self._append_jsonl("data/transformations.jsonl", entry)
+        self._append_jsonl(f"datasets/{self.active_dataset_id}/data/transformations.jsonl", entry)
 
     ##############################
     #   Agent Specific Methods   #
@@ -247,7 +253,10 @@ class RunLogger:
             "result": result,
             "reasoning": reasoning
         }
-        self._append_jsonl(f"{agent}/tool_calls{it_suffix}.jsonl", entry)
+        self._append_jsonl(
+            f"datasets/{self.active_dataset_id}/{agent}/tool_calls{it_suffix}.jsonl",
+            entry
+        )
 
     @typechecked
     def log_human_feedback(
@@ -266,7 +275,10 @@ class RunLogger:
             "llm_question": llm_question,
             "response": response
         }
-        self._append_jsonl(f"{agent}/human_feedback{it_suffix}.jsonl", entry)
+        self._append_jsonl(
+            f"datasets/{self.active_dataset_id}/{agent}/human_feedback{it_suffix}.jsonl",
+            entry
+        )
 
 
 class AgentLoggerCallback(BaseCallbackHandler):

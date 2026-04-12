@@ -14,6 +14,22 @@ def auto_fill_card_json():
     state.card_json["dataset_overview"]["dataset_snapshot"] = get_dataset_snapshot(state)
     state.card_json["dataset_overview"]["description_statistics"]["features"] = get_description_statistics(state)
 
+def handle_dataset_rollback(version_num: int):
+    log.info("[Dataset Rollback] Rolling back to previous dataset version.")
+    state = st.session_state
+    state.pop("undetected_patterns", None)
+    state.pop("method_chosen_and_params", None)
+    state.df = state.logger.load_dataset_version(version_num)
+    #### TEMP Solution (Idealmente davamos load do report da versão correspondente)
+    report, state.report_str = get_ydataprofiling_report_summary(
+        state.df
+    )
+    state.report = report.get_description()
+    #####
+    state.problems_report = state.logger.load_problems_report_version(version_num)
+    auto_fill_card_json()
+    log.info("[Dataset Rollback] Rolled back to previous dataset version. State updated.")
+    st.rerun()
 
 def handle_dataset_change(reset_report: bool = True):
     log.info("[Dataset Change] Dataset change detected. Resetting state and regenerating report.")
@@ -24,13 +40,14 @@ def handle_dataset_change(reset_report: bool = True):
     state.pop("report_str", None)
     state.pop("method_chosen_and_params", None)
     if reset_report:
-        state.report, state.report_str = get_ydataprofiling_report_summary(
-            state.current_df
+        report, state.report_str = get_ydataprofiling_report_summary(
+            state.df
         )
+        state.report = report.get_description()
         state.logger.log_step_json_report(
             step = "reports",
             report = {
-                "report": state.report.to_json(),
+                "report": state.report.__dict__,
                 "report_str": state.report_str
             }
         )
