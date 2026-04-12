@@ -8,8 +8,6 @@ import pandas as pd
 from pathlib import Path
 from jinja2 import Template
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
-from langchain_core.messages import SystemMessage, HumanMessage
 from jsonschema import validate, ValidationError
 from typeguard import typechecked
 
@@ -19,31 +17,11 @@ from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.utils.preprocessing import preprocess_data
 from src.curatedata.utils.missing_data_generation import multivariate_md_generation
+from src.curatedata.llm.helpers import static_llm_call
 
 load_dotenv()
 
 config = load_config()
-
-@typechecked
-def _static_llm_call(
-            llm_model: str,
-            system_prompt: str,
-            user_prompt: str,
-            temperature: float = 0.1
-        ) -> str:
-    llm = ChatOpenAI(
-        model=llm_model,
-        base_url="https://openrouter.ai/api/v1",
-        api_key=os.getenv("OPEN_ROUTER_KEY"),
-        temperature=temperature,
-        extra_body={"reasoning": {"enabled": True}}
-    )
-    messages = [
-        SystemMessage(content=system_prompt),
-        HumanMessage(content=user_prompt)
-    ]
-    response = llm.invoke(messages)
-    return response.content
 
 @typechecked
 def get_data_problems(
@@ -86,7 +64,9 @@ def get_data_problems(
     while not valid:
 
         try:
-            response = _static_llm_call(llm_model, system_prompt, user_prompt, temperature)
+            start = time.perf_counter()
+            response = static_llm_call(llm_model, system_prompt, user_prompt, temperature)
+            latency_ms = (time.perf_counter() - start) * 1000
         except Exception as e:
             print(f"Error getting response from model {llm_model}: {e}")
             print("Waiting 30s and trying again...")
@@ -99,12 +79,12 @@ def get_data_problems(
         if verbose:
             print("=" * 50)
             print(f"{llm_model} response:")
-            print(response)
+            print(response.content)
 
         json_string_without_think = re.sub(
             r"<think>.*?</think>",
             "",
-            response,
+            response.content,
             flags=re.DOTALL
         ).strip()
 
@@ -131,14 +111,32 @@ def get_data_problems(
             print("Trying again...")
             continue
 
+        usage = response.response_metadata.get("token_usage", {})
+
         log = {
-            "model": llm_model,
-            "temp": temperature,
-            "top-k": None,
+            "llm_info": {
+                    "model": llm_model,
+                    "tokens": {
+                            "input": usage.get("prompt_tokens", 0),
+                            "output": usage.get("completion_tokens", 0),
+                            "total": usage.get("total_tokens", 0)
+                        },
+                    "latency (ms)": latency_ms,
+                    "params": {
+                        "temperature": temperature
+                    },
+                    "generation_id": response.id
+                },
+            "content":{
+                "prompts": {
+                    "system": system_prompt,
+                    "user": user_prompt
+                },
+                "response": data_dict
+            },
             "dataset": dataset_name,
-            "system_prompt": system_prompt,
-            "user_prompt": user_prompt,
-            "response": data_dict
+            "id": f"{dataset_name}_initial_context_patterns",
+            "type": "initial"
         }
 
         logger.log_step_json_report(step="problems", report=log)

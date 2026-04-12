@@ -38,5 +38,6 @@ DATASET:
 - "features" must be a single JSON object. Do NOT return a list. Do NOT wrap features inside [] under any circumstance;
 - Return only a JSON object with a top-level key "patterns". Do not wrap it inside "DATASET";
 - null values MUST ONLY be used when the feature missing a value is part of the pattern.
+- The "features" component MUST ONLY include features present in the pattern. ALL others MUST be omitted.
 
 **JSON Response:**

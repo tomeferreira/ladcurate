@@ -1,8 +1,11 @@
 import streamlit as st
 import pandas as pd
+import logging
 
 from src.curatedata.app.helpers import handle_dataset_change
 from src.curatedata.app.core.data_issues import impute_missing_values
+
+log = logging.getLogger("streamlit_app")
 
 ######################
 #  Helper Functions  #
@@ -15,7 +18,7 @@ def _get_columns_to_impute():
         "Missing Percentage": [],
         "Select": []
     }
-    for feature, stats in st.session_state.report.get_description().variables.items():
+    for feature, stats in st.session_state.report.variables.items():
         if stats['n_missing'] > 0:
             data["Feature"].append(feature)
             data["Missing Values"].append(stats['n_missing'])
@@ -65,23 +68,15 @@ def show_missing_data():
 
     if ready:
         with st.spinner("Imputing missing values..."):
-            state.current_df = impute_missing_values(
+            log.info("[Data Issues] Imputing missing values for features: %s", columns_to_impute)
+            state.df = impute_missing_values(
                 df=state.df,
                 features_to_impute=columns_to_impute,
                 imputation_method="MICE"
             )
+            log.info("[Data Issues] Missing values imputed successfully.")
         st.session_state.changed = True
         handle_dataset_change()
-
-        st.success("Missing values imputed successfully!")
-
-        st.markdown("#### Imputed Data Preview")
-
-        st.markdown("**Imputed Dataset**")
-        st.dataframe(
-            state.current_df.head(20),
-            width='stretch'
-        )
 
 def show_imbalanced_data():
     st.subheader("Imbalanced Data")

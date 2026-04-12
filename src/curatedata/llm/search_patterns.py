@@ -53,7 +53,14 @@ def _format_cluster_rules(
     patterns = []
     for cid in unique_cluster_ids:
         cluster_mask = raw_labels == (cid - 1)
-        pattern = {"features": {}, "description": "", "count": int(cluster_mask.sum()), "percentage": round(cluster_mask.sum()/n_samples*100,2), "occurrence": "", "matching_rows": df_not_detected[cluster_mask].head(5).to_dict(orient="records")}
+        pattern = {
+            "features": {},
+            "description": "",
+            "count": int(cluster_mask.sum()),
+            "percentage": round(cluster_mask.sum()/n_samples*100,2),
+            "occurrence": "",
+            "matching_rows": df_not_detected[cluster_mask].head(5).to_dict(orient="records")
+        }
         cluster_data = df_not_detected[continuous_features + categorical_features][cluster_mask]
         for feat in continuous_features:
             pattern["features"][feat] = {
@@ -135,7 +142,13 @@ def _extract_rules_lgbm(clf, dataset: pd.DataFrame, categorical_features: list) 
 
             for combo in product(*[feature_options[k] for k in feat_keys]):
                 features_out = dict(zip(feat_keys, combo))
-                pattern = {"features": features_out, "description": "", "count": 0, "percentage": 0,"occurrence": ""}
+                pattern = {
+                    "features": features_out,
+                    "description": "",
+                    "count": 0,
+                    "percentage": 0,
+                    "occurrence": ""
+                }
                 mask = _search_pattern_helper(pattern, dataset)
                 count = int(mask.sum())
 
@@ -259,7 +272,11 @@ def get_not_detected_patterns(
             min_child_samples=5,
             class_weight="balanced"
         )
-        clf.fit(df_pattern[list(features)], df_pattern["target"], categorical_feature=categorical_features)
+        clf.fit(
+            df_pattern[list(features)],
+            df_pattern["target"],
+            categorical_feature=categorical_features
+        )
 
         rules = _extract_rules_lgbm(clf, df_pattern, categorical_features)
         if len(rules) == 1 and rules[0]["features"] == {}:
@@ -312,7 +329,11 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
 
 if __name__ == "__main__":
     import json
-    with open("src\\curatedata\\logs\\run_2026-03-31_16-23-19\\patterns\\pattern_report.json", "r", encoding="utf-8") as f:
+    with open(
+        "src\\curatedata\\logs\\run_2026-03-31_16-23-19\\patterns\\pattern_report.json",
+        "r",
+        encoding="utf-8"
+    ) as f:
         patterns = json.load(f)
     patterns = patterns["response"]["patterns"]
     dataset = pd.read_csv("datasets_test\\bccoimbra_missing.csv")

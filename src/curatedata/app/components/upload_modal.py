@@ -1,16 +1,17 @@
 import streamlit as st
 import json
+import logging
 from jsonschema import validate, ValidationError
 from pathlib import Path
 
 from src.curatedata.app.helpers import handle_dataset_change
 
 from src.curatedata.utils.load_data import load_dataset
-from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.documentation.data_card import DataCard
 from src.curatedata.utils.helpers import load_config
 
 config = load_config()
+log = logging.getLogger("streamlit_app")
 
 def _init_card_json():
     if "card_json" not in st.session_state:
@@ -28,6 +29,7 @@ def upload_modal():
     state = st.session_state
 
     if uploaded:
+        log.info("[Uploading] Dataset uploaded: %s.", uploaded.name)
         st.markdown("#### Example Context File (JSON)")
         st.markdown(
             "```json\n"
@@ -56,6 +58,7 @@ def upload_modal():
         )
 
         df = load_dataset(uploaded)
+        log.info("[Uploading] Dataset loaded into DataFrame with shape: %s.", str(df.shape))
 
         context = {}
         if context_file:
@@ -126,8 +129,19 @@ def upload_modal():
     with col1:
         if st.button("✅ Confirm", width="stretch"):
             if uploaded:
+
+                log.info(
+                    "[Uploading] Confirming dataset upload and context information for: %s.",
+                    uploaded.name
+                )
+
+                state.logger.set_active_dataset(uploaded.getvalue(), Path(uploaded.name).stem)
+                state.logger.save_dataset_version(
+                    df = df,
+                    label = "Initial Version"
+                )
+
                 state.df = df
-                state.current_df = df.copy()
                 state.pop("card_json", None)
                 _init_card_json()
                 state.card_json["summary"]["dataset_name"] = Path(uploaded.name).stem
@@ -142,13 +156,14 @@ def upload_modal():
                     for key, col in columns.items()
                 ]
                 state.context_features = "; ".join(context_features)
-                state.logger = RunLogger()
                 state.card = DataCard(
                     state.card_json["summary"]["dataset_name"],
-                    save_path=f"src/curatedata/logs/{state.logger.get_run_id()}" +
-                    "/card_filler/data_card"
+                    save_path=state.logger.get_current_dataset_save_dir(),
                 )
                 state.page = "Data Profiling"
+
+                log.info("[Uploading] Dataset and context upload confirmed.")
+
                 handle_dataset_change()
             else:
                 st.warning("Please upload a dataset first.")
