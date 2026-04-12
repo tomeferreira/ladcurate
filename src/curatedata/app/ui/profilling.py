@@ -10,6 +10,8 @@ from core.profiling import (get_overview, create_correlation_heatmap, generate_c
                             get_categorical_feature_stats, create_feature_histogram,
                             create_interactions_plot, generate_missing_data_figure,
                             get_automatic_problems)
+from components.create_samples_modal import create_samples_modal
+from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 from src.curatedata.llm.prompt_problems import get_data_problems
 from src.curatedata.utils.helpers import get_numeric_features
 from src.curatedata.plotting.patterns import plot_pattern_ranges
@@ -98,7 +100,10 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
                         key=f"ignore_{counter}",
                         help="Ignore this pattern"
                     ):
-                        st.session_state.context_report = _ignore_pattern(st.session_state.context_report, pattern)
+                        st.session_state.context_report = _ignore_pattern(
+                            st.session_state.context_report,
+                            pattern
+                        )
                         st.toast("Pattern ignored.", duration="short")
                         st.rerun()
                 with btn_col2:
@@ -108,7 +113,10 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
                         help="Remove samples matching this pattern"
                     ):
                         _delete_pattern(st.session_state.df, pattern)
-                        st.session_state.context_report = _ignore_pattern(st.session_state.context_report, pattern)
+                        st.session_state.context_report = _ignore_pattern(
+                            st.session_state.context_report,
+                            pattern
+                        )
                         st.toast("Pattern removed from dataset.", duration="short")
                         st.rerun()
                 with btn_col3:
@@ -117,7 +125,7 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
                         key=f"create_{counter}",
                         help="Synthetically create samples for this pattern"
                     ):
-                        pass
+                        create_samples_modal(pattern=pattern)
 
                 # --- Occurrence badge + details ---
                 if pattern["occurrence"] == "COMMON":
@@ -195,7 +203,7 @@ def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
         st.session_state.undetected_selections[key] = False
 
     with st.container(border=True):
-        (check_col, pattern_col, occurrence_button, 
+        (check_col, pattern_col, occurrence_button,
         btn_col1, btn_col2, btn_col3) = st.columns([0.02, 0.4, 0.2, 0.11, 0.11, 0.16])
         with occurrence_button:
             pattern["occurrence"] = st.selectbox(
@@ -209,7 +217,10 @@ def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
                 key=f"{i}_ignore_{j}",
                 help="Ignore this pattern"
             ):
-                st.session_state.undetected_patterns = _ignore_undetected_pattern(st.session_state.undetected_patterns, pattern)
+                st.session_state.undetected_patterns = _ignore_undetected_pattern(
+                    st.session_state.undetected_patterns,
+                    pattern
+                )
                 st.toast("Pattern ignored.", duration="short")
                 st.rerun()
         with btn_col2:
@@ -219,7 +230,10 @@ def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
                 help="Remove samples matching this pattern"
             ):
                 _delete_pattern(st.session_state.df, pattern)
-                st.session_state.undetected_patterns = _ignore_undetected_pattern(st.session_state.undetected_patterns, pattern)
+                st.session_state.undetected_patterns = _ignore_undetected_pattern(
+                    st.session_state.undetected_patterns,
+                    pattern
+                )
                 st.toast("Pattern removed from dataset.", duration="short")
                 st.rerun()
         with btn_col3:
@@ -228,7 +242,7 @@ def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
                 key=f"{i}_create_{j}",
                 help="Synthetically create samples for this pattern"
             ):
-                pass
+                create_samples_modal(pattern=pattern)
         with check_col:
             selected = st.checkbox(
                 " ",
@@ -524,7 +538,7 @@ def render_patterns():
     st.markdown("## Data Patterns")
     state = st.session_state
 
-    if "context_report" not in state:
+    if "llm_patterns" not in state:
         with st.spinner("Checking data context..."):
             log.info("[Data Profiling] Starting context pattern generation")
             llm_patterns, context_report = generate_context_patterns(
@@ -541,6 +555,12 @@ def render_patterns():
             state.llm_patterns = llm_patterns
             state.context_report = context_report
             log.info("[Data Profiling] Context pattern generation completed")
+
+    if "context_report" not in state:
+        state.context_report = search_patterns_in_dataset(
+            state.llm_patterns["patterns"],
+            state.df.copy()
+        )
 
     _format_context_checking(state.context_report)
     st.markdown("---")

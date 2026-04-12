@@ -12,6 +12,7 @@ from typeguard import typechecked
 import matplotlib.pyplot as plt
 
 from src.curatedata.utils.helpers import get_categorical_features, get_numeric_features
+from src.curatedata.llm.helpers import search_pattern_helper
 
 NOISE_CLUSTERERS = (HDBSCAN, DBSCAN, OPTICS)
 
@@ -74,27 +75,6 @@ def _format_cluster_rules(
 
     return patterns
 
-def _search_pattern_helper(pattern, dataset):
-    mask = pd.Series(True, index=dataset.index)
-    eps = 1e-6
-
-    for feature_name, feature_values in pattern["features"].items():
-        if feature_values is None:
-            mask &= dataset[feature_name].isna()
-        elif isinstance(feature_values, list):
-            mask = mask & dataset[feature_name].isin(feature_values)
-        elif isinstance(feature_values, dict) \
-            and "min" in feature_values and "max" in feature_values:
-            mask = mask & (
-                    (dataset[feature_name] >= feature_values["min"] - eps) &
-                    (dataset[feature_name] <= feature_values["max"] + eps)
-                )
-        else:
-            mask = mask & (dataset[feature_name] == feature_values)
-        mask &= mask.fillna(False)
-
-    return mask
-
 def _extract_rules_lgbm(clf, dataset: pd.DataFrame, categorical_features: list) -> list:
     tree_df = clf.booster_.trees_to_dataframe()
     total = len(dataset)
@@ -149,7 +129,7 @@ def _extract_rules_lgbm(clf, dataset: pd.DataFrame, categorical_features: list) 
                     "percentage": 0,
                     "occurrence": ""
                 }
-                mask = _search_pattern_helper(pattern, dataset)
+                mask = search_pattern_helper(pattern, dataset)
                 count = int(mask.sum())
 
                 if count == 0:
@@ -235,7 +215,7 @@ def get_not_detected_patterns(
 
     # --- Build mask for known pattern ---
     mask = pd.Series(True, index=dataset.index)
-    mask = _search_pattern_helper(pattern, dataset)
+    mask = search_pattern_helper(pattern, dataset)
 
     features = pattern["features"].keys()
 
@@ -308,7 +288,7 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
     for pattern in patterns:
         mask = pd.Series(True, index=dataset.index)
 
-        mask = _search_pattern_helper(pattern, dataset)
+        mask = search_pattern_helper(pattern, dataset)
 
         count = mask.sum()
 

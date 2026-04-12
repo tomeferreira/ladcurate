@@ -10,7 +10,6 @@ from jsonschema import validate, ValidationError
 from typeguard import typechecked
 
 from src.curatedata.loggers.loggers import RunLogger
-from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.llm.helpers import static_llm_call
 

@@ -70,8 +70,8 @@ class RunLogger:
         self.dataset_version = 0
         dataset_dir = self.run_dir / "datasets" / self.active_dataset_id
 
-        for subfolder in ["versions", "reports", "patterns",
-                          "problems", "advisor", "card_filler", "data"]:
+        for subfolder in ["versions", "reports", "patterns", "problems",
+                          "advisor", "card_filler", "data", "create_samples"]:
             (dataset_dir / subfolder).mkdir(parents=True, exist_ok=True)
 
         # Write dataset summary
