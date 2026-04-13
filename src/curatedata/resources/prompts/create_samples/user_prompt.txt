@@ -7,7 +7,7 @@
 **Dataset Report:**
 {{ report }}
 
-Using domain knowledge and the information provided, generate {{num_samples}} samples according to the following constraints:
+Using domain knowledge and the information provided, generate EXACTLY {{num_samples}} samples according to the following constraints:
 {{ constraints }}
 
 Strictly follow this schema:
@@ -19,6 +19,6 @@ Strictly follow this schema:
 ```
 
 **Constraints:**
-- - You MUST return exactly {{ columns_length }} columns in every row. DO NOT omit columns.
+- You MUST return exactly {{ columns_length }} columns in every row. DO NOT omit columns.
 
 **JSON Response:**

@@ -84,6 +84,7 @@ def create_samples(
             json_text = json_string_without_think[start:end+1]
         else:
             print("No JSON object found in response")
+            attempt+=1
             continue
 
         data_dict = json5.loads(json_text)
@@ -94,10 +95,11 @@ def create_samples(
 
         new_data = pd.DataFrame(data_dict["data"], columns=data_dict["cols"])
         mask = search_pattern_helper(pattern, new_data)
-        if mask.sum() < num_samples:
+        if mask.sum() != num_samples:
             print(
                 f"Only {mask.sum()} valid samples found in response, expected {num_samples}. Trying again..."
             )
+            attempt += 1
             continue
         valid = True
 

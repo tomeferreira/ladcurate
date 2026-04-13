@@ -26,4 +26,4 @@ llm_agents:
   advisor: "arcee-ai/trinity-large-preview:free"
   problems: "openai/gpt-oss-120b:free"
   pattern: "openai/gpt-oss-120b:free"
-  generate_samples: "openai/gpt-oss-120b:free"
+  generate_samples: "arcee-ai/trinity-large-preview:free"

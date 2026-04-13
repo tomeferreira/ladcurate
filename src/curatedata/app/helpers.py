@@ -32,9 +32,10 @@ def handle_dataset_rollback(version_num: int):
     log.info("[Dataset Rollback] Rolled back to previous dataset version. State updated.")
     st.rerun()
 
-def handle_dataset_change(reset_report: bool = True):
+def handle_dataset_change(reset_report: bool = True, dataset_changed: bool = True):
     log.info("[Dataset Change] Dataset change detected. Resetting state and regenerating report.")
     state = st.session_state
+    state.changed = dataset_changed
     state.pop("undetected_patterns", None)
     state.pop("context_report", None)
     state.pop("problems_report", None)

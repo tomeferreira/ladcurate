@@ -164,7 +164,7 @@ def upload_modal():
 
                 log.info("[Uploading] Dataset and context upload confirmed.")
 
-                handle_dataset_change()
+                handle_dataset_change(dataset_changed=False)
             else:
                 st.warning("Please upload a dataset first.")
     with col2:
