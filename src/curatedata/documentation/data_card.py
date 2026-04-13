@@ -603,8 +603,6 @@ class DataCard():
 
         card_json = self._sanitize_card_json(card_json)
 
-        print(f"Sanitized card JSON: {json.dumps(card_json, indent=4)}")
-
         if "summary" in card_json:
             self.update_summary(
                 card_json["summary"]

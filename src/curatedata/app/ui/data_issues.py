@@ -81,6 +81,26 @@ def show_missing_data():
 def show_imbalanced_data():
     st.subheader("Imbalanced Data")
 
+    target_information = st.session_state.report.get_description().variables.get(st.session_state["target_column"], None)
+
+    if target_information is None:
+        st.info("No target variable detected in the dataset.")
+        return
+
+    if target_information["n_distinct"] <= 1:
+        st.info("Target variable has only one distinct value.")
+        return
+
+    if target_information["imbalance"] == 0:
+        st.success("No imbalance detected in the target variable.")
+        return
+
+    st.warning("Imbalance detected in the target variable.")
+
+
+    
+
+
 def show_data_issues():
     st.title("Data Issues")
 
