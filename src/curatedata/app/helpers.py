@@ -18,6 +18,7 @@ def handle_dataset_rollback(version_num: int):
     log.info("[Dataset Rollback] Rolling back to previous dataset version.")
     state = st.session_state
     state.pop("undetected_patterns", None)
+    state.pop("context_report", None)
     state.pop("method_chosen_and_params", None)
     state.df = state.logger.load_dataset_version(version_num)
     #### TEMP Solution (Idealmente davamos load do report da versão correspondente)
@@ -31,15 +32,17 @@ def handle_dataset_rollback(version_num: int):
     log.info("[Dataset Rollback] Rolled back to previous dataset version. State updated.")
     st.rerun()
 
-def handle_dataset_change(reset_report: bool = True):
+def handle_dataset_change(reset_report: bool = True, dataset_changed: bool = True):
     log.info("[Dataset Change] Dataset change detected. Resetting state and regenerating report.")
     state = st.session_state
+    state.changed = dataset_changed
     state.pop("undetected_patterns", None)
+    state.pop("context_report", None)
     state.pop("problems_report", None)
-    state.pop("report", None)
-    state.pop("report_str", None)
     state.pop("method_chosen_and_params", None)
     if reset_report:
+        state.pop("report", None)
+        state.pop("report_str", None)
         report, state.report_str = get_ydataprofiling_report_summary(
             state.df
         )

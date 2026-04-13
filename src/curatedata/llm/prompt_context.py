@@ -10,7 +10,6 @@ from jsonschema import validate, ValidationError
 from typeguard import typechecked
 
 from src.curatedata.loggers.loggers import RunLogger
-from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.llm.helpers import static_llm_call
 
@@ -90,6 +89,7 @@ def get_context_patterns(
             json_text = json_string_without_think[start:end+1]
         else:
             print("No JSON object found in response")
+            attempt += 1
             continue
 
         data_dict = json5.loads(json_text)
@@ -104,6 +104,7 @@ def get_context_patterns(
         except ValidationError as e:
             print(f"Validation error for model {llm_model}: {e}")
             print("Trying again...")
+            attempt += 1
             continue
 
     usage = response.response_metadata.get("token_usage", {})

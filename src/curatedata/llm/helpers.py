@@ -1,9 +1,31 @@
 import os
+import pandas as pd
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage, HumanMessage
 from dotenv import load_dotenv
 
 load_dotenv()
+
+def search_pattern_helper(pattern, dataset):
+    mask = pd.Series(True, index=dataset.index)
+    eps = 1e-6
+
+    for feature_name, feature_values in pattern["features"].items():
+        if feature_values is None:
+            mask &= dataset[feature_name].isna()
+        elif isinstance(feature_values, list):
+            mask = mask & dataset[feature_name].isin(feature_values)
+        elif isinstance(feature_values, dict) \
+            and "min" in feature_values and "max" in feature_values:
+            mask = mask & (
+                    (dataset[feature_name] >= feature_values["min"] - eps) &
+                    (dataset[feature_name] <= feature_values["max"] + eps)
+                )
+        else:
+            mask = mask & (dataset[feature_name] == feature_values)
+        mask &= mask.fillna(False)
+
+    return mask
 
 def static_llm_call(
             llm_model: str,
