@@ -23,10 +23,18 @@ def impute_missing_values(
     numeric_fetaures = get_numeric_features(df_to_impute)
     categorical_features = get_categorical_features(df_to_impute)
 
+    label_mappings = {}
+    for col in categorical_features:
+        non_null = df_to_impute[col].dropna()
+        codes, uniques = pd.factorize(non_null)
+        label_mappings[col] = dict(enumerate(uniques))
+        df_to_impute[col] = df_to_impute[col].map({v: k for k, v in label_mappings[col].items()})
+
     df_to_impute, scaler = normalize(df_to_impute, numeric_fetaures)
     df_to_impute, encoded_columns, encoder = one_hot_encode(df_to_impute, categorical_features)
     dtypes_to_cast = {
-        col: "Float64" if col not in encoded_columns else "Int64" for col in df.columns
+        col: (str(df[col].dtype) if col not in encoded_columns else "Int64")
+        for col in features_to_impute
     }
 
     if imputation_method == "MICE":
@@ -37,12 +45,26 @@ def impute_missing_values(
             columns=df_to_impute.columns,
             index=df_to_impute.index
         )
-        imputed_df = df_to_impute.copy()
+        imputed_df_aux = reverse_one_hot_encode(imputed_df_aux, encoder, categorical_features)
+        imputed_df_aux = denormalize(imputed_df_aux, scaler, numeric_fetaures)
+
+        for col in categorical_features:
+            if col in label_mappings:
+                col_numeric = pd.to_numeric(imputed_df_aux[col], errors="coerce")
+                if not col_numeric.isnull().any():
+                    imputed_df_aux[col] = (
+                        col_numeric
+                        .round()
+                        .astype("Int64")
+                        .map(label_mappings[col])
+                        .astype(object)
+                    )
+
+        imputed_df_aux[features_to_impute] = apply_types(imputed_df_aux[features_to_impute], dtypes_to_cast)
+
+        imputed_df = df.copy()
         imputed_df[features_to_impute] = imputed_df_aux[features_to_impute]
 
-        imputed_df = denormalize(imputed_df, scaler, numeric_fetaures)
-        imputed_df = reverse_one_hot_encode(imputed_df, encoder, categorical_features)
-        imputed_df = apply_types(imputed_df, dtypes_to_cast)
 
         return_df = df.copy()
         return_df[features_to_impute] = imputed_df[features_to_impute]

@@ -83,12 +83,13 @@ def show_missing_data():
         with col1:
             if st.button("Accept Imputed Data"):
                 state.df = state.imputed_df
+                state.pop("imputed_df", None)
                 log.info("[Data Issues] Missing values imputed successfully.")
-                st.session_state.changed = True
+                state.changed = True
                 handle_dataset_change()
         with col2:
             if st.button("Reject Imputed Data"):
-                st.session_state.pop("imputed_df", None)
+                state.pop("imputed_df", None)
                 st.info("Imputed data rejected.")
                 st.rerun()
 
@@ -127,6 +128,10 @@ def show_imbalanced_data():
     ).sort_values("Count", ascending=False).reset_index(drop=True)
 
     st.dataframe(category_data, hide_index=True)
+
+    if st.session_state.df.isna().sum().sum() > 0:
+        st.info("Please address missing data issues before oversampling.")
+        return
 
     if st.button("Oversample Data"):
         st.session_state.oversampled_df = oversample_data(

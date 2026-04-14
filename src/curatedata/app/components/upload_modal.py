@@ -137,7 +137,7 @@ def upload_modal():
             columns[key]["is_target"] = st.checkbox(
                 f"Is {key} the target variable?",
                 key=f"{key}_target",
-                value=context.get("Features", {}).get(key, {}).get("is_target", False) or state.target_column == key
+                value=context.get("Features", {}).get(key, {}).get("is_target", False) or state.get("target_column", None) == key
             )
 
     col1, col2 = st.columns(2)
@@ -165,6 +165,7 @@ def upload_modal():
                 if state.target_column is None:
                     state.target_column = df.columns[-1]
                 state.pop("card_json", None)
+                state.pop("llm_patterns", None)
                 _init_card_json()
                 state.card_json["summary"]["dataset_name"] = Path(uploaded.name).stem
                 state.card_json["summary"]["dataset_description"] = dataset_description

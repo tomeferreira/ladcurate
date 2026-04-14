@@ -48,12 +48,18 @@ def multivariate_md_generation(
             f"Invalid missing_rate: {missing_rate}. Missing rate must in [0, 100]."
         )
 
-    x = x.astype(float)
+    label_mappings = {}
+    for col in x.select_dtypes(include=["object", "category", "string"]).columns:
+        codes, uniques = pd.factorize(x[col])
+        label_mappings[col] = dict(enumerate(uniques))
+        x[col] = codes
+
+    x_to_add_miss = x.copy().astype(float)
 
     actual_pairs = None
 
     if method == "MCAR":
-        generator = mMCAR(X=x,
+        generator = mMCAR(X=x_to_add_miss,
                     y=np.array(y),
                     missing_rate=missing_rate)
 
@@ -65,12 +71,12 @@ def multivariate_md_generation(
             for col_xmiss, col_xobs in column_pairs:
                 cols_to_check = col_xmiss if isinstance(col_xmiss, list) else [col_xmiss]
                 for col in cols_to_check:
-                    if col not in x.columns or col_xobs not in x.columns:
+                    if col not in x_to_add_miss.columns or col_xobs not in x_to_add_miss.columns:
                         raise ValueError(
                             f"Invalid column pair: ({col}, {col_xobs}). Both columns must be in x."
                         )
         else:
-            pairs, correlation_matrix = FeatureChoice._make_pairs(x, y)
+            pairs, correlation_matrix = FeatureChoice._make_pairs(x_to_add_miss, y)
             actual_pairs = []
             for pair in pairs:
                 if len(pair) % 2 == 0:
@@ -84,7 +90,7 @@ def multivariate_md_generation(
                     )
                     x_obs = set(pair).difference(x_miss).pop()
                 actual_pairs.append((x_miss, x_obs))
-        x_missing = x.copy()
+        x_missing = x_to_add_miss.copy()
         for pair in actual_pairs:
             x_miss, x_obs = pair
             cols = x_miss if isinstance(x_miss, list) else [x_miss]
@@ -98,9 +104,9 @@ def multivariate_md_generation(
                 )
                 x_missing = generator.lowest()
     else:
-        generator = mMNAR(X=x,
+        generator = mMNAR(X=x_to_add_miss,
                     y=np.array(y),
-                    n_xmiss=x.shape[1],
+                    n_xmiss=x_to_add_miss.shape[1],
                     threshold = 0)
 
         x_missing = generator.random(missing_rate=missing_rate, deterministic=True)
@@ -111,5 +117,11 @@ def multivariate_md_generation(
         pass
 
     x_missing.index = x.index
+    for col, mapping in label_mappings.items():
+        x_missing[col] = x_missing[col].round().astype("Int64").map(mapping)
+
+    for col in x.columns:
+        if pd.api.types.is_integer_dtype(x[col].dtype):
+            x_missing[col] = pd.to_numeric(x_missing[col], errors="raise").round().astype("Int64")
 
     return x_missing, actual_pairs

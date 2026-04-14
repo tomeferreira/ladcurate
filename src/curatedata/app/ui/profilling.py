@@ -444,80 +444,72 @@ def _undetected_pattern_config_modal():
 
     st.markdown("### Select method and parameters for undetected pattern search")
 
-    if st.session_state.df.isna().sum().sum() > 0:
-        st.markdown(
-            "#### Since the dataset contains missing values, "
-            "only decision trees are available."
-        )
-        method = "DecisionTree"
-        st.markdown(f"#### Method selected: {method}")
-    else:
-        method = st.selectbox(
-            "Method",
-            ["HDBSCAN", "DBSCAN", "OPTICS"],
-            index=0
-        )
-        st.markdown(f"#### Method selected: {method}")
-        param_options = methods_parameter_options.get(method, {})
-        params = {}
-        for param_name, param_info in param_options.items():
-            if "dependency" in param_info:
-                dep_name, dep_value = next(iter(param_info["dependency"].items()))
-                if params.get(dep_name) != dep_value:
-                    continue
-            if param_info.get("can_be_none", False):
-                set_to_none = False if param_info["default"] is not None else True
-                c1, c2 = st.columns([0.8, 0.2])
-                if c2.checkbox("Set to None", value=set_to_none, key=f"{param_name}_none_checkbox"):
-                    set_to_none = True
-                with c1:
-                    if "step" in param_info:
-                        params[param_name] = st.slider(
-                            param_name,
-                            value=param_info["default"],
-                            min_value=param_info["min"],
-                            max_value=param_info["max"],
-                            step=param_info["step"],
-                            key=f"{method}_{param_name}",
-                            disabled=set_to_none
-                        )
-                    else:
-                        params[param_name] = st.slider(
-                            param_name,
-                            value=param_info["default"],
-                            min_value=param_info["min"],
-                            max_value=param_info["max"],
-                            step=1,
-                            key=f"{method}_{param_name}",
-                            disabled=set_to_none
-                        )
-                if set_to_none:
-                    params[param_name] = None
-            elif "options" in param_info:
-                params[param_name] = st.selectbox(
-                    param_name,
-                    param_info["options"],
-                    index=param_info["options"].index(param_info["default"]),
-                    key=f"{method}_{param_name}"
-                )
-            elif "step" in param_info:
-                params[param_name] = st.slider(
-                    param_name,
-                    value=param_info["default"],
-                    min_value=param_info["min"],
-                    max_value=param_info["max"],
-                    step=param_info["step"],
-                    key=f"{method}_{param_name}"
-                )
-            else:
-                params[param_name] = st.slider(
-                    param_name,
-                    value=param_info["default"],
-                    min_value=param_info["min"],
-                    max_value=param_info["max"],
-                    step=1,
-                    key=f"{method}_{param_name}"
-                )
+    method = st.selectbox(
+        "Method",
+        ["HDBSCAN", "DBSCAN", "OPTICS"],
+        index=0
+    )
+    st.markdown(f"#### Method selected: {method}")
+    param_options = methods_parameter_options.get(method, {})
+    params = {}
+    for param_name, param_info in param_options.items():
+        if "dependency" in param_info:
+            dep_name, dep_value = next(iter(param_info["dependency"].items()))
+            if params.get(dep_name) != dep_value:
+                continue
+        if param_info.get("can_be_none", False):
+            set_to_none = False if param_info["default"] is not None else True
+            c1, c2 = st.columns([0.8, 0.2])
+            if c2.checkbox("Set to None", value=set_to_none, key=f"{param_name}_none_checkbox"):
+                set_to_none = True
+            with c1:
+                if "step" in param_info:
+                    params[param_name] = st.slider(
+                        param_name,
+                        value=param_info["default"],
+                        min_value=param_info["min"],
+                        max_value=param_info["max"],
+                        step=param_info["step"],
+                        key=f"{method}_{param_name}",
+                        disabled=set_to_none
+                    )
+                else:
+                    params[param_name] = st.slider(
+                        param_name,
+                        value=param_info["default"],
+                        min_value=param_info["min"],
+                        max_value=param_info["max"],
+                        step=1,
+                        key=f"{method}_{param_name}",
+                        disabled=set_to_none
+                    )
+            if set_to_none:
+                params[param_name] = None
+        elif "options" in param_info:
+            params[param_name] = st.selectbox(
+                param_name,
+                param_info["options"],
+                index=param_info["options"].index(param_info["default"]),
+                key=f"{method}_{param_name}"
+            )
+        elif "step" in param_info:
+            params[param_name] = st.slider(
+                param_name,
+                value=param_info["default"],
+                min_value=param_info["min"],
+                max_value=param_info["max"],
+                step=param_info["step"],
+                key=f"{method}_{param_name}"
+            )
+        else:
+            params[param_name] = st.slider(
+                param_name,
+                value=param_info["default"],
+                min_value=param_info["min"],
+                max_value=param_info["max"],
+                step=1,
+                key=f"{method}_{param_name}"
+            )
 
     if st.button("Save and recalculate:", width="stretch"):
         st.session_state.pop("undetected_patterns", None)

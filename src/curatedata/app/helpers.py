@@ -37,9 +37,13 @@ def handle_dataset_change(reset_report: bool = True, dataset_changed: bool = Tru
     state = st.session_state
     state.changed = dataset_changed
     state.pop("undetected_patterns", None)
+    state.pop("undetected_selections", None)
     state.pop("context_report", None)
     state.pop("problems_report", None)
     state.pop("method_chosen_and_params", None)
+    state.pop("imputed_df", None)
+    state.pop("oversampled_df", None)
+    state.pop("generated_samples", None)
     if reset_report:
         state.pop("report", None)
         state.pop("report_str", None)
