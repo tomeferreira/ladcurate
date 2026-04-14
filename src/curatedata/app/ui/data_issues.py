@@ -115,9 +115,15 @@ def show_imbalanced_data():
 
     st.warning("Imbalance detected in the target variable.")
 
+    imbal = min(target_information["value_counts_without_nan"].values)/max(target_information["value_counts_without_nan"].values)
+
     general_data = pd.DataFrame({
         "Number of Labels": [target_information["n_distinct"]],
-        "Imbalance Ratio": [round(target_information["imbalance"], 3)]
+        "Imbalance Ratio (Minority Class Count / Majority Class Count)": 
+            [round(
+                imbal,
+                3
+            )]
     })
 
     st.dataframe(general_data, hide_index=True)
@@ -128,6 +134,19 @@ def show_imbalanced_data():
     ).sort_values("Count", ascending=False).reset_index(drop=True)
 
     st.dataframe(category_data, hide_index=True)
+
+    st.session_state.sampling_strategy = st.selectbox(
+        "Select Oversampling Strategy",
+        options=["auto", "minority", "not minority", "all", "custom"],
+        index=0,
+    )
+    if st.session_state.sampling_strategy == "custom":
+        st.session_state.custom_sampling_strategy = st.number_input(
+            "Desired Imbalance Ratio (Minority Class Count / Majority Class Count)",
+            min_value=float(round(imbal, 2) + 0.01), # Added 0.01 to ensure the custom ratio is greater than the current imbalance ratio
+            value=float(1.0),
+            step=float(0.01)
+        )
 
     if st.session_state.df.isna().sum().sum() > 0:
         st.info("Please address missing data issues before oversampling.")
@@ -140,7 +159,7 @@ def show_imbalanced_data():
                 df=st.session_state.df,
                 target_column=st.session_state["target_column"],
                 oversampling_method="SMOTE",
-                sampling_strategy="auto"
+                sampling_strategy=st.session_state.sampling_strategy if st.session_state.sampling_strategy != "custom" else st.session_state.custom_sampling_strategy
             )
 
     if "oversampled_df" in st.session_state:
