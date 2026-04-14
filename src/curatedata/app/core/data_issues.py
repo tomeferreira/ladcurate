@@ -129,4 +129,24 @@ def oversample_data(
         types = df.dtypes.to_dict()
         return_df = apply_types(return_df, types)
 
+        st.session_state.logger.log_transformation(
+            operation = "Oversampling",
+            operation_specific_logs = {
+                "target_column": target_column,
+                "sampling_strategy": sampling_strategy,
+                "imputation_method": oversampling_method
+            },
+            reason = "User Triggered"
+        )
+
+        st.session_state.logger.save_dataset_version(
+            df = return_df,
+            label = "After Oversampling",
+            transformation = {
+                "target_column": target_column,
+                "sampling_strategy": sampling_strategy,
+                "imputation_method": oversampling_method
+            }
+        )
+
     return return_df

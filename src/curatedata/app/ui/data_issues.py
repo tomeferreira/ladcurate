@@ -134,12 +134,14 @@ def show_imbalanced_data():
         return
 
     if st.button("Oversample Data"):
-        st.session_state.oversampled_df = oversample_data(
-            df=st.session_state.df,
-            target_column=st.session_state["target_column"],
-            oversampling_method="SMOTE",
-            sampling_strategy="auto"
-        )
+        with st.spinner("Oversampling data..."):
+            log.info("[Data Issues] Oversampling data for target variable: %s", st.session_state["target_column"])
+            st.session_state.oversampled_df = oversample_data(
+                df=st.session_state.df,
+                target_column=st.session_state["target_column"],
+                oversampling_method="SMOTE",
+                sampling_strategy="auto"
+            )
 
     if "oversampled_df" in st.session_state:
         st.markdown("#### Oversampled Dataset")
@@ -151,6 +153,7 @@ def show_imbalanced_data():
             if st.button("Accept Oversampled Data"):
                 with st.spinner("Accepting oversampled data..."):
                     st.session_state.df = st.session_state.oversampled_df
+                    log.info("[Data Issues] Data oversampled successfully.")
                     st.session_state.pop("oversampled_df", None)
                     st.session_state.changed = True
                     handle_dataset_change()
