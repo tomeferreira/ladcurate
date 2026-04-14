@@ -822,21 +822,8 @@ def render_sample_data():
 
     log.info("[Data Profiling] Sample data rendered.")
 
-def _reset_dataset():
-    state = st.session_state
-    state.df = state.df.copy()
-    state.changed = False
-    state.logger.log_transformation(
-            operation = "Dataset Reset",
-            reason = "User Triggered"
-        )
-    # Por agora fica sempre para o 1º, depois posso alterar
-    handle_dataset_rollback(1)
-
 def show_profiling():
     st.title("Data Profiling")
-    if "changed" in st.session_state and st.session_state.changed:
-        st.button("Reset Dataset", on_click=_reset_dataset)
 
     (overview_tab, problems_tab, patterns_tab, feature_tab,
         interactions_tab, corr_tab, md_tab, dr_tab, sample_tab) = st.tabs([
