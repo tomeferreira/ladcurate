@@ -32,9 +32,9 @@ page 						← Indicates the current page
 
 card_json					← Information for the data card in JSON format
 
-df							← Originally uploaded dataframe
-current_df					← Dataframe used for operations not hindered by missing data
+df							← Current dataset dataframe
 
+report						← Description part of ydataprofiling report
 report_str					← String to be used by LLMs/Agents that profiles the dataset
 
 context_features			← Feature information

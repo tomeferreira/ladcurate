@@ -17,7 +17,8 @@ from datetime import datetime
 
 from src.curatedata.data_issues.imputation.custom_techniques.gain_wrapper import WrapperGAIN
 from src.curatedata.plotting.plot import pareto_curve, performance_comparison
-from src.curatedata.utils.preprocessing import normalize, preprocess_data, one_hot_encode, apply_types, split_data
+from src.curatedata.utils.preprocessing import (normalize, preprocess_data, one_hot_encode,
+                                                apply_types, split_data, denormalize, reverse_one_hot_encode)
 from src.curatedata.utils.missing_data_generation import multivariate_md_generation
 from src.curatedata.utils.evaluate import evaluate_classification
 from src.curatedata.utils.load_data import load_dataset
@@ -25,39 +26,6 @@ from src.curatedata.data_issues.imputation.imputation import impute_missing_valu
 from src.curatedata.utils.helpers import get_categorical_features, get_numeric_features
 
 N_JOBS = 6
-
-def _reverse_one_hot_encode(
-        df: pd.DataFrame,
-        encoder: OneHotEncoder,
-        original_columns: list[str]
-    ) -> pd.DataFrame:
-    if not original_columns:
-        return df
-    
-    df = df.copy()
-    full_encoded_cols = encoder.get_feature_names_out(original_columns).tolist()
-    missing_sentinel_cols = [c for c in full_encoded_cols if c not in df.columns]
-
-    for col in missing_sentinel_cols:
-        df[col] = 0.0
-
-    encoded_data = df[full_encoded_cols].to_numpy()
-    decoded = encoder.inverse_transform(encoded_data)
-
-    df = df.drop(columns=full_encoded_cols)
-    for i, col in enumerate(original_columns):
-        df[col] = decoded[:, i]
-
-    return df
-
-def _denormalize(
-        df: pd.DataFrame,
-        scaler: MinMaxScaler,
-        numerical_features: list[str]
-    ) -> pd.DataFrame:
-    df = df.copy()
-    df[numerical_features] = scaler.inverse_transform(df[numerical_features])
-    return df
 
 def avg_classification_metric_per_imputer(results, dataset, metric):
     imputer_scores = {}
@@ -311,8 +279,8 @@ def run_experiment(
 
                     if imputer_name != "Deletion":
 
-                        x_test_denorm = _denormalize(x_test_imputed, scaler, numerical_features)
-                        x_test_denorm = _reverse_one_hot_encode(x_test_denorm, encoder, categorical_features)
+                        x_test_denorm = denormalize(x_test_imputed, scaler, numerical_features)
+                        x_test_denorm = reverse_one_hot_encode(x_test_denorm, encoder, categorical_features)
 
                         x_test_denorm = x_test_denorm[x_test_original.columns]
 

@@ -3,9 +3,12 @@ import pandas as pd
 
 from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import IterativeImputer
+from imblearn.over_sampling import SMOTENC, SMOTE
 
 from src.curatedata.utils.helpers import load_config
-from src.curatedata.utils.preprocessing import apply_types
+from src.curatedata.utils.preprocessing import (apply_types, normalize, one_hot_encode,
+                                                denormalize, reverse_one_hot_encode)
+from src.curatedata.utils.helpers import get_categorical_features, get_numeric_features
 
 config = load_config()
 
@@ -15,18 +18,34 @@ def impute_missing_values(
         imputation_method: str
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
 
+    df_to_impute = df.copy()
+
+    numeric_fetaures = get_numeric_features(df_to_impute)
+    categorical_features = get_categorical_features(df_to_impute)
+
+    df_to_impute, scaler = normalize(df_to_impute, numeric_fetaures)
+    df_to_impute, encoded_columns, encoder = one_hot_encode(df_to_impute, categorical_features)
+    dtypes_to_cast = {
+        col: "Float64" if col not in encoded_columns else "Int64" for col in df.columns
+    }
+
     if imputation_method == "MICE":
-        df_to_impute = df.copy()
+
         imputed_array = IterativeImputer().fit_transform(df_to_impute)
         imputed_df_aux = pd.DataFrame(
             imputed_array,
             columns=df_to_impute.columns,
             index=df_to_impute.index
         )
-        imputed_df = df.copy()
+        imputed_df = df_to_impute.copy()
         imputed_df[features_to_impute] = imputed_df_aux[features_to_impute]
-        types = {col: df[col].dtype for col in df.columns}
-        imputed_df = apply_types(imputed_df, types)
+
+        imputed_df = denormalize(imputed_df, scaler, numeric_fetaures)
+        imputed_df = reverse_one_hot_encode(imputed_df, encoder, categorical_features)
+        imputed_df = apply_types(imputed_df, dtypes_to_cast)
+
+        return_df = df.copy()
+        return_df[features_to_impute] = imputed_df[features_to_impute]
 
         st.session_state.logger.log_transformation(
             operation = "Missing Data Imputation",
@@ -38,7 +57,7 @@ def impute_missing_values(
         )
 
         st.session_state.logger.save_dataset_version(
-            df = imputed_df,
+            df = return_df,
             label = "After Missing Data Imputation",
             transformation = {
                 "features_imputed": features_to_impute,
@@ -46,6 +65,46 @@ def impute_missing_values(
             }
         )
 
-        return imputed_df
+        return return_df
     else:
         raise ValueError(f"Imputation method '{imputation_method}' not supported.")
+
+
+def oversample_data(
+        df: pd.DataFrame,
+        target_column: str,
+        oversampling_method: str = "SMOTE",
+        sampling_strategy: str | float = "auto"
+    ) -> pd.DataFrame:
+
+    numeric_features = get_numeric_features(df)
+    numeric_features = [f for f in numeric_features if f != target_column]
+
+    categorical_features = get_categorical_features(df)
+    categorical_features = [f for f in categorical_features if f != target_column]
+
+    dataset_to_oversample = df.copy()
+    dataset_to_oversample, scaler = normalize(dataset_to_oversample, numeric_features)
+
+    x = dataset_to_oversample.drop(columns=[target_column])
+    y = dataset_to_oversample[target_column]
+
+    categorical_indices = [x.columns.get_loc(col) for col in categorical_features]
+    if oversampling_method == "SMOTE":
+        if categorical_features:
+            smote = SMOTENC(
+                categorical_features=categorical_indices,
+                sampling_strategy=sampling_strategy
+            )
+        else:
+            smote = SMOTE(sampling_strategy=sampling_strategy)
+
+        x_resampled, y_resampled = smote.fit_resample(x, y)
+
+        return_df = pd.concat([x_resampled, y_resampled], axis=1)
+        return_df = denormalize(return_df, scaler, numeric_features)
+
+        types = df.dtypes.to_dict()
+        return_df = apply_types(return_df, types)
+
+    return return_df

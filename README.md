@@ -20,7 +20,7 @@
         ├── profiling                       ← Data profiling
         ├── resources/
         │   ├── card_templates              ← JSON Data card template(s)
-        │   ├── dataset_info                ← JSON files with dataset information (description/features)
+        │   ├── dataset_info                ← JSON files with dataset information (description/features) (not used in app)
         │   ├── prompts                     ← All LLM user/system prompts
         │   └── schemas                     ← All JSON schemas
         └── utils                           ← Helper functions

@@ -157,7 +157,6 @@ def upload_modal():
                 )
 
                 state.df = df
-                state.current_df = df.copy()
                 state.target_column = None
                 for key in df.columns:
                     if columns[key].get("is_target"):
