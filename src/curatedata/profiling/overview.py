@@ -51,11 +51,21 @@ def _simplify_report(report_descriptor: dict) -> dict:
     return simplified_report
 
 @typechecked
-def get_ydataprofiling_report_summary(df: pd.DataFrame) -> tuple[yd.ProfileReport, str]:
-    report = yd.ProfileReport(
-        df,
-        title="Dataset Profiling Report"
-    )
+def get_ydataprofiling_report_summary(
+        df: pd.DataFrame,
+        schema: dict | None = None
+    ) -> tuple[yd.ProfileReport, str]:
+    if schema is not None:
+        report = yd.ProfileReport(
+            df,
+            title="Dataset Profiling Report",
+            type_schema=schema
+        )
+    else:
+        report = yd.ProfileReport(
+            df,
+            title="Dataset Profiling Report"
+        )
     report_descriptor = json.loads(report.to_json())
     report_send = _simplify_report(report_descriptor)
     return report, json.dumps(report_send, separators=(",", ":"))

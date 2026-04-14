@@ -73,6 +73,8 @@ with st.sidebar:
     else:
         st.session_state.page = None
 
+    st.markdown("---")
+
     if "changed" in st.session_state and st.session_state.changed:
         st.button("Reset Dataset", on_click=_reset_dataset)
     

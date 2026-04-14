@@ -5,7 +5,6 @@ from jsonschema import validate, ValidationError
 from pathlib import Path
 
 from src.curatedata.app.helpers import handle_dataset_change
-
 from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.documentation.data_card import DataCard
 from src.curatedata.utils.helpers import load_config
@@ -178,6 +177,7 @@ def upload_modal():
                     )
                     for key, col in columns.items()
                 ]
+                state.columns = columns
                 state.context_features = "; ".join(context_features)
                 state.card = DataCard(
                     state.card_json["summary"]["dataset_name"],
