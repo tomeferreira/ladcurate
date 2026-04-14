@@ -10,6 +10,7 @@ from ui.data_card import show_data_card
 from _development_only import show_session_state
 
 from components.upload_modal import upload_modal
+from helpers import handle_dataset_rollback
 from src.curatedata.loggers.loggers import RunLogger
 
 log = logging.getLogger("streamlit_app")
@@ -39,6 +40,17 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+def _reset_dataset():
+    state = st.session_state
+    state.df = state.df.copy()
+    state.changed = False
+    state.logger.log_transformation(
+            operation = "Dataset Reset",
+            reason = "User Triggered"
+        )
+    # Por agora fica sempre para o 1º, depois posso alterar
+    handle_dataset_rollback(1)
+
 with st.sidebar:
     st.markdown("## Curate Data")
     st.markdown("Dataset Curation Framework")
@@ -60,6 +72,21 @@ with st.sidebar:
         )
     else:
         st.session_state.page = None
+
+    st.markdown("---")
+
+    if "changed" in st.session_state and st.session_state.changed:
+        st.button("Reset Dataset", on_click=_reset_dataset)
+    
+    if "df" in st.session_state:
+        csv = st.session_state.df.to_csv(index=False)
+
+        st.download_button(
+            label="Download CSV",
+            data=csv,
+            file_name=f"{st.session_state.card_json["summary"]["dataset_name"]}.csv",
+            mime="text/csv"
+        )
 
 if "df" not in st.session_state:
     st.markdown("")

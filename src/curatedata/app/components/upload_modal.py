@@ -5,7 +5,6 @@ from jsonschema import validate, ValidationError
 from pathlib import Path
 
 from src.curatedata.app.helpers import handle_dataset_change
-
 from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.documentation.data_card import DataCard
 from src.curatedata.utils.helpers import load_config
@@ -39,18 +38,26 @@ def upload_modal():
             "        \"feature1\": {\n"
             "            \"type\": \"Categorical\",\n"
             "            \"description\": \"This feature represents ...\",\n"
-            "            \"categories\": \"cat1 - This category means ..., "
-            "cat2 - This category means ..., cat3 - This category means ...\"\n"
+            "            \"categories\": \"cat1 - This category means ...\", "
+            "cat2 - This category means ..., cat3 - This category means ...\",\n"
+            "            \"is_target\": true\n"
             "        },\n"
             "        \"feature2\": {\n"
             "            \"type\": \"Continuous Real\",\n"
-            "            \"description\": \"This feature represents ...\"\n"
+            "            \"description\": \"This feature represents ...\",\n"
+            "            \"is_target\": false\n"
             "        }\n"
             "        ...\n"
             "    }\n"
             "}\n"
             "```"
         )
+        st.warning(
+            "There can only be one target variable. If multiple features are marked as target, "
+            "the first one will be used as the target and the others will be treated as regular "
+            "features. If no feature is marked as target, the system will choose the last feature "
+            "as the target variable by default."
+            )
 
         context_file = st.file_uploader(
             "Select a Context File",
@@ -84,6 +91,8 @@ def upload_modal():
                         state[f"{key}_desc"] = col_context.get("description", "")
                     if col_context.get("categories"):
                         state[f"{key}_cats"] = col_context.get("categories", "")
+                    if col_context.get("is_target") is True and "target_column" not in state:
+                        state.target_column = key
             except ValidationError as e:
                 st.error(f"Invalid context file format: {e.message}")
                 st.info(f"Problem located at: `{' → '.join(str(p) for p in e.absolute_path)}`" \
@@ -124,6 +133,11 @@ def upload_modal():
                     "and provide an explanation when needed, by separating with -",
                     key=f"{key}_cats"
                 )
+            columns[key]["is_target"] = st.checkbox(
+                f"Is {key} the target variable?",
+                key=f"{key}_target",
+                value=context.get("Features", {}).get(key, {}).get("is_target", False) or state.get("target_column", None) == key
+            )
 
     col1, col2 = st.columns(2)
     with col1:
@@ -142,7 +156,15 @@ def upload_modal():
                 )
 
                 state.df = df
+                state.target_column = None
+                for key in df.columns:
+                    if columns[key].get("is_target"):
+                        state.target_column = key
+                        break
+                if state.target_column is None:
+                    state.target_column = df.columns[-1]
                 state.pop("card_json", None)
+                state.pop("llm_patterns", None)
                 _init_card_json()
                 state.card_json["summary"]["dataset_name"] = Path(uploaded.name).stem
                 state.card_json["summary"]["dataset_description"] = dataset_description
@@ -155,6 +177,7 @@ def upload_modal():
                     )
                     for key, col in columns.items()
                 ]
+                state.columns = columns
                 state.context_features = "; ".join(context_features)
                 state.card = DataCard(
                     state.card_json["summary"]["dataset_name"],

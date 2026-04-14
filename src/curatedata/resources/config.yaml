@@ -13,7 +13,6 @@ paths:
     create_samples_system: "src\\curatedata\\resources\\prompts\\create_samples\\system_prompt.txt"
     create_samples_user: "src\\curatedata\\resources\\prompts\\create_samples\\user_prompt.txt"
     dataset_info: "src\\curatedata\\resources\\dataset_info"
-    llm_list: "src\\curatedata\\resources\\llm_list.json"
   schemas:
     problem: "src\\curatedata\\resources\\schemas\\problem.json"
     pattern: "src\\curatedata\\resources\\schemas\\pattern.json"

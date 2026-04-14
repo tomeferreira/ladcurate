@@ -77,9 +77,7 @@ def find_undetected_patterns(
     ) -> dict:
     info = {}
 
-    if method_chosen_and_params["method"] == "DecisionTree":
-        method = DecisionTreeClassifier(**method_chosen_and_params.get("params",{}))
-    elif method_chosen_and_params["method"] == "HDBSCAN" \
+    if method_chosen_and_params["method"] == "HDBSCAN" \
         or method_chosen_and_params["method"] == "":
         method = HDBSCAN(**method_chosen_and_params.get("params",{}), copy=True)
     elif method_chosen_and_params["method"] == "DBSCAN":

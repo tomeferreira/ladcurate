@@ -23,7 +23,13 @@ def handle_dataset_rollback(version_num: int):
     state.df = state.logger.load_dataset_version(version_num)
     #### TEMP Solution (Idealmente davamos load do report da versão correspondente)
     report, state.report_str = get_ydataprofiling_report_summary(
-        state.df
+        state.df,
+        schema = {
+            key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                else "unsupported"
+            for key, col in state.columns.items()
+        }
     )
     state.report = report.get_description()
     #####
@@ -37,14 +43,24 @@ def handle_dataset_change(reset_report: bool = True, dataset_changed: bool = Tru
     state = st.session_state
     state.changed = dataset_changed
     state.pop("undetected_patterns", None)
+    state.pop("undetected_selections", None)
     state.pop("context_report", None)
     state.pop("problems_report", None)
     state.pop("method_chosen_and_params", None)
+    state.pop("imputed_df", None)
+    state.pop("oversampled_df", None)
+    state.pop("generated_samples", None)
     if reset_report:
         state.pop("report", None)
         state.pop("report_str", None)
         report, state.report_str = get_ydataprofiling_report_summary(
-            state.df
+            state.df,
+            schema = {
+                key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                    else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                    else "unsupported"
+                for key, col in state.columns.items()
+            }
         )
         state.report = report.get_description()
         state.logger.log_step_json_report(

@@ -3,7 +3,7 @@ import pandas as pd
 import logging
 
 from src.curatedata.app.helpers import handle_dataset_change
-from src.curatedata.app.core.data_issues import impute_missing_values
+from src.curatedata.app.core.data_issues import impute_missing_values, oversample_data
 
 log = logging.getLogger("streamlit_app")
 
@@ -64,22 +64,124 @@ def show_missing_data():
 
     columns_to_impute = _get_columns_to_impute()
 
-    ready = st.button("Impute Missing Values")
-
-    if ready:
+    if st.button("Impute Missing Values"):
+        if not columns_to_impute:
+            st.warning("Please select at least one feature to impute.")
+            return
         with st.spinner("Imputing missing values..."):
             log.info("[Data Issues] Imputing missing values for features: %s", columns_to_impute)
-            state.df = impute_missing_values(
+            state.imputed_df = impute_missing_values(
                 df=state.df,
                 features_to_impute=columns_to_impute,
                 imputation_method="MICE"
             )
-            log.info("[Data Issues] Missing values imputed successfully.")
-        st.session_state.changed = True
-        handle_dataset_change()
+
+    if "imputed_df" in st.session_state:
+        st.markdown("#### Imputed Dataset")
+        st.dataframe(st.session_state.imputed_df)
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("Accept Imputed Data"):
+                state.df = state.imputed_df
+                state.pop("imputed_df", None)
+                log.info("[Data Issues] Missing values imputed successfully.")
+                state.changed = True
+                handle_dataset_change()
+        with col2:
+            if st.button("Reject Imputed Data"):
+                state.pop("imputed_df", None)
+                st.info("Imputed data rejected.")
+                st.rerun()
 
 def show_imbalanced_data():
     st.subheader("Imbalanced Data")
+
+    target_information = st.session_state.report.variables.get(
+        st.session_state["target_column"],
+        None
+    )
+
+    if target_information is None:
+        st.info("No target variable detected in the dataset.")
+        return
+
+    if target_information["n_distinct"] <= 1:
+        st.info("Target variable has only one distinct value.")
+        return
+
+    if target_information["imbalance"] == 0:
+        st.success("No imbalance detected in the target variable.")
+        return
+
+    st.warning("Imbalance detected in the target variable.")
+
+    imbal = min(target_information["value_counts_without_nan"].values)/max(target_information["value_counts_without_nan"].values)
+
+    general_data = pd.DataFrame({
+        "Number of Labels": [target_information["n_distinct"]],
+        "Imbalance Ratio (Minority Class Count / Majority Class Count)": 
+            [round(
+                imbal,
+                3
+            )]
+    })
+
+    st.dataframe(general_data, hide_index=True)
+
+    category_data = pd.DataFrame(
+        target_information["value_counts_without_nan"].items(),
+        columns=["Category", "Count"]
+    ).sort_values("Count", ascending=False).reset_index(drop=True)
+
+    st.dataframe(category_data, hide_index=True)
+
+    st.session_state.sampling_strategy = st.selectbox(
+        "Select Oversampling Strategy",
+        options=["auto", "minority", "not minority", "all", "custom"],
+        index=0,
+    )
+    if st.session_state.sampling_strategy == "custom":
+        st.session_state.custom_sampling_strategy = st.number_input(
+            "Desired Imbalance Ratio (Minority Class Count / Majority Class Count)",
+            min_value=float(round(imbal, 2) + 0.01), # Added 0.01 to ensure the custom ratio is greater than the current imbalance ratio
+            value=float(1.0),
+            step=float(0.01)
+        )
+
+    if st.session_state.df.isna().sum().sum() > 0:
+        st.info("Please address missing data issues before oversampling.")
+        return
+
+    if st.button("Oversample Data"):
+        with st.spinner("Oversampling data..."):
+            log.info("[Data Issues] Oversampling data for target variable: %s", st.session_state["target_column"])
+            st.session_state.oversampled_df = oversample_data(
+                df=st.session_state.df,
+                target_column=st.session_state["target_column"],
+                oversampling_method="SMOTE",
+                sampling_strategy=st.session_state.sampling_strategy if st.session_state.sampling_strategy != "custom" else st.session_state.custom_sampling_strategy
+            )
+
+    if "oversampled_df" in st.session_state:
+        st.markdown("#### Oversampled Dataset")
+        st.dataframe(st.session_state.oversampled_df)
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            if st.button("Accept Oversampled Data"):
+                with st.spinner("Accepting oversampled data..."):
+                    st.session_state.df = st.session_state.oversampled_df
+                    log.info("[Data Issues] Data oversampled successfully.")
+                    st.session_state.pop("oversampled_df", None)
+                    st.session_state.changed = True
+                    handle_dataset_change()
+        with col2:
+            if st.button("Reject Oversampled Data"):
+                st.session_state.pop("oversampled_df", None)
+                st.info("Oversampled data rejected.")
+                st.rerun()
+
 
 def show_data_issues():
     st.title("Data Issues")

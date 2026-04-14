@@ -139,9 +139,44 @@ def apply_types(x: pd.DataFrame, types: dict) -> pd.DataFrame:
         if isinstance(dtype, pd.Int64Dtype) or pd.api.types.is_integer_dtype(dtype) or \
              isinstance(dtype, pd.BooleanDtype) or str(dtype) == "boolean":
             x_copy[col] = pd.to_numeric(series, errors="raise").round().astype(dtype)
+        elif pd.api.types.is_integer_dtype(dtype):
+            x_copy[col] = pd.to_numeric(series, errors="raise").round().astype(dtype)
         elif pd.api.types.is_float_dtype(dtype):
             x_copy[col] = pd.to_numeric(series, errors="raise").astype(dtype)
         else:
             x_copy[col] = series.astype(dtype)
 
     return x_copy
+
+def reverse_one_hot_encode(
+        df: pd.DataFrame,
+        encoder: OneHotEncoder,
+        original_columns: list[str]
+    ) -> pd.DataFrame:
+    if not original_columns:
+        return df
+
+    df = df.copy()
+    full_encoded_cols = encoder.get_feature_names_out(original_columns).tolist()
+    missing_sentinel_cols = [c for c in full_encoded_cols if c not in df.columns]
+
+    for col in missing_sentinel_cols:
+        df[col] = 0.0
+
+    encoded_data = df[full_encoded_cols].to_numpy()
+    decoded = encoder.inverse_transform(encoded_data)
+
+    df = df.drop(columns=full_encoded_cols)
+    for i, col in enumerate(original_columns):
+        df[col] = decoded[:, i]
+
+    return df
+
+def denormalize(
+        df: pd.DataFrame,
+        scaler: MinMaxScaler,
+        numerical_features: list[str]
+    ) -> pd.DataFrame:
+    df = df.copy()
+    df[numerical_features] = scaler.inverse_transform(df[numerical_features])
+    return df
