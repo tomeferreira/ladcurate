@@ -44,7 +44,7 @@ def show_summary_tab():
 
     for i, member in enumerate(members):
         with st.container(border=True):
-            st.caption(f"Person {i + 1}")
+            st.caption(f"Member {i + 1}")
             col1, col2, col3 = st.columns(3)
 
             with col1:
@@ -64,14 +64,248 @@ def show_summary_tab():
                     members.pop(i)
                     st.rerun()
 
-    if st.button("+ Add person", key="member_add"):
+    if st.button("+ Add member", key="member_add"):
         log.info("[Data Card Editor] Adding a member")
         members.append({"name": "", "team": "", "role": roles[0]})
         st.rerun()
 
 def show_authorship_tab():
     st.markdown("### Authorship")
-    st.markdown("#### NOT YET IMPLEMENTED!")
+
+    st.markdown("#### Publishers")
+
+    st.markdown("**Publishing Organization(s)**")
+
+    orgs = st.text_input(
+        "Publisher Organization(s) (separate multiple organizations with a ';')",
+        value="; ".join(
+            publisher
+            for publisher in state.card_json["authorship"]["publishers"].get(
+                "publishing_organizations", ""
+            )
+        ),
+        key="publishers_input"
+    )
+
+    state.card_json["authorship"]["publishers"]["publishing_organizations"] = (
+        orgs.replace(" ","").split(";") if orgs else []
+    )
+
+    st.markdown("**Industry Type(s)**")
+
+    options = [
+        "Corporate - Tech",
+        "Corporate - Non-Tech (please specify)",
+        "Academic - Tech",
+        "Academic - Non-Tech (please specify)",
+        "Not-for-profit - Tech",
+        "Not-for-profit - Non-Tech (please specify)",
+        "Individual (please specify)",
+        "Others (please specify)"
+    ]
+
+    selected_industries = st.multiselect(
+        "Select **all applicable** industry types to which the publishing organizations belong:",
+        options=options,
+        default=state.card_json["authorship"]["publishers"].get("industry_types", []).keys()
+    )
+
+    state.card_json["authorship"]["publishers"]["industry_types"] = {
+        industry: state.card_json["authorship"]["publishers"]["industry_types"].get(industry, "")
+        for industry in selected_industries
+    }
+
+    for option in state.card_json["authorship"]["publishers"]["industry_types"]:
+        if "(please specify)" in option:
+            state.card_json["authorship"]["publishers"]["industry_types"][option] = st.text_input(
+                f"Details for: {option}",
+                value=state.card_json["authorship"]["publishers"]["industry_types"][option],
+                key=f"spec_{option}"
+            )
+
+    st.markdown("**Contact Detail(s)**")
+    with st.container(border=True):
+        state.card_json["authorship"]["publishers"]["contact_details"]["publishing_poc"] = (
+            st.text_input(
+                "Publishing POC",
+                value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                    "publishing_poc",""
+                ),
+                key="publisher_poc_input"
+            )
+        )
+
+        state.card_json["authorship"]["publishers"]["contact_details"]["affiliation"] = (
+            st.text_input(
+                "Affiliation",
+                value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                    "affiliation",""
+                ),
+                key="publisher_poc_affiliation_input"
+            )
+        )
+
+        state.card_json["authorship"]["publishers"]["contact_details"]["contact"] = st.text_input(
+            "Contact",
+            value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                "contact",""
+            ),
+            key="publisher_poc_contact_input"
+        )
+
+        state.card_json["authorship"]["publishers"]["contact_details"]["mailing_list"] = (
+            st.text_input(
+                "Mailing List",
+                value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                    "mailing_list",""
+                ),
+                key="publisher_poc_mailing_list_input"
+            )
+        )
+
+        state.card_json["authorship"]["publishers"]["contact_details"]["website"] = st.text_input(
+            "Website",
+            value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                "website",""
+            ),
+            key="publisher_poc_website_input"
+        )
+
+    st.markdown("#### Dataset Owners")
+
+    st.markdown("**Team(s)**")
+
+    teams = st.text_input(
+        "Provide the names of the groups or team(s) that own the dataset (separated with a ';')",
+        value="; ".join(
+            publisher
+            for publisher in state.card_json["authorship"]["dataset_owners"].get(
+                "teams",""
+            )
+        ),
+        key="teams_input"
+    )
+
+    state.card_json["authorship"]["dataset_owners"]["teams"] = (
+        teams.replace(" ","").split(";") if teams else []
+    )
+
+    st.markdown("**Contact Detail(s)**")
+
+    with st.container(border=True):
+        owners = st.text_input(
+            "Provide the names of the dataset owners (separated with a ';')",
+            value="; ".join(
+                publisher
+                for publisher in state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                    "dataset_owners",""
+                )
+            ),
+            key="owners_input"
+        )
+
+        state.card_json["authorship"]["dataset_owners"]["contact_details"]["dataset_owners"] = (
+            owners.replace(" ","").split(";") if owners else []
+        )
+
+        state.card_json["authorship"]["dataset_owners"]["contact_details"]["affiliation"] = (
+            st.text_input(
+                "Provide the affiliation of the dataset owners",
+                value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                    "affiliation",""
+                ),
+                key="dataset_owners_affiliation_input"
+            )
+        )
+
+        state.card_json["authorship"]["dataset_owners"]["contact_details"]["contact"] = (
+            st.text_input(
+                "Provide the email of the dataset owner",
+                value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                    "contact",""
+                ),
+                key="dataset_owners_contact_input"
+            )
+        )
+
+        state.card_json["authorship"]["dataset_owners"]["contact_details"]["group_email"] = (
+            st.text_input(
+                "Provide a link to the mailing-list@server.com for the dataset owner team",
+                value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                    "group_email",""
+                ),
+                key="dataset_owners_group_email_input"
+            )
+        )
+
+        state.card_json["authorship"]["dataset_owners"]["contact_details"]["website"] = (
+            st.text_input(
+                "Provide a link to the website of the dataset owner team",
+                value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                    "website",""
+                ),
+                key="dataset_owners_website_input"
+            )
+        )
+
+    st.markdown("**Author(s)**")
+
+    authors = state.card_json["authorship"]["dataset_owners"]["authors"]
+
+    for i, author in enumerate(authors):
+        with st.container(border=True):
+            st.caption(f"Author {i + 1}")
+            col1, col2, col3, col4 = st.columns(4)
+
+            with col1:
+                author["name"] = st.text_input(
+                    "Name", value=author["name"], key=f"author_name_{i}"
+                )
+            with col2:
+                author["title"] = st.text_input(
+                    "Team", value=author["title"], key=f"author_title_{i}"
+                )
+            with col3:
+                author["affiliation"] = st.text_input(
+                    "Affiliation", value=author["affiliation"], key=f"author_affiliation_{i}"
+                )
+            with col4:
+                author["year"] = st.text_input(
+                    "Year", value=str(author["year"]), key=f"author_year_{i}"
+                )
+
+            if len(authors) > 1:
+                if st.button("Remove", key=f"author_remove_{i}"):
+                    log.info("[Data Card Editor] Removing author: %s", author)
+                    authors.pop(i)
+                    st.rerun()
+
+    if st.button("+ Add author", key="author_add"):
+        log.info("[Data Card Editor] Adding a member")
+        authors.append({"name": "", "title": "", "affiliation": "", "year": 2026})
+        st.rerun()
+
+    st.markdown("#### Funding Sources")
+
+    st.markdown("**Institution(s)**")
+    institutions = st.text_input(
+        "Provide the names of the funding institution(s) (separated with a ';')",
+        value="; ".join(institution for institution in state.card_json["authorship"]["funding_sources"].get("institutions","")),
+        key="institutions_input"
+    )
+    state.card_json["authorship"]["funding_sources"]["institutions"] = institutions.replace(" ","").split(";") if institutions else []
+
+    state.card_json["authorship"]["funding_sources"]["funding_or_grant_summaries"] = st.text_area(
+        "Provide a short summary of programs or projects that may have funded the creation, collection, or curation of the dataset.",
+        value=state.card_json["authorship"]["funding_sources"].get("funding_or_grant_summaries",""),
+        key="funding_summaries_input"
+    )
+
+    show_notes(
+        state.card_json["authorship"]["funding_sources"],
+        "Use notes to capture any other relevant information or considerations. (optional)",
+        "funding_sources_notes_input"
+    )
 
 def show_dataset_overview_tab():
     st.markdown("### Dataset Overview")
@@ -152,7 +386,6 @@ def show_dataset_overview_tab():
     )
 
     st.markdown("#### NOT YET FULLY IMPLEMENTED!")
-
 
 def show_example_of_data_points_tab():
     st.markdown("### Example of Data Points")

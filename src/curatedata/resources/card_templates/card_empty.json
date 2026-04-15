@@ -14,7 +14,7 @@
     "authorship": {
 		"publishers": {
 			"publishing_organizations": [],
-			"industry_types": [],
+			"industry_types": {},
 			"contact_details": {
 				"publishing_poc": "",
 				"affiliation": "",
@@ -32,7 +32,14 @@
 				"group_email": "",
 				"website": ""
 			},
-			"authors": []
+			"authors": [
+                {
+                    "name": "",
+                    "title": "",
+                    "affiliation": "",
+                    "year": 2026
+                }
+            ]
 		},
 		"funding_sources": {
 			"institutions": [],
