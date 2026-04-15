@@ -910,7 +910,206 @@ def show_example_of_data_points_tab():
 
 def show_motivations_intentions_tab():
     st.markdown("### Motivations & Intentions")
-    st.markdown("#### NOT YET IMPLEMENTED!")
+
+    st.markdown("#### Motivations")
+
+    st.markdown("**Purpose(s)**")
+
+    if "purpose_options" not in state:
+        state.purpose_options = [
+            "Monitoring",
+            "Research",
+            "Production"
+        ]
+
+    current_value = state.card_json["motivations_intentions"]["motivations"]["purposes"]
+
+    state.card_json["motivations_intentions"]["motivations"]["purposes"] = st.selectbox(
+        "Select **one**:",
+        options=state.purpose_options,
+        index=state.purpose_options.index(current_value)
+                if current_value in state.purpose_options \
+                else 0,
+        key="motivations_purpose_input"
+    )
+
+    custom = st.text_input(
+        "Add custom purpose",
+        placeholder="Type and press Enter",
+        key="custom_purpose_input"
+    )
+
+    if custom and custom not in state.purpose_options:
+        log.info("[Data Card Editor] Adding custom purpose: %s", custom)
+        state.purpose_options.append(custom)
+        st.rerun()
+
+    st.markdown("**Domain(s) of Application**")
+
+    keywords = st.text_input(
+        ("Provide a list of key domains of application that the dataset "
+         "has been designed for (separated with a ';')"),
+        value="; ".join(state.card_json["motivations_intentions"]["motivations"].get("domains_of_application","")),
+        key="domains_of_application_input"
+    )
+
+    state.card_json["motivations_intentions"]["motivations"]["domains_of_application"] = (
+        keywords.replace(" ","").split(";") if keywords else []
+    )
+
+    st.markdown("**Motivating Factor(s)**")
+
+    with st.container(border=True):
+        st.markdown("Provide a list of motivating factors that influenced the creation of the dataset:")
+
+        motivating_factors = state.card_json["motivations_intentions"]["motivations"]["motivating_factors"]
+
+        for i, factor in enumerate(motivating_factors):
+            st.text_input(
+                f"Motivating Factor {i+1}",
+                value=factor,
+                key=f"motivating_factor_{i}"
+            )
+            if len(motivating_factors) > 0:
+                if st.button("Remove", key=f"motivating_factor_remove_{i}"):
+                    log.info("[Data Card Editor] Removing motivating factor: %s", factor)
+                    motivating_factors.pop(i)
+                    st.rerun()
+
+        if st.button("+ Add motivating factor", key="motivating_factor_add"):
+            motivating_factors.append("")
+            st.rerun()
+
+    st.markdown("#### Intended Use")
+
+    st.markdown("**Dataset Use(s)**")
+
+    if "uses_options" not in state:
+        state.uses_options = [
+            "Safe for production use",
+            "Safe for research use",
+            "Conditional use - some unsafe applications",
+            "Only approved use"
+        ]
+
+    current_value = state.card_json["motivations_intentions"]["intended_use"]["dataset_uses"]
+
+    state.card_json["motivations_intentions"]["intended_use"]["dataset_uses"] = st.selectbox(
+        "Select **one**:",
+        options=state.uses_options,
+        index=state.uses_options.index(current_value)
+                if current_value in state.uses_options \
+                else 0,
+        key="dataset_uses_input"
+    )
+
+    custom = st.text_input(
+        "Add custom dataset use",
+        placeholder="Type and press Enter",
+        key="custom_dataset_use_input"
+    )
+
+    if custom and custom not in state.uses_options:
+        log.info("[Data Card Editor] Adding custom dataset use: %s", custom)
+        state.uses_options.append(custom)
+        st.rerun()
+
+    st.markdown("**Suitable Use Case(s)**")
+
+    with st.container(border=True):
+        st.markdown("Summarize known suitable and intended use cases of this dataset.")
+
+        suitable_uses = (
+            state.card_json["motivations_intentions"]["intended_use"]["suitable_use_cases"]["cases"]
+        )
+
+        for i, use in enumerate(suitable_uses):
+            st.text_input(
+                f"Suitable Use Case {i+1}",
+                value=use["name"],
+                key=f"suitable_use_{i}"
+            )
+            st.text_input(
+                f"Summary for Use Case {i+1}",
+                value=use["summary"],
+                key=f"suitable_use_summary_{i}"
+            )
+            if len(suitable_uses) > 0:
+                if st.button("Remove", key=f"suitable_use_remove_{i}"):
+                    log.info("[Data Card Editor] Removing suitable use case: %s", use)
+                    suitable_uses.pop(i)
+                    st.rerun()
+
+        if st.button("+ Add suitable use case", key="suitable_use_add"):
+            suitable_uses.append({"name": "", "summary": ""})
+            st.rerun()
+
+        show_notes(
+            state.card_json["motivations_intentions"]["intended_use"]["suitable_use_cases"],
+            ("Use additional notes to capture any specific patterns that readers should"
+             "look out for, or other relevant information or considerations."),
+            "suitable_use_cases_notes_input"
+        )
+
+    st.markdown("**Unsuitable Use Case(s)**")
+
+    with st.container(border=True):
+        st.markdown("Summarize known unsuitable and unintended use cases of this dataset.")
+
+        suitable_uses = (
+            state.card_json["motivations_intentions"]["intended_use"]["unsuitable_use_cases"]["cases"]
+        )
+
+        for i, use in enumerate(suitable_uses):
+            st.text_input(
+                f"Unsuitable Use Case {i+1}",
+                value=use["name"],
+                key=f"unsuitable_use_{i}"
+            )
+            st.text_input(
+                f"Summary for Use Case {i+1}",
+                value=use["summary"],
+                key=f"unsuitable_use_summary_{i}"
+            )
+            if len(suitable_uses) > 0:
+                if st.button("Remove", key=f"unsuitable_use_remove_{i}"):
+                    log.info("[Data Card Editor] Removing unsuitable use case: %s", use)
+                    suitable_uses.pop(i)
+                    st.rerun()
+
+        if st.button("+ Add unsuitable use case", key="unsuitable_use_add"):
+            suitable_uses.append({"name": "", "summary": ""})
+            st.rerun()
+
+        show_notes(
+            state.card_json["motivations_intentions"]["intended_use"]["unsuitable_use_cases"],
+            ("Use additional notes to capture any specific patterns that readers should"
+             "look out for, or other relevant information or considerations."),
+            "unsuitable_use_cases_notes_input"
+        )
+    
+    st.markdown("**Research and Problem Space(s)**")
+
+    state.card_json["motivations_intentions"]["intended_use"]["research_and_problem_spaces"] = st.text_area(
+        "Provide a description of the specific problem space that this dataset intends to address.",
+        value=state.card_json["motivations_intentions"]["intended_use"]["research_and_problem_spaces"],
+        key="research_and_problem_spaces_input"
+    )
+
+    st.markdown("**Citation Guidelines**")
+
+    state.card_json["motivations_intentions"]["intended_use"]["citation_guidelines"]["description"] = st.text_area(
+        "Provide guidelines and steps for citing this dataset in research and/or production.",
+        value=state.card_json["motivations_intentions"]["intended_use"]["citation_guidelines"]["description"],
+        key="citation_guidelines_input"
+    )
+
+    show_notes(
+        state.card_json["motivations_intentions"]["intended_use"]["citation_guidelines"],
+        ("Use additional notes to capture any specific patterns that readers should look"
+         "out for, or other relevant information or considerations."),
+        "citation_guidelines_notes_input"
+    )
 
 def show_access_retention_wipeout_tab():
     st.markdown("### Access, Retention & Wipeout")

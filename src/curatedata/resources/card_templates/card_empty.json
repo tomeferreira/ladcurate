@@ -170,18 +170,23 @@
     },
     "motivations_intentions": {
         "motivations": {
-            "purposes": [],
+            "purposes": "",
             "domains_of_application": [],
             "motivating_factors": []
         },
         "intended_use": {
             "dataset_uses": "",
-            "suitable_use_cases": [],
-            "unsuitable_use_cases": [],
+            "suitable_use_cases": {
+                "cases": [],
+                "notes": ""
+            },
+            "unsuitable_use_cases": {
+                "cases": [],
+                "notes": ""
+            },
             "research_and_problem_spaces": "",
             "citation_guidelines": {
-                "guidelines_and_steps": "",
-                "bibtex": "",
+                "description": "",
                 "notes": ""
             }
         }
