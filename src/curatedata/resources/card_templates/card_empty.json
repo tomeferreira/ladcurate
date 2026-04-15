@@ -532,31 +532,43 @@
         ]
     },
     "known_applications_benchmarks": {
-        "ml_applications": [
+        "ml_applications": [],
+        "evaluation_results": [
             {
-                "task_type": "",
-                "reference_links": [],
-                "description": "",
-                "notes": ""
+                "model_name":"",
+                "model_card_link":"",
+                "evaluation_results":"",
+                "caption":"",
+                "notes":""
             }
         ],
-        "non_ml_applications": [
+        "evaluation_processes":[
             {
-                "task_type": "",
-                "reference_links": [],
-                "description": "",
-                "notes": ""
+                "model_name":"",
+                "method_used":"",
+                "process":"",
+                "factors":"",
+                "considerations":"",
+                "results":"",
+                "notes":""
             }
         ],
-        "benchmarks": [
+        "descriptions_and_statistics":[
             {
-                "benchmark_name": "",
-                "reference_links": [],
-                "description": "",
-                "notes": ""
+                "model_name":"",
+                "model_card_link":"",
+                "model_description":"",
+                "notes":""
             }
         ],
-        "notes": ""
+        "expected_performance_and_caveats":[
+            {
+                "model_name":"",
+                "excepected_performance":"",
+                "known_caveats":"",
+                "notes":""
+            }
+        ]
     },
     "terms_of_art": [
         {

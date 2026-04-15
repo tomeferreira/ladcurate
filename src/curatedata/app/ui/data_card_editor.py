@@ -1486,7 +1486,256 @@ def show_sampling_methods_tab():
 
 def show_known_applications_benchmarks_tab():
     st.markdown("### Known Applications & Benchmarks")
-    st.markdown("#### NOT YET IMPLEMENTED!")
+    st.info("Fill out the following section if your dataset was primarily "
+             "created for use in AI or ML system(s)")
+
+    card_known_applications_benchmarks = state.card_json["known_applications_benchmarks"]
+
+    st.markdown("**ML Application(s)**")
+
+    ml_applications = st.text_area(
+        "Provide a list of key ML tasks that the dataset has been used for.",
+        value=";".join(
+            card_known_applications_benchmarks["ml_applications"]
+        ),
+        key="ml_applications_input"
+    )
+
+    card_known_applications_benchmarks["ml_applications"] = (
+        ml_applications.replace(" ","").split(";") if ml_applications else []
+    )
+
+    st.markdown("**Evaluation Result(s)**")
+
+    with st.container(border=True):
+        st.markdown("Provide the evaluation results from models that "
+                    "this dataset has been used in.")
+
+        for i, result in enumerate(card_known_applications_benchmarks["evaluation_results"]):
+            st.markdown(f"Model {i+1}")
+            col1, col2, col3 = st.columns([0.2,0.3,0.5])
+            with col1:
+                result["model_name"] = st.text_input(
+                    "Model Name",
+                    value=result["model_name"],
+                    key=f"evaluation_result_model_name_{i}"
+                )
+            with col2:
+                result["model_card_link"] = st.text_area(
+                    "Model Card link",
+                    value=result["model_card_link"],
+                    key=f"evaluation_result_model_card_link_{i}"
+                )
+            with col3:
+                result["evaluation_results"] = st.text_area(
+                    "Evaluation Results - Summarize here. Include links as appropriate.",
+                    value=result["evaluation_results"],
+                    key=f"evaluation_result_evaluation_results_{i}"
+                )
+
+            col1, col2 = st.columns([0.5, 0.5])
+            with col1:
+                show_caption(
+                    result,
+                    "Caption for the evaluation result (optional)",
+                    key=f"evaluation_result_caption_{i}"
+                )
+            with col2:
+                show_notes(
+                    result,
+                    ("Use additional notes to capture any other relevant "
+                    "information or considerations."),
+                    key=f"evaluation_results_notes_{i}"
+                )
+
+            if len(card_known_applications_benchmarks["evaluation_results"]) > 0:
+                if st.button("Remove", key=f"evaluation_result_remove_{i}"):
+                    log.info(
+                        "[Data Card Editor] Removing evaluation result: %s",
+                        result
+                    )
+                    card_known_applications_benchmarks["evaluation_results"].pop(i)
+                    st.rerun()
+
+        if st.button("+ Add Evaluation Result", key="evaluation_result_add"):
+            card_known_applications_benchmarks["evaluation_results"].append(
+                {
+                    "model_name":"",
+                    "model_card_link":"",
+                    "evaluation_results":"",
+                    "caption":"",
+                    "notes":""
+                }
+            )
+            st.rerun()
+
+    st.markdown("**Evaluation Process(es)**")
+
+    with st.container(border=True):
+        st.markdown("Provide a description of the evaluation process for"
+                    "the model's overall performance or the determination "
+                    "of how the dataset contributes to the model's performance.")
+
+        for i, process in enumerate(card_known_applications_benchmarks["evaluation_processes"]):
+            st.markdown(f"Model & Method {i+1}")
+
+            col1, col2 = st.columns([0.2,0.8])
+            with col1:
+                process["model_name"] = st.text_input(
+                    "Model Name",
+                    value=process["model_name"],
+                    key=f"evaluation_process_model_name_{i}"
+                )
+            with col2:
+                process["method_used"] = st.text_area(
+                    "Method Used - Summarize here. Include links as appropriate.",
+                    value=process["method_used"],
+                    key=f"evaluation_process_method_used_{i}"
+                )
+
+            process["process"] = st.text_area(
+                "Process - Summarize here. Include links as appropriate.",
+                value=process["process"],
+                key=f"evaluation_process_process_{i}"
+            )
+            process["factors"] = st.text_area(
+                "Factors - Summarize here. Include links as appropriate.",
+                value=process["factors"],
+                key=f"evaluation_process_factors_{i}"
+            )
+            process["considerations"] = st.text_area(
+                "Considerations - Summarize here. Include links as appropriate.",
+                value=process["considerations"],
+                key=f"evaluation_process_considerations_{i}"
+            )
+            process["results"] = st.text_area(
+                "Results - Summarize here. Include links as appropriate.",
+                value=process["results"],
+                key=f"evaluation_process_results_{i}"
+            )
+            show_notes(
+                process,
+                ("Use additional notes to capture any other relevant"
+                 "information or considerations."),
+                key=f"evaluation_process_notes_{i}"
+            )
+
+            if len(card_known_applications_benchmarks["evaluation_processes"]) > 0:
+                if st.button("Remove", key=f"evaluation_process_remove_{i}"):
+                    log.info(
+                        "[Data Card Editor] Removing evaluation process: %s",
+                        process
+                    )
+                    card_known_applications_benchmarks["evaluation_processes"].pop(i)
+                    st.rerun()
+        if st.button("+ Add Evaluation Process", key="evaluation_process_add"):
+            card_known_applications_benchmarks["evaluation_processes"].append(
+                {
+                    "model_name":"",
+                    "method_used":"",
+                    "process":"",
+                    "factors":"",
+                    "considerations":"",
+                    "results":"",
+                    "notes":""
+                }
+            )
+            st.rerun()
+
+    st.markdown("Description(s) and Statistic(s)")
+
+    with st.container(border=True):
+        st.markdown("Provide a description of the model(s) and task(s) "
+                    "that this dataset has been used in.")
+
+        for i, description in enumerate(
+            card_known_applications_benchmarks["descriptions_and_statistics"]
+        ):
+            st.markdown(f"Model {i+1}")
+
+            col1, col2, col3 = st.columns([0.2,0.2,0.6])
+
+            with col1:
+                description["model_name"] = st.text_input(
+                    "Model Name",
+                    value=description["model_name"],
+                    key=f"description_model_name_{i}"
+                )
+            with col2:
+                description["model_card_link"] = st.text_area(
+                    "Model Card link",
+                    value=description["model_card_link"],
+                    key=f"description_model_card_link_{i}"
+                )
+            with col3:
+                description["model_description"] = st.text_area(
+                    "Model Description - Summarize here. Include links as appropriate.",
+                    value=description["model_description"],
+                    key=f"description_model_description_{i}"
+                )
+            show_notes(
+                description,
+                ("Use additional notes to capture any other relevant information or "
+                 "considerations."),
+                key=f"description_notes_{i}"
+            )
+
+            if len(card_known_applications_benchmarks["descriptions_and_statistics"]) > 0:
+                if st.button("Remove", key=f"description_remove_{i}"):
+                    log.info(
+                        "[Data Card Editor] Removing description and statistic: %s",
+                        description
+                    )
+                    card_known_applications_benchmarks["descriptions_and_statistics"].pop(i)
+                    st.rerun()
+        if st.button("+ Add Description and Statistic", key="description_add"):
+            card_known_applications_benchmarks["descriptions_and_statistics"].append(
+                {
+                    "model_name":"",
+                    "model_card_link":"",
+                    "model_description":"",
+                    "notes":""
+                }
+            )
+            st.rerun()
+
+    st.markdown("**Expected Performance and Known Caveats**")
+
+    with st.container(border=True):
+        st.markdown("Provide a description of the expected performance"
+                    "and known caveats of the models for this dataset.")
+
+        for i, performance in enumerate(
+            card_known_applications_benchmarks["expected_performance_and_caveats"]
+        ):
+            st.markdown(f"Model {i+1}")
+
+            col1, col2, col3 = st.columns([0.2,0.4,0.4])
+            with col1:
+                performance["model_name"] = st.text_input(
+                    "Model Name",
+                    value=performance["model_name"],
+                    key=f"performance_model_name_{i}"
+                )
+            with col2:
+                performance["excepected_performance"] = st.text_area(
+                    "Expected Performance - Summarize here. Include links as appropriate.",
+                    value=performance["excepected_performance"],
+                    key=f"performance_excepected_performance_{i}"
+                )
+            with col3:
+                performance["known_caveats"] = st.text_area(
+                    "Known Caveats - Summarize here. Include links as appropriate.",
+                    # diagrams, visualizations, and tables as relevant.
+                    value=performance["known_caveats"],
+                    key=f"performance_known_caveats_{i}"
+                )
+            show_notes(
+                performance,
+                ("Use additional notes to capture any other relevant information or "
+                 "considerations."),
+                key=f"performance_notes_{i}"
+            )
 
 def show_terms_of_art_tab():
     st.markdown("### Terms of Art")
@@ -1535,6 +1784,7 @@ def show_terms_of_art_tab():
         st.rerun()
 
 def show_reflections_on_data_tab():
+
     st.markdown("### Reflections on Data")
 
     st.markdown("Use this space to include any additional information about the "
