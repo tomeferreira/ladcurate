@@ -728,7 +728,7 @@ def show_dataset_overview_tab():
 def show_example_of_data_points_tab():
     st.markdown("### Example of Data Points")
 
-    st.markdown("#### Primary Data Modality")
+    st.markdown("**Primary Data Modality**")
 
     if "data_modality_options" not in state:
         state.data_modality_options = [
@@ -762,6 +762,10 @@ def show_example_of_data_points_tab():
         log.info("[Data Card Editor] Adding custom data modality: %s", custom)
         state.data_modality_options.append(custom)
         st.rerun()
+    
+    st.markdown("**Sampling of Data Points**")
+
+
 
     st.markdown("#### NOT YET FULLY IMPLEMENTED!")
 
@@ -840,10 +844,10 @@ def show_terms_of_art_tab():
                     key=f"term_of_art_interpretation_{i}"
                 )
 
-            if len(term) > 1:
+            if len(terms) > 1:
                 if st.button("Remove", key=f"term_remove_{i}"):
                     log.info("[Data Card Editor] Removing term of art: %s", term)
-                    term.pop(i)
+                    terms.pop(i)
                     st.rerun()
 
     if st.button("+ Add term of art", key="term_add"):
@@ -853,7 +857,39 @@ def show_terms_of_art_tab():
 
 def show_reflections_on_data_tab():
     st.markdown("### Reflections on Data")
-    st.markdown("#### NOT YET IMPLEMENTED!")
+
+    st.markdown("Use this space to include any additional information about the "
+                "dataset that has not been captured by the Data Card.")
+
+    reflections = state.card_json["reflections_on_data"]
+
+    for i, reflection in enumerate(reflections):
+        with st.container(border=True):
+            st.caption(f"Reflection {i + 1}")
+            col1, col2 = st.columns(2)
+            with col1:
+                reflection["title"] = st.text_area(
+                    "Title",
+                    value=reflection["title"],
+                    key=f"title_{i}"
+                )
+            with col2:
+                reflection["notes"] = st.text_area(
+                    "Notes",
+                    value=reflection["notes"],
+                    key=f"notes_{i}"
+                )
+
+            if len(reflections) > 1:
+                if st.button("Remove", key=f"reflection_remove_{i}"):
+                    log.info("[Data Card Editor] Removing reflection: %s", reflection)
+                    reflections.pop(i)
+                    st.rerun()
+
+    if st.button("+ Add reflection", key="reflection_add"):
+        log.info("[Data Card Editor] Adding a reflection")
+        reflections.append({"title": "", "notes": ""})
+        st.rerun()
 
 def show_data_card_editor():
     st.title("Data Card Editor")
