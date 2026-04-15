@@ -1,5 +1,6 @@
 import streamlit as st
 import logging
+import pandas as pd
 
 from components.caption_notes import show_caption, show_notes
 
@@ -746,11 +747,12 @@ def show_example_of_data_points_tab():
     current_value = state.card_json["example_of_data_points"]["primary_data_modality"]
 
     state.card_json["example_of_data_points"]["primary_data_modality"] = st.selectbox(
-        "Primary Data Modality",
+        "Select **one**:",
         options=state.data_modality_options,
         index=state.data_modality_options.index(current_value)
                 if current_value in state.data_modality_options \
-                else 0,
+                else 2, # default to Tabular Data if current value is not in options
+        key="primary_data_modality_input"
     )
 
     custom = st.text_input(
@@ -762,12 +764,149 @@ def show_example_of_data_points_tab():
         log.info("[Data Card Editor] Adding custom data modality: %s", custom)
         state.data_modality_options.append(custom)
         st.rerun()
-    
+
     st.markdown("**Sampling of Data Points**")
 
+    with st.container(border=True):
+        st.markdown("Provide link(s) to data points or exploratory demos:")
+        sampling_links = state.card_json["example_of_data_points"]["sampling_of_data_points"]
 
+        for i, link in enumerate(sampling_links):
+            col1, col2, col3 = st.columns([2, 4, 1])
+            with col1:
+                link["label"] = st.text_input(
+                    "Label", value=link["label"], key=f"sampling_label_{i}"
+                )
+            with col2:
+                link["url"] = st.text_input(
+                    "URL", value=link["url"], key=f"sampling_url_{i}"
+                )
+            with col3:
+                st.write("")
+                st.write("")
+                if len(sampling_links) > 1:
+                    if st.button("Remove", key=f"sampling_remove_{i}"):
+                        sampling_links.pop(i)
+                        st.rerun()
 
-    st.markdown("#### NOT YET FULLY IMPLEMENTED!")
+        if st.button("+ Add link", key="sampling_add"):
+            sampling_links.append({"label": "", "url": ""})
+            st.rerun()
+
+    st.markdown("**Data Fields**")
+
+    state.card_json["example_of_data_points"]["data_fields"]["fields"] = st.data_editor(
+        state.card_json["example_of_data_points"]["data_fields"]["fields"],
+        column_config={
+            "field_name": st.column_config.TextColumn("Field Name", width="small"),
+            "field_type": st.column_config.TextColumn("Type", width="small"),
+            "field_description": st.column_config.TextColumn("Description", width="large"),
+        },
+        width="stretch",
+        hide_index=True
+    )
+
+    show_caption(
+        state.card_json["example_of_data_points"]["data_fields"],
+        "Caption for the data fields (optional)",
+        "data_fields_caption_input"
+    )
+
+    show_notes(
+        state.card_json["example_of_data_points"]["data_fields"],
+        ("Use additional notes to capture any other relevant information or considerations"
+         " about the data fields. (optional)"),
+        "data_fields_notes_input"
+    )
+
+    st.markdown("**Data Point(s)**")
+
+    df = state.df
+    options = [None] + list(df.index)
+
+    st.dataframe(
+        state.df,
+        width='stretch'
+    )
+
+    st.markdown("**Typical Data Point(s)**")
+
+    saved_typical = state.card_json["example_of_data_points"]["atypical_data_point"].get("example")
+
+    if saved_typical:
+        matches_typical = df.index[df.eq(pd.Series(saved_typical)).all(axis=1)].tolist()
+        saved_idx_typical = matches_typical[0] if matches_typical else None
+    else:
+        saved_idx_typical = None
+
+    default_pos_typical = options.index(saved_idx_typical) if saved_idx_typical in options else 0
+
+    typical_idx = st.selectbox(
+        "Select a typical data point",
+        options=[None] + list(df.index),
+        format_func=lambda i: "None" if i is None else f"Row {i}",
+        index=default_pos_typical,
+        key="typical_data_point_idx"
+    )
+
+    state.card_json["example_of_data_points"]["typical_data_point"]["example"] = (
+        df.loc[typical_idx].to_dict() if typical_idx in df.index else {}
+    )
+
+    st.dataframe(df.loc[[typical_idx]], width='stretch', hide_index=True)
+
+    state.card_json["example_of_data_points"]["typical_data_point"]["summary"] = st.text_area(
+        "Describe what makes the point typical.",
+        value=state.card_json["example_of_data_points"]["typical_data_point"]["summary"],
+        key="typical_data_point_summary_input"
+    )
+
+    show_notes(
+        state.card_json["example_of_data_points"]["typical_data_point"],
+        ("Use additional notes to capture any other relevant information "
+         "or considerations (optional)"),
+        "typical_data_point_notes_input"
+    )
+
+    st.markdown("**Atypical Data Point(s)**")
+
+    saved_atypical = state.card_json["example_of_data_points"]["atypical_data_point"].get("example")
+
+    if saved_atypical:
+        matches_atypical = df.index[df.eq(pd.Series(saved_atypical)).all(axis=1)].tolist()
+        saved_idx_atypical = matches_atypical[0] if matches_atypical else None
+    else:
+        saved_idx_atypical = None
+
+    default_pos_atypical = options.index(saved_idx_atypical) if saved_idx_atypical in options else 0
+
+    atypical_idx = st.selectbox(
+        "Select an atypical data point",
+        options=[None] + list(df.index),
+        format_func=lambda i: "None" if i is None else f"Row {i}",
+        index=default_pos_atypical,
+        key="atypical_data_point_idx"
+    )
+
+    if atypical_idx is not None:
+        state.card_json["example_of_data_points"]["atypical_data_point"]["example"] = (
+            df.loc[atypical_idx].to_dict() if atypical_idx in df.index else {}
+        )
+
+        st.dataframe(df.loc[[atypical_idx]], width='stretch', hide_index=True)
+
+    state.card_json["example_of_data_points"]["atypical_data_point"]["summary"] = st.text_area(
+        "Describe what makes the point atypical.",
+        value=state.card_json["example_of_data_points"]["atypical_data_point"]["summary"],
+        key="atypical_data_point_summary_input"
+    )
+
+    show_notes(
+        state.card_json["example_of_data_points"]["atypical_data_point"],
+        ("Use additional notes to capture any other relevant information "
+         "or considerations (optional)"),
+        "atypical_data_point_notes_input"
+    )
 
 def show_motivations_intentions_tab():
     st.markdown("### Motivations & Intentions")

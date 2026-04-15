@@ -4,7 +4,7 @@ import logging
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.helpers import load_config
 
-from core.data_card_editor import get_dataset_snapshot, get_description_statistics
+from core.data_card_editor import get_dataset_snapshot, get_description_statistics, get_data_fields
 
 log = logging.getLogger("streamlit_app")
 config = load_config()
@@ -13,6 +13,7 @@ def auto_fill_card_json():
     state = st.session_state
     state.card_json["dataset_overview"]["dataset_snapshot"] = get_dataset_snapshot(state)
     state.card_json["dataset_overview"]["description_statistics"]["features"] = get_description_statistics(state)
+    state.card_json["example_of_data_points"]["data_fields"]["fields"] = get_data_fields(state)
 
 def handle_dataset_rollback(version_num: int):
     log.info("[Dataset Rollback] Rolling back to previous dataset version.")
