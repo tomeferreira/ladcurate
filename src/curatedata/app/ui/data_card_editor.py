@@ -911,7 +911,11 @@ def show_example_of_data_points_tab():
 def show_motivations_intentions_tab():
     st.markdown("### Motivations & Intentions")
 
+    card_motivations_intentions = state.card_json["motivations_intentions"]
+
     st.markdown("#### Motivations")
+
+    card_motivations = card_motivations_intentions["motivations"]
 
     st.markdown("**Purpose(s)**")
 
@@ -922,9 +926,9 @@ def show_motivations_intentions_tab():
             "Production"
         ]
 
-    current_value = state.card_json["motivations_intentions"]["motivations"]["purposes"]
+    current_value = card_motivations["purposes"]
 
-    state.card_json["motivations_intentions"]["motivations"]["purposes"] = st.selectbox(
+    card_motivations["purposes"] = st.selectbox(
         "Select **one**:",
         options=state.purpose_options,
         index=state.purpose_options.index(current_value)
@@ -949,20 +953,22 @@ def show_motivations_intentions_tab():
     keywords = st.text_input(
         ("Provide a list of key domains of application that the dataset "
          "has been designed for (separated with a ';')"),
-        value="; ".join(state.card_json["motivations_intentions"]["motivations"].get("domains_of_application","")),
+        value="; ".join(card_motivations.get("domains_of_application","")),
         key="domains_of_application_input"
     )
 
-    state.card_json["motivations_intentions"]["motivations"]["domains_of_application"] = (
+    card_motivations["domains_of_application"] = (
         keywords.replace(" ","").split(";") if keywords else []
     )
 
     st.markdown("**Motivating Factor(s)**")
 
     with st.container(border=True):
-        st.markdown("Provide a list of motivating factors that influenced the creation of the dataset:")
+        st.markdown(
+            "Provide a list of motivating factors that influenced the creation of the dataset:"
+        )
 
-        motivating_factors = state.card_json["motivations_intentions"]["motivations"]["motivating_factors"]
+        motivating_factors = card_motivations["motivating_factors"]
 
         for i, factor in enumerate(motivating_factors):
             st.text_input(
@@ -982,6 +988,8 @@ def show_motivations_intentions_tab():
 
     st.markdown("#### Intended Use")
 
+    card_intended_use = card_motivations_intentions["intended_use"]
+
     st.markdown("**Dataset Use(s)**")
 
     if "uses_options" not in state:
@@ -992,9 +1000,9 @@ def show_motivations_intentions_tab():
             "Only approved use"
         ]
 
-    current_value = state.card_json["motivations_intentions"]["intended_use"]["dataset_uses"]
+    current_value = card_intended_use["dataset_uses"]
 
-    state.card_json["motivations_intentions"]["intended_use"]["dataset_uses"] = st.selectbox(
+    card_intended_use["dataset_uses"] = st.selectbox(
         "Select **one**:",
         options=state.uses_options,
         index=state.uses_options.index(current_value)
@@ -1020,7 +1028,7 @@ def show_motivations_intentions_tab():
         st.markdown("Summarize known suitable and intended use cases of this dataset.")
 
         suitable_uses = (
-            state.card_json["motivations_intentions"]["intended_use"]["suitable_use_cases"]["cases"]
+            card_intended_use["suitable_use_cases"]["cases"]
         )
 
         for i, use in enumerate(suitable_uses):
@@ -1045,7 +1053,7 @@ def show_motivations_intentions_tab():
             st.rerun()
 
         show_notes(
-            state.card_json["motivations_intentions"]["intended_use"]["suitable_use_cases"],
+            card_intended_use["suitable_use_cases"],
             ("Use additional notes to capture any specific patterns that readers should"
              "look out for, or other relevant information or considerations."),
             "suitable_use_cases_notes_input"
@@ -1057,7 +1065,7 @@ def show_motivations_intentions_tab():
         st.markdown("Summarize known unsuitable and unintended use cases of this dataset.")
 
         suitable_uses = (
-            state.card_json["motivations_intentions"]["intended_use"]["unsuitable_use_cases"]["cases"]
+            card_intended_use["unsuitable_use_cases"]["cases"]
         )
 
         for i, use in enumerate(suitable_uses):
@@ -1082,30 +1090,35 @@ def show_motivations_intentions_tab():
             st.rerun()
 
         show_notes(
-            state.card_json["motivations_intentions"]["intended_use"]["unsuitable_use_cases"],
+            card_intended_use["unsuitable_use_cases"],
             ("Use additional notes to capture any specific patterns that readers should"
              "look out for, or other relevant information or considerations."),
             "unsuitable_use_cases_notes_input"
         )
-    
+
     st.markdown("**Research and Problem Space(s)**")
 
-    state.card_json["motivations_intentions"]["intended_use"]["research_and_problem_spaces"] = st.text_area(
-        "Provide a description of the specific problem space that this dataset intends to address.",
-        value=state.card_json["motivations_intentions"]["intended_use"]["research_and_problem_spaces"],
-        key="research_and_problem_spaces_input"
+    card_intended_use["research_and_problem_spaces"] = (
+        st.text_area(
+            ("Provide a description of the specific problem space "
+             "that this dataset intends to address."),
+            value=card_intended_use["research_and_problem_spaces"],
+            key="research_and_problem_spaces_input"
+        )
     )
 
     st.markdown("**Citation Guidelines**")
 
-    state.card_json["motivations_intentions"]["intended_use"]["citation_guidelines"]["description"] = st.text_area(
-        "Provide guidelines and steps for citing this dataset in research and/or production.",
-        value=state.card_json["motivations_intentions"]["intended_use"]["citation_guidelines"]["description"],
-        key="citation_guidelines_input"
+    card_intended_use["citation_guidelines"]["description"] = (
+        st.text_area(
+            "Provide guidelines and steps for citing this dataset in research and/or production.",
+            value=card_intended_use["citation_guidelines"]["description"],
+            key="citation_guidelines_input"
+        )
     )
 
     show_notes(
-        state.card_json["motivations_intentions"]["intended_use"]["citation_guidelines"],
+        card_intended_use["citation_guidelines"],
         ("Use additional notes to capture any specific patterns that readers should look"
          "out for, or other relevant information or considerations."),
         "citation_guidelines_notes_input"
