@@ -1126,7 +1126,335 @@ def show_motivations_intentions_tab():
 
 def show_access_retention_wipeout_tab():
     st.markdown("### Access, Retention & Wipeout")
-    st.markdown("#### NOT YET IMPLEMENTED!")
+
+    card_access_retention_wipeout = state.card_json["access_retention_wipeout"]
+
+    st.markdown("#### Access")
+
+    card_access = card_access_retention_wipeout["access"]
+
+    st.markdown("**Access Type**")
+
+    if "access_type_options" not in state:
+        state.access_type_options = [
+            "Internal - Unrestricted",
+            "Internal - Restricted",
+            "External - Open Acess"
+        ]
+
+    card_access["access_type"] = st.selectbox(
+        "Select **one**:",
+        options=state.access_type_options,
+        index=state.access_type_options.index(card_access["access_type"])
+                if card_access["access_type"] in state.access_type_options
+                else 0,
+        key="access_type_input"
+    )
+
+    custom = st.text_input(
+        "Add custom access type",
+        placeholder="Type and press Enter",
+        key="custom_access_type_input"
+    )
+    if custom and custom not in state.access_type_options:
+        log.info("[Data Card Editor] Adding custom access type: %s", custom)
+        state.access_type_options.append(custom)
+        st.rerun()
+
+    st.markdown("**Documentation Link(s)**")
+
+    card_access["documentation_links"] = st.text_area(
+        "Provide links that describe documentation to access this dataset",
+        value=card_access["documentation_links"],
+        key="access_documentation_links_input"
+    )
+
+    st.markdown("**Prerequisite(s)**")
+
+    card_access["prerequisites"] = st.text_area(
+        "Please describe any required training or prerequisites to access this dataset.",
+        value=card_access["prerequisites"],
+        key="access_prerequisites_input"
+    )
+
+    st.markdown("**Policy Link(s)**")
+
+    card_access["policy_links"] = st.text_area(
+        "Provide a link to the access policy",
+        value=card_access["policy_links"],
+        key="access_policy_links_input"
+    )
+
+    st.markdown("**Access Control List(s)**")
+
+    with st.container(border=True):
+        st.markdown("List and summarize any access control lists associated with this dataset."
+                    " Include links where necessary.")
+        access_control_lists = card_access_retention_wipeout["access_control_lists"]["lists"]
+
+        for i, acl in enumerate(access_control_lists):
+            col1, col2 = st.columns(2)
+            with col1:
+                acl["name"] = st.text_input(
+                    "Access Control List", value=acl["name"], key=f"acl_name_{i}"
+                )
+            with col2:
+                acl["description"] = st.text_input(
+                    "Summary and notes",
+                    value=acl["description"],
+                    key=f"acl_description_{i}"
+                )
+
+            if len(access_control_lists) > 1:
+                if st.button("Remove", key=f"acl_remove_{i}"):
+                    log.info("[Data Card Editor] Removing Access Control List: %s", acl)
+                    access_control_lists.pop(i)
+                    st.rerun()
+
+        if st.button("+ Add Access Control List", key="acl_add"):
+            access_control_lists.append({"name": "", "description": ""})
+            st.rerun()
+
+        show_notes(
+            card_access_retention_wipeout["access_control_lists"],
+            ("Use additional notes to capture any other information "
+            "relevant to accessing the dataset."),
+            key="access_control_lists_notes"
+        )
+
+    st.markdown("#### Retention")
+
+    card_retention = card_access_retention_wipeout["retention"]
+
+    st.markdown("**Duration**")
+
+    card_retention["duration"] = st.text_area(
+        "Specify the duration for which this dataset can be retained",
+        value=card_retention["duration"],
+        key="retention_duration_input"
+    )
+
+    st.markdown("**Policy Summary**")
+    with st.container(border=True):
+        st.markdown("Summarize the retention policy for this dataset")
+
+        col1, col2 = st.columns([0.2,0.8])
+        with col1:
+            card_retention["policy_summary"]["retention_plan_id"] = st.text_input(
+                "Retention Plan Identifier",
+                value=card_retention["policy_summary"]["retention_plan_id"],
+                key="retention_policy_summary_plan_id_input"
+            )
+        with col2:
+            card_retention["policy_summary"]["summary"] = st.text_area(
+                "Summary of Retention Policy",
+                value=card_retention["policy_summary"]["summary"],
+                key="retention_policy_summary_summary_input"
+            )
+
+    st.markdown("**Process Guide**")
+    card_retention["process_guide"]["text"] = st.text_area(
+        "Summarize any requirements and related steps to retain the dataset",
+        value=card_retention["process_guide"],
+        key="retention_process_guide_input"
+    )
+    show_notes(
+        card_retention["process_guide"],
+        ("Use additional notes to capture any other relevant information or"
+         "considerations"),
+         key="retention_process_guide_notes"
+    )
+
+    st.markdown("**Exception(s) and Exemption(s)**")
+
+    with st.container(border=True):
+        for i, exemption in enumerate(card_retention["exceptions_and_exemptions"]["exemptions"]):
+            st.markdown(f"Exception/Exemption {i+1}")
+
+            col1, col2 = st.columns([0.2,0.8])
+            with col1:
+                exemption["exemption_code"] = st.text_input(
+                    "Exemption Code",
+                    value=exemption["exemption_code"],
+                    key=f"exemption_code_{i}"
+                )
+            with col2:
+                exemption["summary"] = st.text_area(
+                    "Summary of Exception/Exemption",
+                    value=exemption["summary"],
+                    key=f"exemption_summary_{i}"
+                )
+
+            if len(card_retention["exceptions_and_exemptions"]["exemptions"]) > 0:
+                if st.button("Remove", key=f"exemption_remove_{i}"):
+                    log.info("[Data Card Editor] Removing exception/exemption: %s", exemption)
+                    card_retention["exceptions_and_exemptions"]["exemptions"].pop(i)
+                    st.rerun()
+    if st.button("+ Add Exception/Exemption", key="exemption_add"):
+        card_retention["exceptions_and_exemptions"]["exemptions"].append(
+            {"exemption_code": "", "summary": ""}
+        )
+        st.rerun()
+
+    show_notes(
+        card_retention["exceptions_and_exemptions"],
+        "Use additional notes to capture any other relevant information or considerations.",
+        key="exceptions_and_exemptions_notes"
+        )
+
+    st.markdown("#### Wipeout and Deletion")
+
+    card_wipeout = card_access_retention_wipeout["wipeout_and_deletion"]
+
+    st.markdown("**Duration**")
+
+    card_wipeout["duration"] = st.text_area(
+        "Specify the duration after which this dataset should be deleted or wiped out",
+        value=card_wipeout["duration"],
+        key="wipeout_duration_input"
+    )
+
+    st.markdown("**Deletion Event Summary**")
+
+    with st.container(border=True):
+        st.markdown("Summarize the sequence of events and "
+                    "allowable processing for data deletion")
+
+        for i, event in enumerate(card_wipeout["deletion_event_summary"]["sequence_of_events"]):
+            event = st.text_input(
+                f"Deletion Event {i+1}",
+                value=event,
+                key=f"deletion_event_{i}"
+            )
+            if len(card_wipeout["deletion_event_summary"]["sequence_of_events"]) > 0:
+                if st.button("Remove", key=f"deletion_event_remove_{i}"):
+                    log.info("[Data Card Editor] Removing deletion event: %s", event)
+                    card_wipeout["deletion_event_summary"]["sequence_of_events"].pop(i)
+                    st.rerun()
+        if st.button("+ Add Deletion Event", key="deletion_event_add"):
+            card_wipeout["deletion_event_summary"]["sequence_of_events"].append("")
+            st.rerun()
+
+        show_notes(
+            card_wipeout["deletion_event_summary"],
+            "Use additional notes to capture any other relevant information or considerations.",
+            key="deletion_event_summary_notes"
+        )
+
+    st.markdown("**Acceptable Means of Deletion**")
+
+    with st.container(border=True):
+        for i, means in enumerate(card_wipeout["acceptable_means_of_deletion"]):
+            means = st.text_input(
+                f"Acceptable Means of Deletion {i+1}",
+                value=means,
+                key=f"acceptable_means_of_deletion_{i}"
+            )
+            if len(card_wipeout["acceptable_means_of_deletion"]) > 0:
+                if st.button("Remove", key=f"acceptable_means_of_deletion_remove_{i}"):
+                    log.info("[Data Card Editor] Removing acceptable means of deletion: %s", means)
+                    card_wipeout["acceptable_means_of_deletion"].pop(i)
+                    st.rerun()
+        if st.button("+ Add Acceptable Means of Deletion", key="acceptable_means_of_deletion_add"):
+            card_wipeout["acceptable_means_of_deletion"].append("")
+            st.rerun()
+
+    st.markdown("**Post-Deletion Obligations**")
+
+    with st.container(border=True):
+        st.markdown("Summarize the sequence of obligations after a deletion event.")
+
+        sequence_of_obligations = (
+            card_wipeout["post_deletion_obligations"]["sequence_of_obligations"]
+        )
+
+        for i, obligation in enumerate(sequence_of_obligations):
+            obligation = st.text_input(
+                f"Post-Deletion Obligation {i+1}",
+                value=obligation,
+                key=f"post_deletion_obligation_{i}"
+            )
+            if len(sequence_of_obligations) > 0:
+                if st.button("Remove", key=f"post_deletion_obligation_remove_{i}"):
+                    log.info("[Data Card Editor] Removing post-deletion obligation: %s", obligation)
+                    sequence_of_obligations.pop(i)
+                    st.rerun()
+        if st.button("+ Add Post-Deletion Obligation", key="post_deletion_obligation_add"):
+            sequence_of_obligations.append("")
+            st.rerun()
+
+        show_notes(
+            card_wipeout["post_deletion_obligations"],
+            "Use additional notes to capture any other relevant information or considerations.",
+            key="post_deletion_obligations_notes"
+        )
+
+    st.markdown("**Operational Requirement(s)**")
+
+    with st.container(border=True):
+        st.markdown("List any wipeout integration operational requirements")
+
+        for i, requirement in enumerate(card_wipeout["operational_requirements"]):
+            requirement = st.text_input(
+                f"Wipeout Operational Requirement {i+1}",
+                value=requirement,
+                key=f"wipeout_operational_requirement_{i}"
+            )
+            if len(card_wipeout["operational_requirements"]) > 0:
+                if st.button("Remove", key=f"wipeout_operational_requirement_remove_{i}"):
+                    log.info(
+                        "[Data Card Editor] Removing wipeout operational requirement: %s",
+                        requirement
+                    )
+                    card_wipeout["operational_requirements"].pop(i)
+                    st.rerun()
+        if st.button(
+            "+ Add Wipeout Operational Requirement",
+            key="wipeout_operational_requirement_add"
+        ):
+            card_wipeout["operational_requirements"].append("")
+            st.rerun()
+
+    st.markdown("**Exceptions and Exemptions**")
+
+    with st.container(border=True):
+        st.markdown("Summarize any exceptions and related steps to a deletion event.")
+
+        for i, exemption in enumerate(card_wipeout["exceptions_and_exemptions"]["exemptions"]):
+            st.markdown(f"Exception/Exemption {i+1}")
+
+            col1, col2 = st.columns([0.2,0.8])
+            with col1:
+                exemption["policy_exception_bug"] = st.text_input(
+                    "Policy Exception Bug Identifier",
+                    value=exemption["policy_exception_bug"],
+                    key=f"wipeout_exception_policy_exception_bug_{i}"
+                )
+            with col2:
+                exemption["summary"] = st.text_area(
+                    "Summary of Exception/Exemption",
+                    value=exemption["summary"],
+                    key=f"wipeout_exception_summary_{i}"
+                )
+            if len(card_wipeout["exceptions_and_exemptions"]["exemptions"]) > 0:
+                if st.button("Remove", key=f"wipeout_exception_remove_{i}"):
+                    log.info(
+                        "[Data Card Editor] Removing wipeout exception/exemption: %s",
+                        exemption
+                    )
+                    card_wipeout["exceptions_and_exemptions"]["exemptions"].pop(i)
+                    st.rerun()
+        if st.button("+ Add Exception/Exemption", key="wipeout_exception_add"):
+            card_wipeout["exceptions_and_exemptions"]["exemptions"].append(
+                {"policy_exception_bug": "", "summary": ""}
+            )
+            st.rerun()
+
+        show_notes(
+            card_wipeout["exceptions_and_exemptions"],
+            "Use additional notes to capture any other relevant information or considerations.",
+            key="wipeout_exceptions_and_exemptions_notes"
+        )
 
 def show_provenance_tab():
     st.markdown("### Provenance")
@@ -1289,3 +1617,4 @@ def show_data_card_editor():
         show_terms_of_art_tab()
     with reflections_on_data_tab:
         show_reflections_on_data_tab()
+

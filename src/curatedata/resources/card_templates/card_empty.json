@@ -194,11 +194,13 @@
     "access_retention_wipeout": {
         "access": {
             "access_type": "",
-            "documentation_links": [],
+            "documentation_links": "",
             "prerequisites": "",
-            "policy_links": [],
-            "access_control_lists": [],
-            "notes": ""
+            "policy_links": "",
+            "access_control_lists": {
+                "lists": [],
+                "notes": ""
+            }
         },
         "retention": {
             "duration": "",
@@ -206,10 +208,17 @@
                 "retention_plan_id": "",
                 "summary": ""
             },
-            "process_guide": "",
+            "process_guide": {
+                "text": "",
+                "notes": ""
+            },
             "exceptions_and_exemptions": {
-                "exemption_code": "",
-                "summary": "",
+                "exemptions":[
+                    {
+                        "exemption_code": "",
+                        "summary": ""
+                    }
+                ],
                 "notes": ""
             }
         },
@@ -226,8 +235,12 @@
             },
             "operational_requirements": [],
             "exceptions_and_exemptions": {
-                "policy_exception_bug": "",
-                "summary": "",
+                "exemptions":[
+                    {
+                        "policy_exception_bug": "",
+                        "summary": ""
+                    }
+                ],
                 "notes": ""
             }
         }
