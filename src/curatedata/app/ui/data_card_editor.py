@@ -310,7 +310,7 @@ def show_authorship_tab():
 def show_dataset_overview_tab():
     st.markdown("### Dataset Overview")
 
-    st.markdown("#### Data Subjects")
+    st.markdown("**Data Subjects**")
 
     if "data_subjects_options" not in state:
         state.data_subjects_options = [
@@ -323,10 +323,12 @@ def show_dataset_overview_tab():
             "Unknown"
         ]
 
-    state.card_json["dataset_overview"]["data_subjects"] = st.multiselect(
-        "Data Subjects (select or type to add custom)",
+    card_overview = state.card_json["dataset_overview"]
+
+    card_overview["data_subjects"] = st.multiselect(
+        "Select ***all applicable*** subjects contained the dataset",
         options=state.data_subjects_options,
-        default=state.card_json["dataset_overview"]["data_subjects"],
+        default=card_overview["data_subjects"],
     )
 
     custom = st.text_input("Add custom data subject", placeholder="Type and press Enter")
@@ -336,56 +338,392 @@ def show_dataset_overview_tab():
         state.data_subjects_options.append(custom)
         st.rerun()
 
-    st.markdown("#### Dataset Snapshot")
+    st.markdown("**Dataset Snapshot**")
 
     st.table(
-        state.card_json["dataset_overview"]["dataset_snapshot"],
+        card_overview["dataset_snapshot"],
         width='stretch'
     )
 
     show_caption(
-        state.card_json["dataset_overview"]["dataset_snapshot"],
+        card_overview["dataset_snapshot"],
         "Caption for the dataset snapshot (optional)",
         "dataset_snapshot_caption_input"
     )
     show_notes(
-        state.card_json["dataset_overview"]["dataset_snapshot"],
-        "Notes about the dataset snapshot (optional)",
+        card_overview["dataset_snapshot"],
+        ("Include relevant information, considerations, "
+         "and links to table(s) with more detailed breakdowns. (optional)"),
         "dataset_snapshot_notes_input"
     )
 
-    st.markdown("#### Content Description")
-    state.card_json["dataset_overview"]["content_description"]["description"] = st.text_area(
-        "Content Description",
-        placeholder="Summarize here. Include links if available.",
-        value=state.card_json["dataset_overview"]["content_description"]["description"],
+    st.markdown("**Content Description**")
+    card_overview["content_description"]["description"] = st.text_area(
+        "Provide a short description of the content in a data point:",
+        value=card_overview["content_description"]["description"],
         key="content_description_input"
     )
     show_notes(
-        state.card_json["dataset_overview"]["content_description"],
+        card_overview["content_description"],
         "Notes about the content description (optional)",
         "content_description_notes_input"
     )
 
-    st.markdown("#### Description Statistics")
+    st.markdown("**Description Statistics**")
 
     st.table(
-        state.card_json["dataset_overview"]["description_statistics"]["features"],
+        card_overview["description_statistics"]["features"],
         width='stretch'
     )
 
     show_caption(
-        state.card_json["dataset_overview"]["description_statistics"],
+        card_overview["description_statistics"],
         "Caption for the description statistics (optional)",
         "description_statistics_caption_input"
     )
     show_notes(
-        state.card_json["dataset_overview"]["description_statistics"],
-        "Notes about the description statistics (optional)",
+        card_overview["description_statistics"],
+        ("Use additional notes to capture any other relevant "
+         "information or considerations. (optional)"),
         "description_statistics_notes_input"
     )
 
-    st.markdown("#### NOT YET FULLY IMPLEMENTED!")
+    st.markdown("#### Sensitivity of Data")
+
+    card_sensitivity = card_overview["sensitivity_of_data"]
+
+    st.markdown("**Sensitivity Type(s)**")
+
+    if "sensitivity_options" not in state:
+        state.sensitivity_options = [
+            "User Content",
+            "User Metadata",
+            "User Activity Data",
+            "Identifiable Data",
+            "S/PII",
+            "Business Data",
+            "Employee Data",
+            "Pseudonymous Data",
+            "Anonymous Data",
+            "Health Data",
+            "Children's Data",
+            "None"
+        ]
+
+    card_sensitivity["sensitivity_types"] = (
+        st.multiselect(
+            "Select ***all applicable*** data types present in the dataset",
+            options=state.sensitivity_options,
+            default=card_sensitivity["sensitivity_types"],
+        )
+    )
+
+    custom = st.text_input("Add custom type", placeholder="Type and press Enter")
+
+    if custom and custom not in state.sensitivity_options:
+        log.info("[Data Card Editor] Adding custom data type: %s", custom)
+        state.sensitivity_options.append(custom)
+        st.rerun()
+
+    intentional_fields=card_sensitivity["fields_with_sensitive_data"]["intentionally_collected"]
+    unintentional_fields=card_sensitivity["fields_with_sensitive_data"]["unintentionally_collected"]
+
+    st.markdown("**Intentionally Collected Sensitive Data**")
+
+    with st.container(border=True):
+        st.markdown("S/PII were collected as part of the dataset creation process.")
+
+        for i, field in enumerate(intentional_fields):
+            col1, col2 = st.columns(2)
+            with col1:
+                field["field_name"] = st.text_input(
+                    "Field Name",
+                    value=field["field_name"],
+                    key=f"intentionally_collected_field_name_{i}"
+                )
+            with col2:
+                field["description"] = st.text_input(
+                    "Type of S/PII",
+                    value=field["description"],
+                    key=f"intentionally_collected_description_{i}"
+                )
+
+        if st.button("+ Add field", key="intentionally_collected_add"):
+            intentional_fields.append({"field_name": "", "description": ""})
+            st.rerun()
+
+    with st.container(border=True):
+        st.markdown("S/PII were not explicitly collected as a part of the dataset creation"
+                    " process but can be inferred using additional methods.")
+
+        for i, field in enumerate(unintentional_fields):
+            col1, col2 = st.columns(2)
+            with col1:
+                field["field_name"] = st.text_input(
+                    "Field Name",
+                    value=field["field_name"],
+                    key=f"unintentionally_collected_field_name_{i}"
+                )
+            with col2:
+                field["description"] = st.text_input(
+                    "Type of S/PII",
+                    value=field["description"],
+                    key=f"unintentionally_collected_description_{i}"
+                )
+
+        if st.button("+ Add field", key="unintentionally_collected_add"):
+            unintentional_fields.append({"field_name": "", "description": ""})
+            st.rerun()
+
+    show_notes(
+        card_sensitivity["fields_with_sensitive_data"],
+        "Use additional notes to capture any other relevant information or considerations.",
+        "fields_with_sensitive_data_notes_input"
+    )
+
+    st.markdown("**Security and Privacy Handling**")
+
+    card_sensitivity["security_and_privacy_handling"]["summary_methods"] = st.text_area(
+        "Summarize the measures or steps to handle sensitive data in this dataset.",
+        value=card_sensitivity["security_and_privacy_handling"]["summary_methods"],
+        key="security_and_privacy_handling_input"
+    )
+
+    show_notes(
+        card_sensitivity["security_and_privacy_handling"],
+        "Use additional notes to capture any other relevant information or considerations.",
+        "security_and_privacy_handling_notes_input"
+    )
+
+    st.markdown("**Risk Type(s)**")
+
+    if "risk_type_options" not in state:
+        state.risk_type_options = [
+            "Direct Risk",
+            "Indirect Risk",
+            "Residual Risk",
+            "No Known Risks"
+        ]
+
+    card_sensitivity["risk_types"] = (
+        st.multiselect(
+            "Select ***all applicable*** risk types present in the dataset",
+            options=state.risk_type_options,
+            default=card_sensitivity["risk_types"],
+        )
+    )
+
+    custom = st.text_input(
+        "Add custom type",
+        placeholder="Type and press Enter",
+        key="custom_risk_type_input"
+    )
+
+    if custom and custom not in state.risk_type_options:
+        log.info("[Data Card Editor] Adding custom risk type: %s", custom)
+        state.risk_type_options.append(custom)
+        st.rerun()
+
+    st.markdown("**Supplemental Link(s)**")
+
+    with st.container(border=True):
+        st.markdown(
+            "Provide link(s) for documentation pertaining to sensitive data in the dataset:"
+        )
+        supplemental_links = card_sensitivity["supplemental_links"]
+        for i, link in enumerate(supplemental_links):
+            col1, col2 = st.columns(2)
+            with col1:
+                link["name"] = st.text_input(
+                    "Link Name or Document Type",
+                    value=link["name"],
+                    key=f"sensitivity_supplemental_link_{i}"
+                )
+            with col2:
+                link["link"] = st.text_input(
+                    "Link",
+                    value=link["link"],
+                    key=f"sensitivity_supplemental_link_description_{i}"
+                )
+
+        if st.button("+ Add link", key="link_add"):
+            supplemental_links.append({"name": "", "link": ""})
+            st.rerun()
+
+    st.markdown("**Risk(s) and mitigation(s)**")
+
+    card_sensitivity["risks_and_mitigations"]["summary"] = st.text_area(
+        ("Summarize the steps taken to identify and "
+         "mitigate risks from PII or sensitive information."),
+        value=card_sensitivity["risks_and_mitigations"]["summary"],
+        key="risks_and_mitigations_summary_input"
+    )
+
+    with st.container(border=True):
+        risks_and_mitigations = card_sensitivity["risks_and_mitigations"]["risk_entries"]
+        for i, entry in enumerate(risks_and_mitigations):
+            col1, col2 = st.columns(2)
+            with col1:
+                entry["risk"] = st.text_input(
+                    "Risk type",
+                    value=entry["risk"],
+                    key=f"risk_{i}"
+                )
+            with col2:
+                entry["mitigation"] = st.text_input(
+                    "Description + Mitigations",
+                    value=entry["mitigation"],
+                    key=f"mitigation_{i}"
+                )
+        if st.button("+ Add risk/mitigation", key="risk_mitigation_add"):
+            risks_and_mitigations.append({"risk": "", "mitigation": ""})
+            st.rerun()
+
+    show_notes(
+        card_sensitivity["risks_and_mitigations"],
+        "Use additional notes to capture any other relevant information or considerations.",
+        "risks_and_mitigations_notes_input"
+    )
+
+    st.markdown("#### Dataset Version and Maintenance")
+
+    card_maintenence = card_overview["dataset_version_and_maintenance"]
+
+    st.markdown("**Maintenance Status**")
+
+    maintenance_status_options = [
+        ("**Regularly Updated** - New versions of the dataset have been or will continue "
+         "to be made available."),
+        ("**Actively Maintained** - No new versions will be made available, but this dataset "
+         "will be actively maintained, including but not limited to updates to the data."),
+        ("**Limited Maintenance** - The data will not be updated, but any technical issues "
+         "will be addressed."),
+        "**Deprecated** - This dataset is obsolete or is no longer being maintained."
+    ]
+
+    card_maintenence["maintenance_status"] = st.selectbox(
+        "Select **one:**",
+        options=maintenance_status_options,
+        index=maintenance_status_options.index(
+            card_maintenence["maintenance_status"]
+            )
+            if card_maintenence["maintenance_status"] in maintenance_status_options
+            else 0,
+        key="maintenance_status_input"
+    )
+
+    st.markdown("**Version Details**")
+    with st.container(border=True):
+        st.markdown("Provide details about **this** version of the dataset")
+        card_maintenence["version_details"]["current_version"] = st.text_input(
+            "Version",
+            value=card_maintenence["version_details"]["current_version"],
+            key="current_version_input"
+        )
+
+        card_maintenence["version_details"]["last_updated"] = st.text_input(
+            "Last Updated Date",
+            value=card_maintenence["version_details"]["last_updated"],
+            key="last_updated_input"
+        )
+
+        card_maintenence["version_details"]["release_date"] = st.text_input(
+            "Release Date",
+            value=card_maintenence["version_details"]["release_date"],
+            key="release_date_input"
+        )
+
+    st.markdown("**Maintenance Plan**")
+    with st.container(border=True):
+        st.markdown("Summarize the maintenance plan for the dataset:")
+        card_maintenence["maintenance_plan"]["summary"] = st.text_area(
+            "Summarize here. Include links and metrics where applicable.",
+            value=card_maintenence["maintenance_plan"]["summary"],
+            key="maintenance_plan_summary_input"
+        )
+
+        card_maintenence["maintenance_plan"]["versioning"] = st.text_area(
+            ("Versioning - Summarize here. Include information about criteria for "
+             "versioning the dataset."),
+            value=card_maintenence["maintenance_plan"]["versioning"],
+            key="maintenance_plan_versioning_input"
+        )
+
+        card_maintenence["maintenance_plan"]["updates"] = st.text_area(
+            ("Updates - Summarize here. Include information about criteria for refreshing "
+             "or updating the dataset."),
+            value=card_maintenence["maintenance_plan"]["updates"],
+            key="maintenance_plan_updates_input"
+        )
+
+        card_maintenence["maintenance_plan"]["errors"] = st.text_area(
+            ("Errors - Summarize here. Include information about criteria for refreshing "
+             "or updating the dataset."),
+            value=card_maintenence["maintenance_plan"]["errors"],
+            key="maintenance_plan_errors_input"
+        )
+
+        card_maintenence["maintenance_plan"]["feedback"] = st.text_area(
+            ("Feedback = Summarize here. Include information about how to submit feedback "
+             "or issues about the dataset."),
+            value=card_maintenence["maintenance_plan"]["feedback"],
+            key="maintenance_plan_feedback_input"
+        )
+
+        show_notes(
+            card_maintenence["maintenance_plan"],
+            "Use additional notes to capture any other relevant information or considerations.",
+            "maintenance_plan_notes_input"
+        )
+
+    st.markdown("**Next Planned Update(s)**")
+    with st.container(border=True):
+        st.markdown("Provide details about the next planned update:")
+        card_maintenence["next_planned_updates"]["version_affected"] = st.text_input(
+            "Version Affected",
+            value=card_maintenence["next_planned_updates"]["version_affected"],
+            key="next_planned_update_version_affected_input"
+        )
+
+        card_maintenence["next_planned_updates"]["next_data_update"] = st.text_area(
+            "Next Data Update",
+            value=card_maintenence["next_planned_updates"]["next_data_update"],
+            key="next_planned_update_next_data_update_input"
+        )
+
+        card_maintenence["next_planned_updates"]["next_version"] = st.text_area(
+            "Next Version",
+            value=card_maintenence["next_planned_updates"]["next_version"],
+            key="next_planned_update_next_version_input"
+        )
+
+        card_maintenence["next_planned_updates"]["next_version_update"] = st.text_input(
+            "Next Version Update",
+            value=card_maintenence["next_planned_updates"]["next_version_update"],
+            key="next_planned_update_next_version_update_input"
+        )
+
+    st.markdown("**Expected Change(s)**")
+    with st.container(border=True):
+        st.markdown("Summarize the expected changes in the next planned update:")
+        card_maintenence["expected_changes"]["updates_to_data"] = st.text_area(
+            "Updates to Data - Summarize here. Include links as appropriate.", 
+            # , charts, and visualizations as appropriate - NOT YET IMPLEMENTED
+            value=card_maintenence["expected_changes"]["updates_to_data"],
+            key="expected_changes_updates_to_data_input"
+        )
+        card_maintenence["expected_changes"]["updates_to_dataset"] = st.text_area(
+            "Updates to Dataset - Summarize here. Include links as appropriate.",
+            # , charts, and visualizations as appropriate - NOT YET IMPLEMENTED
+            value=card_maintenence["expected_changes"]["updates_to_dataset"],
+            key="expected_changes_updates_to_dataset_input"
+        )
+
+        show_notes(
+            card_maintenence["expected_changes"],
+            "Use additional notes to capture any other relevant information or considerations.",
+            "expected_changes_notes_input"
+        )
 
 def show_example_of_data_points_tab():
     st.markdown("### Example of Data Points")
@@ -410,8 +748,9 @@ def show_example_of_data_points_tab():
     state.card_json["example_of_data_points"]["primary_data_modality"] = st.selectbox(
         "Primary Data Modality",
         options=state.data_modality_options,
-        index=state.data_modality_options.index(current_value) if current_value in state.data_modality_options \
-            else 0,
+        index=state.data_modality_options.index(current_value)
+                if current_value in state.data_modality_options \
+                else 0,
     )
 
     custom = st.text_input(

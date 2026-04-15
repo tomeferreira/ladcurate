@@ -89,15 +89,24 @@
                 "notes": ""
             },
             "security_and_privacy_handling": {
-                "summary": "",
-                "methods": [],
+                "summary_methods": "",
                 "notes": ""
             },
             "risk_types": [],
-            "supplemental_links": [],
+            "supplemental_links": [
+                {
+                    "name":"",
+                    "link":""
+                }
+            ],
             "risks_and_mitigations": {
                 "summary": "",
-                "risk_entries": [],
+                "risk_entries": [
+                    {
+                        "risk":"",
+                        "mitigation":""
+                    }
+                ],
                 "notes": ""
             }
         },
