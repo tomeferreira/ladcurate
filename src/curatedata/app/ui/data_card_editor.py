@@ -19,55 +19,55 @@ def _show_distribution_section(label, key_prefix, data):
         "notes": ""
     }
     """
-    st.markdown(f"**{label}**")
-    with st.container(border=True):
+    with st.expander(f"{label}", expanded=True):
+        with st.container(border=True):
 
-        data["validation_type"] = st.text_input(
-            "Validation Type",
-            value=data["validation_type"],
-            key=f"{key_prefix}_validation_type"
-        )
+            data["validation_type"] = st.text_input(
+                "Validation Type",
+                value=data["validation_type"],
+                key=f"{key_prefix}_validation_type"
+            )
 
-        st.markdown(f"**{label} Distribution**")
+            st.markdown(f"**{label} Distribution**")
 
-        for i, item in enumerate(data["items"]):
-            col1, col2, col3 = st.columns([0.5, 0.3, 0.2])
-            with col1:
-                item["name"] = st.text_input(
-                    label,
-                    value=item["name"],
-                    key=f"{key_prefix}_item_name_{i}"
-                )
-            with col2:
-                item["percentage"] = st.number_input(
-                    "Percentage (%)",
-                    min_value=0.0,
-                    max_value=100.0,
-                    value=item["percentage"],
-                    key=f"{key_prefix}_item_pct_{i}"
-                )
-            with col3:
-                st.write("")
-                st.write("")
-                if st.button("Remove", key=f"{key_prefix}_remove_{i}"):
-                    data["items"].pop(i)
-                    st.rerun()
+            for i, item in enumerate(data["items"]):
+                col1, col2, col3 = st.columns([0.5, 0.3, 0.2])
+                with col1:
+                    item["name"] = st.text_input(
+                        label,
+                        value=item["name"],
+                        key=f"{key_prefix}_item_name_{i}"
+                    )
+                with col2:
+                    item["percentage"] = st.number_input(
+                        "Percentage (%)",
+                        min_value=0.0,
+                        max_value=100.0,
+                        value=item["percentage"],
+                        key=f"{key_prefix}_item_pct_{i}"
+                    )
+                with col3:
+                    st.write("")
+                    st.write("")
+                    if st.button("Remove", key=f"{key_prefix}_remove_{i}"):
+                        data["items"].pop(i)
+                        st.rerun()
 
-        if st.button(f"+ Add {label}", key=f"{key_prefix}_add"):
-            data["items"].append({"name": "", "percentage": 0.0})
-            st.rerun()
+            if st.button(f"+ Add {label}", key=f"{key_prefix}_add"):
+                data["items"].append({"name": "", "percentage": 0.0})
+                st.rerun()
 
-        show_caption(
-            data,
-            f"Caption for the {label} distribution table (optional)",
-            f"{key_prefix}_caption_input"
-        )
-        show_notes(
-            data,
-            ("Use additional notes to capture any other relevant "
-             f"information or considerations about the {label} distribution."),
-            f"{key_prefix}_notes_input"
-        )
+            show_caption(
+                data,
+                f"Caption for the {label} distribution table (optional)",
+                f"{key_prefix}_caption_input"
+            )
+            show_notes(
+                data,
+                ("Use additional notes to capture any other relevant "
+                f"information or considerations about the {label} distribution."),
+                f"{key_prefix}_notes_input"
+            )
 
 if "collection_methods_options" not in state:
      state.collection_methods_options = [
@@ -279,7 +279,7 @@ def _show_collection_section(collection):
                     key=f"prov_integ_source_{i}"
                 )
 
-                st.markdown("Included Fields")
+                st.markdown("**Included Fields**")
                 for j, field in enumerate(integ["included_fields"]):
                     col1, col2, col3 = st.columns([0.3, 0.6, 0.1])
                     with col1:
@@ -691,840 +691,872 @@ def show_authorship_tab():
 
     st.markdown("#### Publishers")
 
-    st.markdown("**Publishing Organization(s)**")
+    with st.expander("Publishing Organization(s)", expanded=True):
 
-    orgs = st.text_input(
-        "Publisher Organization(s) (separate multiple organizations with a ';')",
-        value="; ".join(
-            publisher
-            for publisher in state.card_json["authorship"]["publishers"].get(
-                "publishing_organizations", ""
-            )
-        ),
-        key="publishers_input"
-    )
-
-    state.card_json["authorship"]["publishers"]["publishing_organizations"] = (
-        orgs.replace(" ","").split(";") if orgs else []
-    )
-
-    st.markdown("**Industry Type(s)**")
-
-    options = [
-        "Corporate - Tech",
-        "Corporate - Non-Tech (please specify)",
-        "Academic - Tech",
-        "Academic - Non-Tech (please specify)",
-        "Not-for-profit - Tech",
-        "Not-for-profit - Non-Tech (please specify)",
-        "Individual (please specify)",
-        "Others (please specify)"
-    ]
-
-    selected_industries = st.multiselect(
-        "Select **all applicable** industry types to which the publishing organizations belong:",
-        options=options,
-        default=state.card_json["authorship"]["publishers"].get("industry_types", []).keys()
-    )
-
-    state.card_json["authorship"]["publishers"]["industry_types"] = {
-        industry: state.card_json["authorship"]["publishers"]["industry_types"].get(industry, "")
-        for industry in selected_industries
-    }
-
-    for option in state.card_json["authorship"]["publishers"]["industry_types"]:
-        if "(please specify)" in option:
-            state.card_json["authorship"]["publishers"]["industry_types"][option] = st.text_input(
-                f"Details for: {option}",
-                value=state.card_json["authorship"]["publishers"]["industry_types"][option],
-                key=f"spec_{option}"
-            )
-
-    st.markdown("**Contact Detail(s)**")
-    with st.container(border=True):
-        state.card_json["authorship"]["publishers"]["contact_details"]["publishing_poc"] = (
-            st.text_input(
-                "Publishing POC",
-                value=state.card_json["authorship"]["publishers"]["contact_details"].get(
-                    "publishing_poc",""
-                ),
-                key="publisher_poc_input"
-            )
-        )
-
-        state.card_json["authorship"]["publishers"]["contact_details"]["affiliation"] = (
-            st.text_input(
-                "Affiliation",
-                value=state.card_json["authorship"]["publishers"]["contact_details"].get(
-                    "affiliation",""
-                ),
-                key="publisher_poc_affiliation_input"
-            )
-        )
-
-        state.card_json["authorship"]["publishers"]["contact_details"]["contact"] = st.text_input(
-            "Contact",
-            value=state.card_json["authorship"]["publishers"]["contact_details"].get(
-                "contact",""
+        orgs = st.text_input(
+            "Publisher Organization(s) (separate multiple organizations with a ';')",
+            value="; ".join(
+                publisher
+                for publisher in state.card_json["authorship"]["publishers"].get(
+                    "publishing_organizations", ""
+                )
             ),
-            key="publisher_poc_contact_input"
+            key="publishers_input"
         )
 
-        state.card_json["authorship"]["publishers"]["contact_details"]["mailing_list"] = (
-            st.text_input(
-                "Mailing List",
-                value=state.card_json["authorship"]["publishers"]["contact_details"].get(
-                    "mailing_list",""
-                ),
-                key="publisher_poc_mailing_list_input"
+        state.card_json["authorship"]["publishers"]["publishing_organizations"] = (
+            orgs.replace(" ","").split(";") if orgs else []
+        )
+
+    with st.expander("Industry Type(s)", expanded=True):
+
+        options = [
+            "Corporate - Tech",
+            "Corporate - Non-Tech (please specify)",
+            "Academic - Tech",
+            "Academic - Non-Tech (please specify)",
+            "Not-for-profit - Tech",
+            "Not-for-profit - Non-Tech (please specify)",
+            "Individual (please specify)",
+            "Others (please specify)"
+        ]
+
+        selected_industries = st.multiselect(
+            "Select **all applicable** industry types to which the publishing organizations belong:",
+            options=options,
+            default=state.card_json["authorship"]["publishers"].get("industry_types", []).keys()
+        )
+
+        state.card_json["authorship"]["publishers"]["industry_types"] = {
+            industry: state.card_json["authorship"]["publishers"]["industry_types"].get(
+                industry,
+                ""
             )
-        )
+            for industry in selected_industries
+        }
 
-        state.card_json["authorship"]["publishers"]["contact_details"]["website"] = st.text_input(
-            "Website",
-            value=state.card_json["authorship"]["publishers"]["contact_details"].get(
-                "website",""
-            ),
-            key="publisher_poc_website_input"
-        )
+        for option in state.card_json["authorship"]["publishers"]["industry_types"]:
+            if "(please specify)" in option:
+                state.card_json["authorship"]["publishers"]["industry_types"][option] = (
+                    st.text_input(
+                        f"Details for: {option}",
+                        value=state.card_json["authorship"]["publishers"]["industry_types"][option],
+                        key=f"spec_{option}"
+                    )
+                )
+
+    with st.expander("Contact Detail(s)", expanded=True):
+        with st.container(border=True):
+            state.card_json["authorship"]["publishers"]["contact_details"]["publishing_poc"] = (
+                st.text_input(
+                    "Publishing POC",
+                    value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                        "publishing_poc",""
+                    ),
+                    key="publisher_poc_input"
+                )
+            )
+
+            state.card_json["authorship"]["publishers"]["contact_details"]["affiliation"] = (
+                st.text_input(
+                    "Affiliation",
+                    value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                        "affiliation",""
+                    ),
+                    key="publisher_poc_affiliation_input"
+                )
+            )
+
+            state.card_json["authorship"]["publishers"]["contact_details"]["contact"] = (
+                st.text_input(
+                    "Contact",
+                    value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                        "contact",""
+                    ),
+                    key="publisher_poc_contact_input"
+                )
+            )
+
+            state.card_json["authorship"]["publishers"]["contact_details"]["mailing_list"] = (
+                st.text_input(
+                    "Mailing List",
+                    value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                        "mailing_list",""
+                    ),
+                    key="publisher_poc_mailing_list_input"
+                )
+            )
+
+            state.card_json["authorship"]["publishers"]["contact_details"]["website"] = (
+                st.text_input(
+                    "Website",
+                    value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                        "website",""
+                    ),
+                    key="publisher_poc_website_input"
+                )
+            )
 
     st.markdown("#### Dataset Owners")
 
-    st.markdown("**Team(s)**")
+    with st.expander("Team(s)", expanded=True):
 
-    teams = st.text_input(
-        "Provide the names of the groups or team(s) that own the dataset (separated with a ';')",
-        value="; ".join(
-            publisher
-            for publisher in state.card_json["authorship"]["dataset_owners"].get(
-                "teams",""
-            )
-        ),
-        key="teams_input"
-    )
-
-    state.card_json["authorship"]["dataset_owners"]["teams"] = (
-        teams.replace(" ","").split(";") if teams else []
-    )
-
-    st.markdown("**Contact Detail(s)**")
-
-    with st.container(border=True):
-        owners = st.text_input(
-            "Provide the names of the dataset owners (separated with a ';')",
+        teams = st.text_input(
+            "Provide the names of the groups or team(s) that own the dataset (separated with a ';')",
             value="; ".join(
                 publisher
-                for publisher in state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
-                    "dataset_owners",""
+                for publisher in state.card_json["authorship"]["dataset_owners"].get(
+                    "teams",""
                 )
             ),
-            key="owners_input"
+            key="teams_input"
         )
 
-        state.card_json["authorship"]["dataset_owners"]["contact_details"]["dataset_owners"] = (
-            owners.replace(" ","").split(";") if owners else []
+        state.card_json["authorship"]["dataset_owners"]["teams"] = (
+            teams.replace(" ","").split(";") if teams else []
         )
 
-        state.card_json["authorship"]["dataset_owners"]["contact_details"]["affiliation"] = (
-            st.text_input(
-                "Provide the affiliation of the dataset owners",
-                value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
-                    "affiliation",""
-                ),
-                key="dataset_owners_affiliation_input"
-            )
-        )
+    with st.expander("Contact Detail(s)", expanded=True):
 
-        state.card_json["authorship"]["dataset_owners"]["contact_details"]["contact"] = (
-            st.text_input(
-                "Provide the email of the dataset owner",
-                value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
-                    "contact",""
-                ),
-                key="dataset_owners_contact_input"
-            )
-        )
-
-        state.card_json["authorship"]["dataset_owners"]["contact_details"]["group_email"] = (
-            st.text_input(
-                "Provide a link to the mailing-list@server.com for the dataset owner team",
-                value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
-                    "group_email",""
-                ),
-                key="dataset_owners_group_email_input"
-            )
-        )
-
-        state.card_json["authorship"]["dataset_owners"]["contact_details"]["website"] = (
-            st.text_input(
-                "Provide a link to the website of the dataset owner team",
-                value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
-                    "website",""
-                ),
-                key="dataset_owners_website_input"
-            )
-        )
-
-    st.markdown("**Author(s)**")
-
-    authors = state.card_json["authorship"]["dataset_owners"]["authors"]
-
-    for i, author in enumerate(authors):
         with st.container(border=True):
-            st.caption(f"Author {i + 1}")
-            col1, col2, col3, col4 = st.columns(4)
+            owners = st.text_input(
+                "Provide the names of the dataset owners (separated with a ';')",
+                value="; ".join(
+                    publisher
+                    for publisher in state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                        "dataset_owners",""
+                    )
+                ),
+                key="owners_input"
+            )
 
-            with col1:
-                author["name"] = st.text_input(
-                    "Name", value=author["name"], key=f"author_name_{i}"
-                )
-            with col2:
-                author["title"] = st.text_input(
-                    "Team", value=author["title"], key=f"author_title_{i}"
-                )
-            with col3:
-                author["affiliation"] = st.text_input(
-                    "Affiliation", value=author["affiliation"], key=f"author_affiliation_{i}"
-                )
-            with col4:
-                author["year"] = st.text_input(
-                    "Year", value=str(author["year"]), key=f"author_year_{i}"
-                )
+            state.card_json["authorship"]["dataset_owners"]["contact_details"]["dataset_owners"] = (
+                owners.replace(" ","").split(";") if owners else []
+            )
 
-            if len(authors) > 1:
-                if st.button("Remove", key=f"author_remove_{i}"):
-                    log.info("[Data Card Editor] Removing author: %s", author)
-                    authors.pop(i)
-                    st.rerun()
+            state.card_json["authorship"]["dataset_owners"]["contact_details"]["affiliation"] = (
+                st.text_input(
+                    "Provide the affiliation of the dataset owners",
+                    value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                        "affiliation",""
+                    ),
+                    key="dataset_owners_affiliation_input"
+                )
+            )
 
-    if st.button("+ Add author", key="author_add"):
-        log.info("[Data Card Editor] Adding a member")
-        authors.append({"name": "", "title": "", "affiliation": "", "year": 2026})
-        st.rerun()
+            state.card_json["authorship"]["dataset_owners"]["contact_details"]["contact"] = (
+                st.text_input(
+                    "Provide the email of the dataset owner",
+                    value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                        "contact",""
+                    ),
+                    key="dataset_owners_contact_input"
+                )
+            )
+
+            state.card_json["authorship"]["dataset_owners"]["contact_details"]["group_email"] = (
+                st.text_input(
+                    "Provide a link to the mailing-list@server.com for the dataset owner team",
+                    value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                        "group_email",""
+                    ),
+                    key="dataset_owners_group_email_input"
+                )
+            )
+
+            state.card_json["authorship"]["dataset_owners"]["contact_details"]["website"] = (
+                st.text_input(
+                    "Provide a link to the website of the dataset owner team",
+                    value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                        "website",""
+                    ),
+                    key="dataset_owners_website_input"
+                )
+            )
+
+    with st.expander("Author(s)", expanded=True):
+
+        authors = state.card_json["authorship"]["dataset_owners"]["authors"]
+
+        for i, author in enumerate(authors):
+            with st.container(border=True):
+                st.caption(f"Author {i + 1}")
+                col1, col2, col3, col4 = st.columns(4)
+
+                with col1:
+                    author["name"] = st.text_input(
+                        "Name", value=author["name"], key=f"author_name_{i}"
+                    )
+                with col2:
+                    author["title"] = st.text_input(
+                        "Team", value=author["title"], key=f"author_title_{i}"
+                    )
+                with col3:
+                    author["affiliation"] = st.text_input(
+                        "Affiliation", value=author["affiliation"], key=f"author_affiliation_{i}"
+                    )
+                with col4:
+                    author["year"] = st.text_input(
+                        "Year", value=str(author["year"]), key=f"author_year_{i}"
+                    )
+
+                if len(authors) > 1:
+                    if st.button("Remove", key=f"author_remove_{i}"):
+                        log.info("[Data Card Editor] Removing author: %s", author)
+                        authors.pop(i)
+                        st.rerun()
+
+        if st.button("+ Add author", key="author_add"):
+            log.info("[Data Card Editor] Adding a member")
+            authors.append({"name": "", "title": "", "affiliation": "", "year": 2026})
+            st.rerun()
 
     st.markdown("#### Funding Sources")
 
-    st.markdown("**Institution(s)**")
-    institutions = st.text_input(
-        "Provide the names of the funding institution(s) (separated with a ';')",
-        value="; ".join(institution for institution in state.card_json["authorship"]["funding_sources"].get("institutions","")),
-        key="institutions_input"
-    )
-    state.card_json["authorship"]["funding_sources"]["institutions"] = institutions.replace(" ","").split(";") if institutions else []
+    with st.expander("Institution(s)", expanded=True):
+        institutions = st.text_input(
+            "Provide the names of the funding institution(s) (separated with a ';')",
+            value="; ".join(
+                institution for institution in state.card_json["authorship"]["funding_sources"].get(
+                    "institutions",
+                    ""
+                )
+            ),
+            key="institutions_input"
+        )
+        state.card_json["authorship"]["funding_sources"]["institutions"] = (
+            institutions.replace(" ","").split(";") if institutions else []
+        )
 
-    state.card_json["authorship"]["funding_sources"]["funding_or_grant_summaries"] = st.text_area(
-        "Provide a short summary of programs or projects that may have funded the creation, collection, or curation of the dataset.",
-        value=state.card_json["authorship"]["funding_sources"].get("funding_or_grant_summaries",""),
-        key="funding_summaries_input"
-    )
+    with st.expander("Funding or Grant Summary(ies)", expanded=True):
+        state.card_json["authorship"]["funding_sources"]["funding_or_grant_summaries"] = (
+            st.text_area(
+                ("Provide a short summary of programs or projects that may have funded "
+                 "the creation, collection, or curation of the dataset."),
+                value=state.card_json["authorship"]["funding_sources"].get(
+                    "funding_or_grant_summaries",
+                    ""
+                ),
+                key="funding_summaries_input"
+            )
+        )
 
-    show_notes(
-        state.card_json["authorship"]["funding_sources"],
-        "Use notes to capture any other relevant information or considerations. (optional)",
-        "funding_sources_notes_input"
-    )
+        show_notes(
+            state.card_json["authorship"]["funding_sources"],
+            "Use notes to capture any other relevant information or considerations. (optional)",
+            "funding_sources_notes_input"
+        )
 
 def show_dataset_overview_tab():
     st.markdown("### Dataset Overview")
 
-    st.markdown("**Data Subjects**")
+    with st.expander("Data Subjects", expanded=True):
 
-    if "data_subjects_options" not in state:
-        state.data_subjects_options = [
-            "Sensitive Data about people",
-            "Non-Sensitive Data about people",
-            "Data about natural phenomena",
-            "Data about places and objects",
-            "Synthetically generated data",
-            "Data about systems or products and their behaviors",
-            "Unknown"
-        ]
+        if "data_subjects_options" not in state:
+            state.data_subjects_options = [
+                "Sensitive Data about people",
+                "Non-Sensitive Data about people",
+                "Data about natural phenomena",
+                "Data about places and objects",
+                "Synthetically generated data",
+                "Data about systems or products and their behaviors",
+                "Unknown"
+            ]
 
-    card_overview = state.card_json["dataset_overview"]
+        card_overview = state.card_json["dataset_overview"]
 
-    card_overview["data_subjects"] = st.multiselect(
-        "Select ***all applicable*** subjects contained the dataset",
-        options=state.data_subjects_options,
-        default=card_overview["data_subjects"],
-    )
+        card_overview["data_subjects"] = st.multiselect(
+            "Select ***all applicable*** subjects contained the dataset",
+            options=state.data_subjects_options,
+            default=card_overview["data_subjects"],
+        )
 
-    custom = st.text_input("Add custom data subject", placeholder="Type and press Enter")
+        custom = st.text_input("Add custom data subject", placeholder="Type and press Enter")
 
-    if custom and custom not in state.data_subjects_options:
-        log.info("[Data Card Editor] Adding custom data subject: %s", custom)
-        state.data_subjects_options.append(custom)
-        st.rerun()
+        if custom and custom not in state.data_subjects_options:
+            log.info("[Data Card Editor] Adding custom data subject: %s", custom)
+            state.data_subjects_options.append(custom)
+            st.rerun()
 
-    st.markdown("**Dataset Snapshot**")
+    with st.expander("Dataset Snapshot", expanded=True):
 
-    st.table(
-        card_overview["dataset_snapshot"],
-        width='stretch'
-    )
+        st.table(
+            card_overview["dataset_snapshot"],
+            width='stretch'
+        )
 
-    show_caption(
-        card_overview["dataset_snapshot"],
-        "Caption for the dataset snapshot (optional)",
-        "dataset_snapshot_caption_input"
-    )
-    show_notes(
-        card_overview["dataset_snapshot"],
-        ("Include relevant information, considerations, "
-         "and links to table(s) with more detailed breakdowns. (optional)"),
-        "dataset_snapshot_notes_input"
-    )
+        show_caption(
+            card_overview["dataset_snapshot"],
+            "Caption for the dataset snapshot (optional)",
+            "dataset_snapshot_caption_input"
+        )
+        show_notes(
+            card_overview["dataset_snapshot"],
+            ("Include relevant information, considerations, "
+            "and links to table(s) with more detailed breakdowns. (optional)"),
+            "dataset_snapshot_notes_input"
+        )
 
-    st.markdown("**Content Description**")
-    card_overview["content_description"]["description"] = st.text_area(
-        "Provide a short description of the content in a data point:",
-        value=card_overview["content_description"]["description"],
-        key="content_description_input"
-    )
-    show_notes(
-        card_overview["content_description"],
-        "Notes about the content description (optional)",
-        "content_description_notes_input"
-    )
+    with st.expander("Content Description", expanded=True):
+        card_overview["content_description"]["description"] = st.text_area(
+            "Provide a short description of the content in a data point:",
+            value=card_overview["content_description"]["description"],
+            key="content_description_input"
+        )
+        show_notes(
+            card_overview["content_description"],
+            "Notes about the content description (optional)",
+            "content_description_notes_input"
+        )
 
-    st.markdown("**Description Statistics**")
+    with st.expander("Description Statistics", expanded=True):
 
-    st.table(
-        card_overview["description_statistics"]["features"],
-        width='stretch'
-    )
+        st.table(
+            card_overview["description_statistics"]["features"],
+            width='stretch'
+        )
 
-    show_caption(
-        card_overview["description_statistics"],
-        "Caption for the description statistics (optional)",
-        "description_statistics_caption_input"
-    )
-    show_notes(
-        card_overview["description_statistics"],
-        ("Use additional notes to capture any other relevant "
-         "information or considerations. (optional)"),
-        "description_statistics_notes_input"
-    )
+        show_caption(
+            card_overview["description_statistics"],
+            "Caption for the description statistics (optional)",
+            "description_statistics_caption_input"
+        )
+        show_notes(
+            card_overview["description_statistics"],
+            ("Use additional notes to capture any other relevant "
+            "information or considerations. (optional)"),
+            "description_statistics_notes_input"
+        )
 
     st.markdown("#### Sensitivity of Data")
 
     card_sensitivity = card_overview["sensitivity_of_data"]
 
-    st.markdown("**Sensitivity Type(s)**")
+    with st.expander("Sensitivity Type(s)", expanded=True):
 
-    if "sensitivity_options" not in state:
-        state.sensitivity_options = [
-            "User Content",
-            "User Metadata",
-            "User Activity Data",
-            "Identifiable Data",
-            "S/PII",
-            "Business Data",
-            "Employee Data",
-            "Pseudonymous Data",
-            "Anonymous Data",
-            "Health Data",
-            "Children's Data",
-            "None"
-        ]
+        if "sensitivity_options" not in state:
+            state.sensitivity_options = [
+                "User Content",
+                "User Metadata",
+                "User Activity Data",
+                "Identifiable Data",
+                "S/PII",
+                "Business Data",
+                "Employee Data",
+                "Pseudonymous Data",
+                "Anonymous Data",
+                "Health Data",
+                "Children's Data",
+                "None"
+            ]
 
-    card_sensitivity["sensitivity_types"] = (
-        st.multiselect(
-            "Select ***all applicable*** data types present in the dataset",
-            options=state.sensitivity_options,
-            default=card_sensitivity["sensitivity_types"],
+        card_sensitivity["sensitivity_types"] = (
+            st.multiselect(
+                "Select ***all applicable*** data types present in the dataset",
+                options=state.sensitivity_options,
+                default=card_sensitivity["sensitivity_types"],
+            )
         )
-    )
 
-    custom = st.text_input("Add custom type", placeholder="Type and press Enter")
+        custom = st.text_input("Add custom type", placeholder="Type and press Enter")
 
-    if custom and custom not in state.sensitivity_options:
-        log.info("[Data Card Editor] Adding custom data type: %s", custom)
-        state.sensitivity_options.append(custom)
-        st.rerun()
-
-    intentional_fields=card_sensitivity["fields_with_sensitive_data"]["intentionally_collected"]
-    unintentional_fields=card_sensitivity["fields_with_sensitive_data"]["unintentionally_collected"]
-
-    st.markdown("**Intentionally Collected Sensitive Data**")
-
-    with st.container(border=True):
-        st.markdown("S/PII were collected as part of the dataset creation process.")
-
-        for i, field in enumerate(intentional_fields):
-            col1, col2 = st.columns(2)
-            with col1:
-                field["field_name"] = st.text_input(
-                    "Field Name",
-                    value=field["field_name"],
-                    key=f"intentionally_collected_field_name_{i}"
-                )
-            with col2:
-                field["description"] = st.text_input(
-                    "Type of S/PII",
-                    value=field["description"],
-                    key=f"intentionally_collected_description_{i}"
-                )
-
-        if st.button("+ Add field", key="intentionally_collected_add"):
-            intentional_fields.append({"field_name": "", "description": ""})
+        if custom and custom not in state.sensitivity_options:
+            log.info("[Data Card Editor] Adding custom data type: %s", custom)
+            state.sensitivity_options.append(custom)
             st.rerun()
 
-    with st.container(border=True):
-        st.markdown("S/PII were not explicitly collected as a part of the dataset creation"
-                    " process but can be inferred using additional methods.")
-
-        for i, field in enumerate(unintentional_fields):
-            col1, col2 = st.columns(2)
-            with col1:
-                field["field_name"] = st.text_input(
-                    "Field Name",
-                    value=field["field_name"],
-                    key=f"unintentionally_collected_field_name_{i}"
-                )
-            with col2:
-                field["description"] = st.text_input(
-                    "Type of S/PII",
-                    value=field["description"],
-                    key=f"unintentionally_collected_description_{i}"
-                )
-
-        if st.button("+ Add field", key="unintentionally_collected_add"):
-            unintentional_fields.append({"field_name": "", "description": ""})
-            st.rerun()
-
-    show_notes(
-        card_sensitivity["fields_with_sensitive_data"],
-        "Use additional notes to capture any other relevant information or considerations.",
-        "fields_with_sensitive_data_notes_input"
-    )
-
-    st.markdown("**Security and Privacy Handling**")
-
-    card_sensitivity["security_and_privacy_handling"]["summary_methods"] = st.text_area(
-        "Summarize the measures or steps to handle sensitive data in this dataset.",
-        value=card_sensitivity["security_and_privacy_handling"]["summary_methods"],
-        key="security_and_privacy_handling_input"
-    )
-
-    show_notes(
-        card_sensitivity["security_and_privacy_handling"],
-        "Use additional notes to capture any other relevant information or considerations.",
-        "security_and_privacy_handling_notes_input"
-    )
-
-    st.markdown("**Risk Type(s)**")
-
-    if "risk_type_options" not in state:
-        state.risk_type_options = [
-            "Direct Risk",
-            "Indirect Risk",
-            "Residual Risk",
-            "No Known Risks"
-        ]
-
-    card_sensitivity["risk_types"] = (
-        st.multiselect(
-            "Select ***all applicable*** risk types present in the dataset",
-            options=state.risk_type_options,
-            default=card_sensitivity["risk_types"],
+        intentional_fields=card_sensitivity["fields_with_sensitive_data"]["intentionally_collected"]
+        unintentional_fields=(
+            card_sensitivity["fields_with_sensitive_data"]["unintentionally_collected"]
         )
-    )
 
-    custom = st.text_input(
-        "Add custom type",
-        placeholder="Type and press Enter",
-        key="custom_risk_type_input"
-    )
+    with st.expander("Intentionally Collected Sensitive Data", expanded=True):
 
-    if custom and custom not in state.risk_type_options:
-        log.info("[Data Card Editor] Adding custom risk type: %s", custom)
-        state.risk_type_options.append(custom)
-        st.rerun()
+        with st.container(border=True):
+            st.markdown("S/PII were collected as part of the dataset creation process.")
 
-    st.markdown("**Supplemental Link(s)**")
+            for i, field in enumerate(intentional_fields):
+                col1, col2 = st.columns(2)
+                with col1:
+                    field["field_name"] = st.text_input(
+                        "Field Name",
+                        value=field["field_name"],
+                        key=f"intentionally_collected_field_name_{i}"
+                    )
+                with col2:
+                    field["description"] = st.text_input(
+                        "Type of S/PII",
+                        value=field["description"],
+                        key=f"intentionally_collected_description_{i}"
+                    )
 
-    with st.container(border=True):
-        st.markdown(
-            "Provide link(s) for documentation pertaining to sensitive data in the dataset:"
+            if st.button("+ Add field", key="intentionally_collected_add"):
+                intentional_fields.append({"field_name": "", "description": ""})
+                st.rerun()
+
+        with st.container(border=True):
+            st.markdown("S/PII were not explicitly collected as a part of the dataset creation"
+                        " process but can be inferred using additional methods.")
+
+            for i, field in enumerate(unintentional_fields):
+                col1, col2 = st.columns(2)
+                with col1:
+                    field["field_name"] = st.text_input(
+                        "Field Name",
+                        value=field["field_name"],
+                        key=f"unintentionally_collected_field_name_{i}"
+                    )
+                with col2:
+                    field["description"] = st.text_input(
+                        "Type of S/PII",
+                        value=field["description"],
+                        key=f"unintentionally_collected_description_{i}"
+                    )
+
+            if st.button("+ Add field", key="unintentionally_collected_add"):
+                unintentional_fields.append({"field_name": "", "description": ""})
+                st.rerun()
+
+        show_notes(
+            card_sensitivity["fields_with_sensitive_data"],
+            "Use additional notes to capture any other relevant information or considerations.",
+            "fields_with_sensitive_data_notes_input"
         )
-        supplemental_links = card_sensitivity["supplemental_links"]
-        for i, link in enumerate(supplemental_links):
-            col1, col2 = st.columns(2)
-            with col1:
-                link["name"] = st.text_input(
-                    "Link Name or Document Type",
-                    value=link["name"],
-                    key=f"sensitivity_supplemental_link_{i}"
-                )
-            with col2:
-                link["link"] = st.text_input(
-                    "Link",
-                    value=link["link"],
-                    key=f"sensitivity_supplemental_link_description_{i}"
-                )
 
-        if st.button("+ Add link", key="link_add"):
-            supplemental_links.append({"name": "", "link": ""})
+    with st.expander("Security and Privacy Handling", expanded=True):
+
+        card_sensitivity["security_and_privacy_handling"]["summary_methods"] = st.text_area(
+            "Summarize the measures or steps to handle sensitive data in this dataset.",
+            value=card_sensitivity["security_and_privacy_handling"]["summary_methods"],
+            key="security_and_privacy_handling_input"
+        )
+
+        show_notes(
+            card_sensitivity["security_and_privacy_handling"],
+            "Use additional notes to capture any other relevant information or considerations.",
+            "security_and_privacy_handling_notes_input"
+        )
+
+    with st.expander("Risk Type(s)", expanded=True):
+
+        if "risk_type_options" not in state:
+            state.risk_type_options = [
+                "Direct Risk",
+                "Indirect Risk",
+                "Residual Risk",
+                "No Known Risks"
+            ]
+
+        card_sensitivity["risk_types"] = (
+            st.multiselect(
+                "Select ***all applicable*** risk types present in the dataset",
+                options=state.risk_type_options,
+                default=card_sensitivity["risk_types"],
+            )
+        )
+
+        custom = st.text_input(
+            "Add custom type",
+            placeholder="Type and press Enter",
+            key="custom_risk_type_input"
+        )
+
+        if custom and custom not in state.risk_type_options:
+            log.info("[Data Card Editor] Adding custom risk type: %s", custom)
+            state.risk_type_options.append(custom)
             st.rerun()
 
-    st.markdown("**Risk(s) and mitigation(s)**")
+    with st.expander("Supplemental Link(s)", expanded=True):
 
-    card_sensitivity["risks_and_mitigations"]["summary"] = st.text_area(
-        ("Summarize the steps taken to identify and "
-         "mitigate risks from PII or sensitive information."),
-        value=card_sensitivity["risks_and_mitigations"]["summary"],
-        key="risks_and_mitigations_summary_input"
-    )
+        with st.container(border=True):
+            st.markdown(
+                "Provide link(s) for documentation pertaining to sensitive data in the dataset:"
+            )
+            supplemental_links = card_sensitivity["supplemental_links"]
+            for i, link in enumerate(supplemental_links):
+                col1, col2 = st.columns(2)
+                with col1:
+                    link["name"] = st.text_input(
+                        "Link Name or Document Type",
+                        value=link["name"],
+                        key=f"sensitivity_supplemental_link_{i}"
+                    )
+                with col2:
+                    link["link"] = st.text_input(
+                        "Link",
+                        value=link["link"],
+                        key=f"sensitivity_supplemental_link_description_{i}"
+                    )
 
-    with st.container(border=True):
-        risks_and_mitigations = card_sensitivity["risks_and_mitigations"]["risk_entries"]
-        for i, entry in enumerate(risks_and_mitigations):
-            col1, col2 = st.columns(2)
-            with col1:
-                entry["risk"] = st.text_input(
-                    "Risk type",
-                    value=entry["risk"],
-                    key=f"risk_{i}"
-                )
-            with col2:
-                entry["mitigation"] = st.text_input(
-                    "Description + Mitigations",
-                    value=entry["mitigation"],
-                    key=f"mitigation_{i}"
-                )
-        if st.button("+ Add risk/mitigation", key="risk_mitigation_add"):
-            risks_and_mitigations.append({"risk": "", "mitigation": ""})
-            st.rerun()
+            if st.button("+ Add link", key="link_add"):
+                supplemental_links.append({"name": "", "link": ""})
+                st.rerun()
 
-    show_notes(
-        card_sensitivity["risks_and_mitigations"],
-        "Use additional notes to capture any other relevant information or considerations.",
-        "risks_and_mitigations_notes_input"
-    )
+    with st.expander("Risk(s) and mitigation(s)", expanded=True):
+
+        card_sensitivity["risks_and_mitigations"]["summary"] = st.text_area(
+            ("Summarize the steps taken to identify and "
+            "mitigate risks from PII or sensitive information."),
+            value=card_sensitivity["risks_and_mitigations"]["summary"],
+            key="risks_and_mitigations_summary_input"
+        )
+
+        with st.container(border=True):
+            risks_and_mitigations = card_sensitivity["risks_and_mitigations"]["risk_entries"]
+            for i, entry in enumerate(risks_and_mitigations):
+                col1, col2 = st.columns(2)
+                with col1:
+                    entry["risk"] = st.text_input(
+                        "Risk type",
+                        value=entry["risk"],
+                        key=f"risk_{i}"
+                    )
+                with col2:
+                    entry["mitigation"] = st.text_input(
+                        "Description + Mitigations",
+                        value=entry["mitigation"],
+                        key=f"mitigation_{i}"
+                    )
+            if st.button("+ Add risk/mitigation", key="risk_mitigation_add"):
+                risks_and_mitigations.append({"risk": "", "mitigation": ""})
+                st.rerun()
+
+        show_notes(
+            card_sensitivity["risks_and_mitigations"],
+            "Use additional notes to capture any other relevant information or considerations.",
+            "risks_and_mitigations_notes_input"
+        )
 
     st.markdown("#### Dataset Version and Maintenance")
 
     card_maintenence = card_overview["dataset_version_and_maintenance"]
 
-    st.markdown("**Maintenance Status**")
+    with st.expander("Maintenance Status", expanded=True):
 
-    maintenance_status_options = [
-        ("**Regularly Updated** - New versions of the dataset have been or will continue "
-         "to be made available."),
-        ("**Actively Maintained** - No new versions will be made available, but this dataset "
-         "will be actively maintained, including but not limited to updates to the data."),
-        ("**Limited Maintenance** - The data will not be updated, but any technical issues "
-         "will be addressed."),
-        "**Deprecated** - This dataset is obsolete or is no longer being maintained."
-    ]
+        maintenance_status_options = [
+            ("**Regularly Updated** - New versions of the dataset have been or will continue "
+            "to be made available."),
+            ("**Actively Maintained** - No new versions will be made available, but this dataset "
+            "will be actively maintained, including but not limited to updates to the data."),
+            ("**Limited Maintenance** - The data will not be updated, but any technical issues "
+            "will be addressed."),
+            "**Deprecated** - This dataset is obsolete or is no longer being maintained."
+        ]
 
-    card_maintenence["maintenance_status"] = st.selectbox(
-        "Select **one:**",
-        options=maintenance_status_options,
-        index=maintenance_status_options.index(
-            card_maintenence["maintenance_status"]
+        card_maintenence["maintenance_status"] = st.selectbox(
+            "Select **one:**",
+            options=maintenance_status_options,
+            index=maintenance_status_options.index(
+                card_maintenence["maintenance_status"]
+                )
+                if card_maintenence["maintenance_status"] in maintenance_status_options
+                else 0,
+            key="maintenance_status_input"
+        )
+
+    with st.expander("Version Details", expanded=True):
+        with st.container(border=True):
+            st.markdown("Provide details about **this** version of the dataset")
+            card_maintenence["version_details"]["current_version"] = st.text_input(
+                "Version",
+                value=card_maintenence["version_details"]["current_version"],
+                key="current_version_input"
             )
-            if card_maintenence["maintenance_status"] in maintenance_status_options
-            else 0,
-        key="maintenance_status_input"
-    )
 
-    st.markdown("**Version Details**")
-    with st.container(border=True):
-        st.markdown("Provide details about **this** version of the dataset")
-        card_maintenence["version_details"]["current_version"] = st.text_input(
-            "Version",
-            value=card_maintenence["version_details"]["current_version"],
-            key="current_version_input"
-        )
+            card_maintenence["version_details"]["last_updated"] = st.text_input(
+                "Last Updated Date",
+                value=card_maintenence["version_details"]["last_updated"],
+                key="last_updated_input"
+            )
 
-        card_maintenence["version_details"]["last_updated"] = st.text_input(
-            "Last Updated Date",
-            value=card_maintenence["version_details"]["last_updated"],
-            key="last_updated_input"
-        )
+            card_maintenence["version_details"]["release_date"] = st.text_input(
+                "Release Date",
+                value=card_maintenence["version_details"]["release_date"],
+                key="release_date_input"
+            )
 
-        card_maintenence["version_details"]["release_date"] = st.text_input(
-            "Release Date",
-            value=card_maintenence["version_details"]["release_date"],
-            key="release_date_input"
-        )
+    with st.expander("Maintenance Plan", expanded=True):
+        with st.container(border=True):
+            st.markdown("Summarize the maintenance plan for the dataset:")
+            card_maintenence["maintenance_plan"]["summary"] = st.text_area(
+                "Summarize here. Include links and metrics where applicable.",
+                value=card_maintenence["maintenance_plan"]["summary"],
+                key="maintenance_plan_summary_input"
+            )
 
-    st.markdown("**Maintenance Plan**")
-    with st.container(border=True):
-        st.markdown("Summarize the maintenance plan for the dataset:")
-        card_maintenence["maintenance_plan"]["summary"] = st.text_area(
-            "Summarize here. Include links and metrics where applicable.",
-            value=card_maintenence["maintenance_plan"]["summary"],
-            key="maintenance_plan_summary_input"
-        )
+            card_maintenence["maintenance_plan"]["versioning"] = st.text_area(
+                ("Versioning - Summarize here. Include information about criteria for "
+                "versioning the dataset."),
+                value=card_maintenence["maintenance_plan"]["versioning"],
+                key="maintenance_plan_versioning_input"
+            )
 
-        card_maintenence["maintenance_plan"]["versioning"] = st.text_area(
-            ("Versioning - Summarize here. Include information about criteria for "
-             "versioning the dataset."),
-            value=card_maintenence["maintenance_plan"]["versioning"],
-            key="maintenance_plan_versioning_input"
-        )
+            card_maintenence["maintenance_plan"]["updates"] = st.text_area(
+                ("Updates - Summarize here. Include information about criteria for refreshing "
+                "or updating the dataset."),
+                value=card_maintenence["maintenance_plan"]["updates"],
+                key="maintenance_plan_updates_input"
+            )
 
-        card_maintenence["maintenance_plan"]["updates"] = st.text_area(
-            ("Updates - Summarize here. Include information about criteria for refreshing "
-             "or updating the dataset."),
-            value=card_maintenence["maintenance_plan"]["updates"],
-            key="maintenance_plan_updates_input"
-        )
+            card_maintenence["maintenance_plan"]["errors"] = st.text_area(
+                ("Errors - Summarize here. Include information about criteria for refreshing "
+                "or updating the dataset."),
+                value=card_maintenence["maintenance_plan"]["errors"],
+                key="maintenance_plan_errors_input"
+            )
 
-        card_maintenence["maintenance_plan"]["errors"] = st.text_area(
-            ("Errors - Summarize here. Include information about criteria for refreshing "
-             "or updating the dataset."),
-            value=card_maintenence["maintenance_plan"]["errors"],
-            key="maintenance_plan_errors_input"
-        )
+            card_maintenence["maintenance_plan"]["feedback"] = st.text_area(
+                ("Feedback = Summarize here. Include information about how to submit feedback "
+                "or issues about the dataset."),
+                value=card_maintenence["maintenance_plan"]["feedback"],
+                key="maintenance_plan_feedback_input"
+            )
 
-        card_maintenence["maintenance_plan"]["feedback"] = st.text_area(
-            ("Feedback = Summarize here. Include information about how to submit feedback "
-             "or issues about the dataset."),
-            value=card_maintenence["maintenance_plan"]["feedback"],
-            key="maintenance_plan_feedback_input"
-        )
+            show_notes(
+                card_maintenence["maintenance_plan"],
+                "Use additional notes to capture any other relevant information or considerations.",
+                "maintenance_plan_notes_input"
+            )
 
-        show_notes(
-            card_maintenence["maintenance_plan"],
-            "Use additional notes to capture any other relevant information or considerations.",
-            "maintenance_plan_notes_input"
-        )
+    with st.expander("Next Planned Update(s)", expanded=True):
+        with st.container(border=True):
+            st.markdown("Provide details about the next planned update:")
+            card_maintenence["next_planned_updates"]["version_affected"] = st.text_input(
+                "Version Affected",
+                value=card_maintenence["next_planned_updates"]["version_affected"],
+                key="next_planned_update_version_affected_input"
+            )
 
-    st.markdown("**Next Planned Update(s)**")
-    with st.container(border=True):
-        st.markdown("Provide details about the next planned update:")
-        card_maintenence["next_planned_updates"]["version_affected"] = st.text_input(
-            "Version Affected",
-            value=card_maintenence["next_planned_updates"]["version_affected"],
-            key="next_planned_update_version_affected_input"
-        )
+            card_maintenence["next_planned_updates"]["next_data_update"] = st.text_area(
+                "Next Data Update",
+                value=card_maintenence["next_planned_updates"]["next_data_update"],
+                key="next_planned_update_next_data_update_input"
+            )
 
-        card_maintenence["next_planned_updates"]["next_data_update"] = st.text_area(
-            "Next Data Update",
-            value=card_maintenence["next_planned_updates"]["next_data_update"],
-            key="next_planned_update_next_data_update_input"
-        )
+            card_maintenence["next_planned_updates"]["next_version"] = st.text_area(
+                "Next Version",
+                value=card_maintenence["next_planned_updates"]["next_version"],
+                key="next_planned_update_next_version_input"
+            )
 
-        card_maintenence["next_planned_updates"]["next_version"] = st.text_area(
-            "Next Version",
-            value=card_maintenence["next_planned_updates"]["next_version"],
-            key="next_planned_update_next_version_input"
-        )
+            card_maintenence["next_planned_updates"]["next_version_update"] = st.text_input(
+                "Next Version Update",
+                value=card_maintenence["next_planned_updates"]["next_version_update"],
+                key="next_planned_update_next_version_update_input"
+            )
 
-        card_maintenence["next_planned_updates"]["next_version_update"] = st.text_input(
-            "Next Version Update",
-            value=card_maintenence["next_planned_updates"]["next_version_update"],
-            key="next_planned_update_next_version_update_input"
-        )
+    with st.expander("Expected Change(s)", expanded=True):
+        with st.container(border=True):
+            st.markdown("Summarize the expected changes in the next planned update:")
+            card_maintenence["expected_changes"]["updates_to_data"] = st.text_area(
+                "Updates to Data - Summarize here. Include links as appropriate.", 
+                # , charts, and visualizations as appropriate - NOT YET IMPLEMENTED
+                value=card_maintenence["expected_changes"]["updates_to_data"],
+                key="expected_changes_updates_to_data_input"
+            )
+            card_maintenence["expected_changes"]["updates_to_dataset"] = st.text_area(
+                "Updates to Dataset - Summarize here. Include links as appropriate.",
+                # , charts, and visualizations as appropriate - NOT YET IMPLEMENTED
+                value=card_maintenence["expected_changes"]["updates_to_dataset"],
+                key="expected_changes_updates_to_dataset_input"
+            )
 
-    st.markdown("**Expected Change(s)**")
-    with st.container(border=True):
-        st.markdown("Summarize the expected changes in the next planned update:")
-        card_maintenence["expected_changes"]["updates_to_data"] = st.text_area(
-            "Updates to Data - Summarize here. Include links as appropriate.", 
-            # , charts, and visualizations as appropriate - NOT YET IMPLEMENTED
-            value=card_maintenence["expected_changes"]["updates_to_data"],
-            key="expected_changes_updates_to_data_input"
-        )
-        card_maintenence["expected_changes"]["updates_to_dataset"] = st.text_area(
-            "Updates to Dataset - Summarize here. Include links as appropriate.",
-            # , charts, and visualizations as appropriate - NOT YET IMPLEMENTED
-            value=card_maintenence["expected_changes"]["updates_to_dataset"],
-            key="expected_changes_updates_to_dataset_input"
-        )
-
-        show_notes(
-            card_maintenence["expected_changes"],
-            "Use additional notes to capture any other relevant information or considerations.",
-            "expected_changes_notes_input"
-        )
+            show_notes(
+                card_maintenence["expected_changes"],
+                "Use additional notes to capture any other relevant information or considerations.",
+                "expected_changes_notes_input"
+            )
 
 def show_example_of_data_points_tab():
     st.markdown("### Example of Data Points")
 
-    st.markdown("**Primary Data Modality**")
+    with st.expander("Primary Data Modality", expanded=True):
 
-    if "data_modality_options" not in state:
-        state.data_modality_options = [
-            "Image Data",
-            "Text Data",
-            "Tabular Data",
-            "Audio Data",
-            "Video Data",
-            "Time Series",
-            "Graph Data",
-            "Geospatial Data",
-            "Unknown"
-        ]
+        if "data_modality_options" not in state:
+            state.data_modality_options = [
+                "Image Data",
+                "Text Data",
+                "Tabular Data",
+                "Audio Data",
+                "Video Data",
+                "Time Series",
+                "Graph Data",
+                "Geospatial Data",
+                "Unknown"
+            ]
 
-    current_value = state.card_json["example_of_data_points"]["primary_data_modality"]
+        current_value = state.card_json["example_of_data_points"]["primary_data_modality"]
 
-    state.card_json["example_of_data_points"]["primary_data_modality"] = st.selectbox(
-        "Select **one**:",
-        options=state.data_modality_options,
-        index=state.data_modality_options.index(current_value)
-                if current_value in state.data_modality_options \
-                else 2, # default to Tabular Data if current value is not in options
-        key="primary_data_modality_input"
-    )
+        state.card_json["example_of_data_points"]["primary_data_modality"] = st.selectbox(
+            "Select **one**:",
+            options=state.data_modality_options,
+            index=state.data_modality_options.index(current_value)
+                    if current_value in state.data_modality_options \
+                    else 2, # default to Tabular Data if current value is not in options
+            key="primary_data_modality_input"
+        )
 
-    custom = st.text_input(
-        "Add custom data subject (in case of Multimodel enter the modalities as a custom entry)",
-        placeholder="Type and press Enter"
-    )
+        custom = st.text_input(
+            ("Add custom data subject (in case of Multimodel enter "
+             "the modalities as a custom entry)"),
+            placeholder="Type and press Enter"
+        )
 
-    if custom and custom not in state.data_modality_options:
-        log.info("[Data Card Editor] Adding custom data modality: %s", custom)
-        state.data_modality_options.append(custom)
-        st.rerun()
-
-    st.markdown("**Sampling of Data Points**")
-
-    with st.container(border=True):
-        st.markdown("Provide link(s) to data points or exploratory demos:")
-        sampling_links = state.card_json["example_of_data_points"]["sampling_of_data_points"]
-
-        for i, link in enumerate(sampling_links):
-            col1, col2, col3 = st.columns([2, 4, 1])
-            with col1:
-                link["label"] = st.text_input(
-                    "Label", value=link["label"], key=f"sampling_label_{i}"
-                )
-            with col2:
-                link["url"] = st.text_input(
-                    "URL", value=link["url"], key=f"sampling_url_{i}"
-                )
-            with col3:
-                st.write("")
-                st.write("")
-                if len(sampling_links) > 1:
-                    if st.button("Remove", key=f"sampling_remove_{i}"):
-                        sampling_links.pop(i)
-                        st.rerun()
-
-        if st.button("+ Add link", key="sampling_add"):
-            sampling_links.append({"label": "", "url": ""})
+        if custom and custom not in state.data_modality_options:
+            log.info("[Data Card Editor] Adding custom data modality: %s", custom)
+            state.data_modality_options.append(custom)
             st.rerun()
 
-    st.markdown("**Data Fields**")
+    with st.expander("Sampling of Data Points", expanded=True):
 
-    state.card_json["example_of_data_points"]["data_fields"]["fields"] = st.data_editor(
-        state.card_json["example_of_data_points"]["data_fields"]["fields"],
-        column_config={
-            "field_name": st.column_config.TextColumn("Field Name", width="small"),
-            "field_type": st.column_config.TextColumn("Type", width="small"),
-            "field_description": st.column_config.TextColumn("Description", width="large"),
-        },
-        width="stretch",
-        hide_index=True
-    )
+        with st.container(border=True):
+            st.markdown("Provide link(s) to data points or exploratory demos:")
+            sampling_links = state.card_json["example_of_data_points"]["sampling_of_data_points"]
 
-    show_caption(
-        state.card_json["example_of_data_points"]["data_fields"],
-        "Caption for the data fields (optional)",
-        "data_fields_caption_input"
-    )
+            for i, link in enumerate(sampling_links):
+                col1, col2, col3 = st.columns([2, 4, 1])
+                with col1:
+                    link["label"] = st.text_input(
+                        "Label", value=link["label"], key=f"sampling_label_{i}"
+                    )
+                with col2:
+                    link["url"] = st.text_input(
+                        "URL", value=link["url"], key=f"sampling_url_{i}"
+                    )
+                with col3:
+                    st.write("")
+                    st.write("")
+                    if len(sampling_links) > 1:
+                        if st.button("Remove", key=f"sampling_remove_{i}"):
+                            sampling_links.pop(i)
+                            st.rerun()
 
-    show_notes(
-        state.card_json["example_of_data_points"]["data_fields"],
-        ("Use additional notes to capture any other relevant information or considerations"
-         " about the data fields. (optional)"),
-        "data_fields_notes_input"
-    )
+            if st.button("+ Add link", key="sampling_add"):
+                sampling_links.append({"label": "", "url": ""})
+                st.rerun()
 
-    st.markdown("**Data Point(s)**")
+    with st.expander("Data Fields", expanded=True):
 
-    df = state.df
-    options = [None] + list(df.index)
-
-    st.dataframe(
-        state.df,
-        width='stretch'
-    )
-
-    st.markdown("**Typical Data Point(s)**")
-
-    saved_typical = state.card_json["example_of_data_points"]["atypical_data_point"].get("example")
-
-    if saved_typical:
-        matches_typical = df.index[df.eq(pd.Series(saved_typical)).all(axis=1)].tolist()
-        saved_idx_typical = matches_typical[0] if matches_typical else None
-    else:
-        saved_idx_typical = None
-
-    default_pos_typical = options.index(saved_idx_typical) if saved_idx_typical in options else 0
-
-    typical_idx = st.selectbox(
-        "Select a typical data point",
-        options=[None] + list(df.index),
-        format_func=lambda i: "None" if i is None else f"Row {i}",
-        index=default_pos_typical,
-        key="typical_data_point_idx"
-    )
-
-    if typical_idx is not None:
-
-        state.card_json["example_of_data_points"]["typical_data_point"]["example"] = (
-            df.loc[typical_idx].to_dict() if typical_idx in df.index else {}
+        state.card_json["example_of_data_points"]["data_fields"]["fields"] = st.data_editor(
+            state.card_json["example_of_data_points"]["data_fields"]["fields"],
+            column_config={
+                "field_name": st.column_config.TextColumn("Field Name", width="small"),
+                "field_type": st.column_config.TextColumn("Type", width="small"),
+                "field_description": st.column_config.TextColumn("Description", width="large"),
+            },
+            width="stretch",
+            hide_index=True
         )
 
-        st.dataframe(df.loc[[typical_idx]], width='stretch', hide_index=True)
-
-    state.card_json["example_of_data_points"]["typical_data_point"]["summary"] = st.text_area(
-        "Describe what makes the point typical.",
-        value=state.card_json["example_of_data_points"]["typical_data_point"]["summary"],
-        key="typical_data_point_summary_input"
-    )
-
-    show_notes(
-        state.card_json["example_of_data_points"]["typical_data_point"],
-        ("Use additional notes to capture any other relevant information "
-         "or considerations (optional)"),
-        "typical_data_point_notes_input"
-    )
-
-    st.markdown("**Atypical Data Point(s)**")
-
-    saved_atypical = state.card_json["example_of_data_points"]["atypical_data_point"].get("example")
-
-    if saved_atypical:
-        matches_atypical = df.index[df.eq(pd.Series(saved_atypical)).all(axis=1)].tolist()
-        saved_idx_atypical = matches_atypical[0] if matches_atypical else None
-    else:
-        saved_idx_atypical = None
-
-    default_pos_atypical = options.index(saved_idx_atypical) if saved_idx_atypical in options else 0
-
-    atypical_idx = st.selectbox(
-        "Select an atypical data point",
-        options=[None] + list(df.index),
-        format_func=lambda i: "None" if i is None else f"Row {i}",
-        index=default_pos_atypical,
-        key="atypical_data_point_idx"
-    )
-
-    if atypical_idx is not None:
-        state.card_json["example_of_data_points"]["atypical_data_point"]["example"] = (
-            df.loc[atypical_idx].to_dict() if atypical_idx in df.index else {}
+        show_caption(
+            state.card_json["example_of_data_points"]["data_fields"],
+            "Caption for the data fields (optional)",
+            "data_fields_caption_input"
         )
 
-        st.dataframe(df.loc[[atypical_idx]], width='stretch', hide_index=True)
+        show_notes(
+            state.card_json["example_of_data_points"]["data_fields"],
+            ("Use additional notes to capture any other relevant information or considerations"
+            " about the data fields. (optional)"),
+            "data_fields_notes_input"
+        )
 
-    state.card_json["example_of_data_points"]["atypical_data_point"]["summary"] = st.text_area(
-        "Describe what makes the point atypical.",
-        value=state.card_json["example_of_data_points"]["atypical_data_point"]["summary"],
-        key="atypical_data_point_summary_input"
-    )
+    with st.expander("Data Point(s)", expanded=True):
 
-    show_notes(
-        state.card_json["example_of_data_points"]["atypical_data_point"],
-        ("Use additional notes to capture any other relevant information "
-         "or considerations (optional)"),
-        "atypical_data_point_notes_input"
-    )
+        df = state.df
+        options = [None] + list(df.index)
+
+        st.dataframe(
+            state.df,
+            width='stretch'
+        )
+
+        st.markdown("**Typical Data Point(s)**")
+
+        saved_typical = state.card_json["example_of_data_points"]["atypical_data_point"].get(
+            "example"
+        )
+
+        if saved_typical:
+            matches_typical = df.index[df.eq(pd.Series(saved_typical)).all(axis=1)].tolist()
+            saved_idx_typical = matches_typical[0] if matches_typical else None
+        else:
+            saved_idx_typical = None
+
+        default_pos_typical = options.index(saved_idx_typical) \
+                              if saved_idx_typical in options else 0
+
+        typical_idx = st.selectbox(
+            "Select a typical data point",
+            options=[None] + list(df.index),
+            format_func=lambda i: "None" if i is None else f"Row {i}",
+            index=default_pos_typical,
+            key="typical_data_point_idx"
+        )
+
+        if typical_idx is not None:
+
+            state.card_json["example_of_data_points"]["typical_data_point"]["example"] = (
+                df.loc[typical_idx].to_dict() if typical_idx in df.index else {}
+            )
+
+            st.dataframe(df.loc[[typical_idx]], width='stretch', hide_index=True)
+
+        state.card_json["example_of_data_points"]["typical_data_point"]["summary"] = st.text_area(
+            "Describe what makes the point typical.",
+            value=state.card_json["example_of_data_points"]["typical_data_point"]["summary"],
+            key="typical_data_point_summary_input"
+        )
+
+        show_notes(
+            state.card_json["example_of_data_points"]["typical_data_point"],
+            ("Use additional notes to capture any other relevant information "
+            "or considerations (optional)"),
+            "typical_data_point_notes_input"
+        )
+
+        st.markdown("**Atypical Data Point(s)**")
+
+        saved_atypical = state.card_json["example_of_data_points"]["atypical_data_point"].get(
+            "example"
+        )
+
+        if saved_atypical:
+            matches_atypical = df.index[df.eq(pd.Series(saved_atypical)).all(axis=1)].tolist()
+            saved_idx_atypical = matches_atypical[0] if matches_atypical else None
+        else:
+            saved_idx_atypical = None
+
+        default_pos_atypical = options.index(saved_idx_atypical) \
+                               if saved_idx_atypical in options else 0
+
+        atypical_idx = st.selectbox(
+            "Select an atypical data point",
+            options=[None] + list(df.index),
+            format_func=lambda i: "None" if i is None else f"Row {i}",
+            index=default_pos_atypical,
+            key="atypical_data_point_idx"
+        )
+
+        if atypical_idx is not None:
+            state.card_json["example_of_data_points"]["atypical_data_point"]["example"] = (
+                df.loc[atypical_idx].to_dict() if atypical_idx in df.index else {}
+            )
+
+            st.dataframe(df.loc[[atypical_idx]], width='stretch', hide_index=True)
+
+        state.card_json["example_of_data_points"]["atypical_data_point"]["summary"] = st.text_area(
+            "Describe what makes the point atypical.",
+            value=state.card_json["example_of_data_points"]["atypical_data_point"]["summary"],
+            key="atypical_data_point_summary_input"
+        )
+
+        show_notes(
+            state.card_json["example_of_data_points"]["atypical_data_point"],
+            ("Use additional notes to capture any other relevant information "
+            "or considerations (optional)"),
+            "atypical_data_point_notes_input"
+        )
 
 def show_motivations_intentions_tab():
     st.markdown("### Motivations & Intentions")
@@ -1535,212 +1567,212 @@ def show_motivations_intentions_tab():
 
     card_motivations = card_motivations_intentions["motivations"]
 
-    st.markdown("**Purpose(s)**")
+    with st.expander("Purpose(s)", expanded=True):
 
-    if "purpose_options" not in state:
-        state.purpose_options = [
-            "Monitoring",
-            "Research",
-            "Production"
-        ]
+        if "purpose_options" not in state:
+            state.purpose_options = [
+                "Monitoring",
+                "Research",
+                "Production"
+            ]
 
-    current_value = card_motivations["purposes"]
+        current_value = card_motivations["purposes"]
 
-    card_motivations["purposes"] = st.selectbox(
-        "Select **one**:",
-        options=state.purpose_options,
-        index=state.purpose_options.index(current_value)
-                if current_value in state.purpose_options \
-                else 0,
-        key="motivations_purpose_input"
-    )
-
-    custom = st.text_input(
-        "Add custom purpose",
-        placeholder="Type and press Enter",
-        key="custom_purpose_input"
-    )
-
-    if custom and custom not in state.purpose_options:
-        log.info("[Data Card Editor] Adding custom purpose: %s", custom)
-        state.purpose_options.append(custom)
-        st.rerun()
-
-    st.markdown("**Domain(s) of Application**")
-
-    keywords = st.text_input(
-        ("Provide a list of key domains of application that the dataset "
-         "has been designed for (separated with a ';')"),
-        value="; ".join(card_motivations.get("domains_of_application","")),
-        key="domains_of_application_input"
-    )
-
-    card_motivations["domains_of_application"] = (
-        keywords.replace(" ","").split(";") if keywords else []
-    )
-
-    st.markdown("**Motivating Factor(s)**")
-
-    with st.container(border=True):
-        st.markdown(
-            "Provide a list of motivating factors that influenced the creation of the dataset:"
+        card_motivations["purposes"] = st.selectbox(
+            "Select **one**:",
+            options=state.purpose_options,
+            index=state.purpose_options.index(current_value)
+                    if current_value in state.purpose_options \
+                    else 0,
+            key="motivations_purpose_input"
         )
 
-        motivating_factors = card_motivations["motivating_factors"]
+        custom = st.text_input(
+            "Add custom purpose",
+            placeholder="Type and press Enter",
+            key="custom_purpose_input"
+        )
 
-        for i, factor in enumerate(motivating_factors):
-            st.text_input(
-                f"Motivating Factor {i+1}",
-                value=factor,
-                key=f"motivating_factor_{i}"
-            )
-            if len(motivating_factors) > 0:
-                if st.button("Remove", key=f"motivating_factor_remove_{i}"):
-                    log.info("[Data Card Editor] Removing motivating factor: %s", factor)
-                    motivating_factors.pop(i)
-                    st.rerun()
-
-        if st.button("+ Add motivating factor", key="motivating_factor_add"):
-            motivating_factors.append("")
+        if custom and custom not in state.purpose_options:
+            log.info("[Data Card Editor] Adding custom purpose: %s", custom)
+            state.purpose_options.append(custom)
             st.rerun()
+
+    with st.expander("Domain(s) of Application", expanded=True):
+
+        keywords = st.text_input(
+            ("Provide a list of key domains of application that the dataset "
+            "has been designed for (separated with a ';')"),
+            value="; ".join(card_motivations.get("domains_of_application","")),
+            key="domains_of_application_input"
+        )
+
+        card_motivations["domains_of_application"] = (
+            keywords.replace(" ","").split(";") if keywords else []
+        )
+
+    with st.expander("Motivating Factor(s)", expanded=True):
+
+        with st.container(border=True):
+            st.markdown(
+                "Provide a list of motivating factors that influenced the creation of the dataset:"
+            )
+
+            motivating_factors = card_motivations["motivating_factors"]
+
+            for i, factor in enumerate(motivating_factors):
+                st.text_input(
+                    f"Motivating Factor {i+1}",
+                    value=factor,
+                    key=f"motivating_factor_{i}"
+                )
+                if len(motivating_factors) > 0:
+                    if st.button("Remove", key=f"motivating_factor_remove_{i}"):
+                        log.info("[Data Card Editor] Removing motivating factor: %s", factor)
+                        motivating_factors.pop(i)
+                        st.rerun()
+
+            if st.button("+ Add motivating factor", key="motivating_factor_add"):
+                motivating_factors.append("")
+                st.rerun()
 
     st.markdown("#### Intended Use")
 
     card_intended_use = card_motivations_intentions["intended_use"]
 
-    st.markdown("**Dataset Use(s)**")
+    with st.expander("Dataset Use(s)", expanded=True):
 
-    if "uses_options" not in state:
-        state.uses_options = [
-            "Safe for production use",
-            "Safe for research use",
-            "Conditional use - some unsafe applications",
-            "Only approved use"
-        ]
+        if "uses_options" not in state:
+            state.uses_options = [
+                "Safe for production use",
+                "Safe for research use",
+                "Conditional use - some unsafe applications",
+                "Only approved use"
+            ]
 
-    current_value = card_intended_use["dataset_uses"]
+        current_value = card_intended_use["dataset_uses"]
 
-    card_intended_use["dataset_uses"] = st.selectbox(
-        "Select **one**:",
-        options=state.uses_options,
-        index=state.uses_options.index(current_value)
-                if current_value in state.uses_options \
-                else 0,
-        key="dataset_uses_input"
-    )
-
-    custom = st.text_input(
-        "Add custom dataset use",
-        placeholder="Type and press Enter",
-        key="custom_dataset_use_input"
-    )
-
-    if custom and custom not in state.uses_options:
-        log.info("[Data Card Editor] Adding custom dataset use: %s", custom)
-        state.uses_options.append(custom)
-        st.rerun()
-
-    st.markdown("**Suitable Use Case(s)**")
-
-    with st.container(border=True):
-        st.markdown("Summarize known suitable and intended use cases of this dataset.")
-
-        suitable_uses = (
-            card_intended_use["suitable_use_cases"]["cases"]
+        card_intended_use["dataset_uses"] = st.selectbox(
+            "Select **one**:",
+            options=state.uses_options,
+            index=state.uses_options.index(current_value)
+                    if current_value in state.uses_options \
+                    else 0,
+            key="dataset_uses_input"
         )
 
-        for i, use in enumerate(suitable_uses):
-            st.text_input(
-                f"Suitable Use Case {i+1}",
-                value=use["name"],
-                key=f"suitable_use_{i}"
-            )
-            st.text_input(
-                f"Summary for Use Case {i+1}",
-                value=use["summary"],
-                key=f"suitable_use_summary_{i}"
-            )
-            if len(suitable_uses) > 0:
-                if st.button("Remove", key=f"suitable_use_remove_{i}"):
-                    log.info("[Data Card Editor] Removing suitable use case: %s", use)
-                    suitable_uses.pop(i)
-                    st.rerun()
+        custom = st.text_input(
+            "Add custom dataset use",
+            placeholder="Type and press Enter",
+            key="custom_dataset_use_input"
+        )
 
-        if st.button("+ Add suitable use case", key="suitable_use_add"):
-            suitable_uses.append({"name": "", "summary": ""})
+        if custom and custom not in state.uses_options:
+            log.info("[Data Card Editor] Adding custom dataset use: %s", custom)
+            state.uses_options.append(custom)
             st.rerun()
 
-        show_notes(
-            card_intended_use["suitable_use_cases"],
-            ("Use additional notes to capture any specific patterns that readers should"
-             "look out for, or other relevant information or considerations."),
-            "suitable_use_cases_notes_input"
-        )
+    with st.expander("Suitable Use Case(s)", expanded=True):
 
-    st.markdown("**Unsuitable Use Case(s)**")
+        with st.container(border=True):
+            st.markdown("Summarize known suitable and intended use cases of this dataset.")
 
-    with st.container(border=True):
-        st.markdown("Summarize known unsuitable and unintended use cases of this dataset.")
-
-        suitable_uses = (
-            card_intended_use["unsuitable_use_cases"]["cases"]
-        )
-
-        for i, use in enumerate(suitable_uses):
-            st.text_input(
-                f"Unsuitable Use Case {i+1}",
-                value=use["name"],
-                key=f"unsuitable_use_{i}"
+            suitable_uses = (
+                card_intended_use["suitable_use_cases"]["cases"]
             )
-            st.text_input(
-                f"Summary for Use Case {i+1}",
-                value=use["summary"],
-                key=f"unsuitable_use_summary_{i}"
-            )
-            if len(suitable_uses) > 0:
-                if st.button("Remove", key=f"unsuitable_use_remove_{i}"):
-                    log.info("[Data Card Editor] Removing unsuitable use case: %s", use)
-                    suitable_uses.pop(i)
-                    st.rerun()
 
-        if st.button("+ Add unsuitable use case", key="unsuitable_use_add"):
-            suitable_uses.append({"name": "", "summary": ""})
-            st.rerun()
+            for i, use in enumerate(suitable_uses):
+                st.text_input(
+                    f"Suitable Use Case {i+1}",
+                    value=use["name"],
+                    key=f"suitable_use_{i}"
+                )
+                st.text_input(
+                    f"Summary for Use Case {i+1}",
+                    value=use["summary"],
+                    key=f"suitable_use_summary_{i}"
+                )
+                if len(suitable_uses) > 0:
+                    if st.button("Remove", key=f"suitable_use_remove_{i}"):
+                        log.info("[Data Card Editor] Removing suitable use case: %s", use)
+                        suitable_uses.pop(i)
+                        st.rerun()
+
+            if st.button("+ Add suitable use case", key="suitable_use_add"):
+                suitable_uses.append({"name": "", "summary": ""})
+                st.rerun()
+
+            show_notes(
+                card_intended_use["suitable_use_cases"],
+                ("Use additional notes to capture any specific patterns that readers should"
+                "look out for, or other relevant information or considerations."),
+                "suitable_use_cases_notes_input"
+            )
+
+    with st.expander("Unsuitable Use Case(s)", expanded=True):
+
+        with st.container(border=True):
+            st.markdown("Summarize known unsuitable and unintended use cases of this dataset.")
+
+            suitable_uses = (
+                card_intended_use["unsuitable_use_cases"]["cases"]
+            )
+
+            for i, use in enumerate(suitable_uses):
+                st.text_input(
+                    f"Unsuitable Use Case {i+1}",
+                    value=use["name"],
+                    key=f"unsuitable_use_{i}"
+                )
+                st.text_input(
+                    f"Summary for Use Case {i+1}",
+                    value=use["summary"],
+                    key=f"unsuitable_use_summary_{i}"
+                )
+                if len(suitable_uses) > 0:
+                    if st.button("Remove", key=f"unsuitable_use_remove_{i}"):
+                        log.info("[Data Card Editor] Removing unsuitable use case: %s", use)
+                        suitable_uses.pop(i)
+                        st.rerun()
+
+            if st.button("+ Add unsuitable use case", key="unsuitable_use_add"):
+                suitable_uses.append({"name": "", "summary": ""})
+                st.rerun()
+
+            show_notes(
+                card_intended_use["unsuitable_use_cases"],
+                ("Use additional notes to capture any specific patterns that readers should"
+                "look out for, or other relevant information or considerations."),
+                "unsuitable_use_cases_notes_input"
+            )
+
+    with st.expander("Research and Problem Space(s)", expanded=True):
+
+        card_intended_use["research_and_problem_spaces"] = (
+            st.text_area(
+                ("Provide a description of the specific problem space "
+                "that this dataset intends to address."),
+                value=card_intended_use["research_and_problem_spaces"],
+                key="research_and_problem_spaces_input"
+            )
+        )
+
+    with st.expander("Citation Guidelines", expanded=True):
+
+        card_intended_use["citation_guidelines"]["description"] = (
+            st.text_area(
+                "Provide guidelines and steps for citing this dataset in research and/or production.",
+                value=card_intended_use["citation_guidelines"]["description"],
+                key="citation_guidelines_input"
+            )
+        )
 
         show_notes(
-            card_intended_use["unsuitable_use_cases"],
-            ("Use additional notes to capture any specific patterns that readers should"
-             "look out for, or other relevant information or considerations."),
-            "unsuitable_use_cases_notes_input"
+            card_intended_use["citation_guidelines"],
+            ("Use additional notes to capture any specific patterns that readers should look"
+            "out for, or other relevant information or considerations."),
+            "citation_guidelines_notes_input"
         )
-
-    st.markdown("**Research and Problem Space(s)**")
-
-    card_intended_use["research_and_problem_spaces"] = (
-        st.text_area(
-            ("Provide a description of the specific problem space "
-             "that this dataset intends to address."),
-            value=card_intended_use["research_and_problem_spaces"],
-            key="research_and_problem_spaces_input"
-        )
-    )
-
-    st.markdown("**Citation Guidelines**")
-
-    card_intended_use["citation_guidelines"]["description"] = (
-        st.text_area(
-            "Provide guidelines and steps for citing this dataset in research and/or production.",
-            value=card_intended_use["citation_guidelines"]["description"],
-            key="citation_guidelines_input"
-        )
-    )
-
-    show_notes(
-        card_intended_use["citation_guidelines"],
-        ("Use additional notes to capture any specific patterns that readers should look"
-         "out for, or other relevant information or considerations."),
-        "citation_guidelines_notes_input"
-    )
 
 def show_access_retention_wipeout_tab():
     st.markdown("### Access, Retention & Wipeout")
@@ -1751,328 +1783,328 @@ def show_access_retention_wipeout_tab():
 
     card_access = card_access_retention_wipeout["access"]
 
-    st.markdown("**Access Type**")
+    with st.expander("Access Type", expanded=True):
 
-    if "access_type_options" not in state:
-        state.access_type_options = [
-            "Internal - Unrestricted",
-            "Internal - Restricted",
-            "External - Open Acess"
-        ]
+        if "access_type_options" not in state:
+            state.access_type_options = [
+                "Internal - Unrestricted",
+                "Internal - Restricted",
+                "External - Open Acess"
+            ]
 
-    card_access["access_type"] = st.selectbox(
-        "Select **one**:",
-        options=state.access_type_options,
-        index=state.access_type_options.index(card_access["access_type"])
-                if card_access["access_type"] in state.access_type_options
-                else 0,
-        key="access_type_input"
-    )
+        card_access["access_type"] = st.selectbox(
+            "Select **one**:",
+            options=state.access_type_options,
+            index=state.access_type_options.index(card_access["access_type"])
+                    if card_access["access_type"] in state.access_type_options
+                    else 0,
+            key="access_type_input"
+        )
 
-    custom = st.text_input(
-        "Add custom access type",
-        placeholder="Type and press Enter",
-        key="custom_access_type_input"
-    )
-    if custom and custom not in state.access_type_options:
-        log.info("[Data Card Editor] Adding custom access type: %s", custom)
-        state.access_type_options.append(custom)
-        st.rerun()
-
-    st.markdown("**Documentation Link(s)**")
-
-    card_access["documentation_links"] = st.text_area(
-        "Provide links that describe documentation to access this dataset",
-        value=card_access["documentation_links"],
-        key="access_documentation_links_input"
-    )
-
-    st.markdown("**Prerequisite(s)**")
-
-    card_access["prerequisites"] = st.text_area(
-        "Please describe any required training or prerequisites to access this dataset.",
-        value=card_access["prerequisites"],
-        key="access_prerequisites_input"
-    )
-
-    st.markdown("**Policy Link(s)**")
-
-    card_access["policy_links"] = st.text_area(
-        "Provide a link to the access policy",
-        value=card_access["policy_links"],
-        key="access_policy_links_input"
-    )
-
-    st.markdown("**Access Control List(s)**")
-
-    with st.container(border=True):
-        st.markdown("List and summarize any access control lists associated with this dataset."
-                    " Include links where necessary.")
-        access_control_lists = card_access["access_control_lists"]["lists"]
-
-        for i, acl in enumerate(access_control_lists):
-            col1, col2 = st.columns(2)
-            with col1:
-                acl["name"] = st.text_input(
-                    "Access Control List", value=acl["name"], key=f"acl_name_{i}"
-                )
-            with col2:
-                acl["description"] = st.text_input(
-                    "Summary and notes",
-                    value=acl["description"],
-                    key=f"acl_description_{i}"
-                )
-
-            if len(access_control_lists) > 1:
-                if st.button("Remove", key=f"acl_remove_{i}"):
-                    log.info("[Data Card Editor] Removing Access Control List: %s", acl)
-                    access_control_lists.pop(i)
-                    st.rerun()
-
-        if st.button("+ Add Access Control List", key="acl_add"):
-            access_control_lists.append({"name": "", "description": ""})
+        custom = st.text_input(
+            "Add custom access type",
+            placeholder="Type and press Enter",
+            key="custom_access_type_input"
+        )
+        if custom and custom not in state.access_type_options:
+            log.info("[Data Card Editor] Adding custom access type: %s", custom)
+            state.access_type_options.append(custom)
             st.rerun()
 
-        show_notes(
-            card_access["access_control_lists"],
-            ("Use additional notes to capture any other information "
-            "relevant to accessing the dataset."),
-            key="access_control_lists_notes"
+    with st.expander("Documentation Link(s)", expanded=True):
+
+        card_access["documentation_links"] = st.text_area(
+            "Provide links that describe documentation to access this dataset",
+            value=card_access["documentation_links"],
+            key="access_documentation_links_input"
         )
+
+    with st.expander("Prerequisite(s)", expanded=True):
+
+        card_access["prerequisites"] = st.text_area(
+            "Please describe any required training or prerequisites to access this dataset.",
+            value=card_access["prerequisites"],
+            key="access_prerequisites_input"
+        )
+
+    with st.expander("Policy Link(s)", expanded=True):
+
+        card_access["policy_links"] = st.text_area(
+            "Provide a link to the access policy",
+            value=card_access["policy_links"],
+            key="access_policy_links_input"
+        )
+
+    with st.expander("Access Control List(s)", expanded=True):
+
+        with st.container(border=True):
+            st.markdown("List and summarize any access control lists associated with this dataset."
+                        " Include links where necessary.")
+            access_control_lists = card_access["access_control_lists"]["lists"]
+
+            for i, acl in enumerate(access_control_lists):
+                col1, col2 = st.columns(2)
+                with col1:
+                    acl["name"] = st.text_input(
+                        "Access Control List", value=acl["name"], key=f"acl_name_{i}"
+                    )
+                with col2:
+                    acl["description"] = st.text_input(
+                        "Summary and notes",
+                        value=acl["description"],
+                        key=f"acl_description_{i}"
+                    )
+
+                if len(access_control_lists) > 1:
+                    if st.button("Remove", key=f"acl_remove_{i}"):
+                        log.info("[Data Card Editor] Removing Access Control List: %s", acl)
+                        access_control_lists.pop(i)
+                        st.rerun()
+
+            if st.button("+ Add Access Control List", key="acl_add"):
+                access_control_lists.append({"name": "", "description": ""})
+                st.rerun()
+
+            show_notes(
+                card_access["access_control_lists"],
+                ("Use additional notes to capture any other information "
+                "relevant to accessing the dataset."),
+                key="access_control_lists_notes"
+            )
 
     st.markdown("#### Retention")
 
     card_retention = card_access_retention_wipeout["retention"]
 
-    st.markdown("**Duration**")
+    with st.expander("Duration", expanded=True):
 
-    card_retention["duration"] = st.text_area(
-        "Specify the duration for which this dataset can be retained",
-        value=card_retention["duration"],
-        key="retention_duration_input"
-    )
+        card_retention["duration"] = st.text_area(
+            "Specify the duration for which this dataset can be retained",
+            value=card_retention["duration"],
+            key="retention_duration_input"
+        )
 
-    st.markdown("**Policy Summary**")
-    with st.container(border=True):
-        st.markdown("Summarize the retention policy for this dataset")
-
-        col1, col2 = st.columns([0.2,0.8])
-        with col1:
-            card_retention["policy_summary"]["retention_plan_id"] = st.text_input(
-                "Retention Plan Identifier",
-                value=card_retention["policy_summary"]["retention_plan_id"],
-                key="retention_policy_summary_plan_id_input"
-            )
-        with col2:
-            card_retention["policy_summary"]["summary"] = st.text_area(
-                "Summary of Retention Policy",
-                value=card_retention["policy_summary"]["summary"],
-                key="retention_policy_summary_summary_input"
-            )
-
-    st.markdown("**Process Guide**")
-    card_retention["process_guide"]["text"] = st.text_area(
-        "Summarize any requirements and related steps to retain the dataset",
-        value=card_retention["process_guide"],
-        key="retention_process_guide_input"
-    )
-    show_notes(
-        card_retention["process_guide"],
-        ("Use additional notes to capture any other relevant information or"
-         "considerations"),
-         key="retention_process_guide_notes"
-    )
-
-    st.markdown("**Exception(s) and Exemption(s)**")
-
-    with st.container(border=True):
-        for i, exemption in enumerate(card_retention["exceptions_and_exemptions"]["exemptions"]):
-            st.markdown(f"Exception/Exemption {i+1}")
+    with st.expander("Policy Summary", expanded=True):
+        with st.container(border=True):
+            st.markdown("Summarize the retention policy for this dataset")
 
             col1, col2 = st.columns([0.2,0.8])
             with col1:
-                exemption["exemption_code"] = st.text_input(
-                    "Exemption Code",
-                    value=exemption["exemption_code"],
-                    key=f"exemption_code_{i}"
+                card_retention["policy_summary"]["retention_plan_id"] = st.text_input(
+                    "Retention Plan Identifier",
+                    value=card_retention["policy_summary"]["retention_plan_id"],
+                    key="retention_policy_summary_plan_id_input"
                 )
             with col2:
-                exemption["summary"] = st.text_area(
-                    "Summary of Exception/Exemption",
-                    value=exemption["summary"],
-                    key=f"exemption_summary_{i}"
+                card_retention["policy_summary"]["summary"] = st.text_area(
+                    "Summary of Retention Policy",
+                    value=card_retention["policy_summary"]["summary"],
+                    key="retention_policy_summary_summary_input"
                 )
 
-            if len(card_retention["exceptions_and_exemptions"]["exemptions"]) > 0:
-                if st.button("Remove", key=f"exemption_remove_{i}"):
-                    log.info("[Data Card Editor] Removing exception/exemption: %s", exemption)
-                    card_retention["exceptions_and_exemptions"]["exemptions"].pop(i)
-                    st.rerun()
-    if st.button("+ Add Exception/Exemption", key="exemption_add"):
-        card_retention["exceptions_and_exemptions"]["exemptions"].append(
-            {"exemption_code": "", "summary": ""}
+    with st.expander("Process Guide", expanded=True):
+        card_retention["process_guide"]["text"] = st.text_area(
+            "Summarize any requirements and related steps to retain the dataset",
+            value=card_retention["process_guide"]["text"],
+            key="retention_process_guide_input"
         )
-        st.rerun()
+        show_notes(
+            card_retention["process_guide"],
+            ("Use additional notes to capture any other relevant information or"
+            "considerations"),
+            key="retention_process_guide_notes"
+        )
 
-    show_notes(
-        card_retention["exceptions_and_exemptions"],
-        "Use additional notes to capture any other relevant information or considerations.",
-        key="exceptions_and_exemptions_notes"
-        )
+    with st.expander("Exception(s) and Exemption(s)", expanded=True):
+
+        with st.container(border=True):
+            for i, exemption in enumerate(card_retention["exceptions_and_exemptions"]["exemptions"]):
+                st.markdown(f"Exception/Exemption {i+1}")
+
+                col1, col2 = st.columns([0.2,0.8])
+                with col1:
+                    exemption["exemption_code"] = st.text_input(
+                        "Exemption Code",
+                        value=exemption["exemption_code"],
+                        key=f"exemption_code_{i}"
+                    )
+                with col2:
+                    exemption["summary"] = st.text_area(
+                        "Summary of Exception/Exemption",
+                        value=exemption["summary"],
+                        key=f"exemption_summary_{i}"
+                    )
+
+                if len(card_retention["exceptions_and_exemptions"]["exemptions"]) > 0:
+                    if st.button("Remove", key=f"exemption_remove_{i}"):
+                        log.info("[Data Card Editor] Removing exception/exemption: %s", exemption)
+                        card_retention["exceptions_and_exemptions"]["exemptions"].pop(i)
+                        st.rerun()
+        if st.button("+ Add Exception/Exemption", key="exemption_add"):
+            card_retention["exceptions_and_exemptions"]["exemptions"].append(
+                {"exemption_code": "", "summary": ""}
+            )
+            st.rerun()
+
+        show_notes(
+            card_retention["exceptions_and_exemptions"],
+            "Use additional notes to capture any other relevant information or considerations.",
+            key="exceptions_and_exemptions_notes"
+            )
 
     st.markdown("#### Wipeout and Deletion")
 
     card_wipeout = card_access_retention_wipeout["wipeout_and_deletion"]
 
-    st.markdown("**Duration**")
+    with st.expander("Duration", expanded=True):
 
-    card_wipeout["duration"] = st.text_area(
-        "Specify the duration after which this dataset should be deleted or wiped out",
-        value=card_wipeout["duration"],
-        key="wipeout_duration_input"
-    )
-
-    st.markdown("**Deletion Event Summary**")
-
-    with st.container(border=True):
-        st.markdown("Summarize the sequence of events and "
-                    "allowable processing for data deletion")
-
-        for i, event in enumerate(card_wipeout["deletion_event_summary"]["sequence_of_events"]):
-            event = st.text_input(
-                f"Deletion Event {i+1}",
-                value=event,
-                key=f"deletion_event_{i}"
-            )
-            if len(card_wipeout["deletion_event_summary"]["sequence_of_events"]) > 0:
-                if st.button("Remove", key=f"deletion_event_remove_{i}"):
-                    log.info("[Data Card Editor] Removing deletion event: %s", event)
-                    card_wipeout["deletion_event_summary"]["sequence_of_events"].pop(i)
-                    st.rerun()
-        if st.button("+ Add Deletion Event", key="deletion_event_add"):
-            card_wipeout["deletion_event_summary"]["sequence_of_events"].append("")
-            st.rerun()
-
-        show_notes(
-            card_wipeout["deletion_event_summary"],
-            "Use additional notes to capture any other relevant information or considerations.",
-            key="deletion_event_summary_notes"
+        card_wipeout["duration"] = st.text_area(
+            "Specify the duration after which this dataset should be deleted or wiped out",
+            value=card_wipeout["duration"],
+            key="wipeout_duration_input"
         )
 
-    st.markdown("**Acceptable Means of Deletion**")
+    with st.expander("Deletion Event Summary", expanded=True):
 
-    with st.container(border=True):
-        for i, means in enumerate(card_wipeout["acceptable_means_of_deletion"]):
-            means = st.text_input(
-                f"Acceptable Means of Deletion {i+1}",
-                value=means,
-                key=f"acceptable_means_of_deletion_{i}"
-            )
-            if len(card_wipeout["acceptable_means_of_deletion"]) > 0:
-                if st.button("Remove", key=f"acceptable_means_of_deletion_remove_{i}"):
-                    log.info("[Data Card Editor] Removing acceptable means of deletion: %s", means)
-                    card_wipeout["acceptable_means_of_deletion"].pop(i)
-                    st.rerun()
-        if st.button("+ Add Acceptable Means of Deletion", key="acceptable_means_of_deletion_add"):
-            card_wipeout["acceptable_means_of_deletion"].append("")
-            st.rerun()
+        with st.container(border=True):
+            st.markdown("Summarize the sequence of events and "
+                        "allowable processing for data deletion")
 
-    st.markdown("**Post-Deletion Obligations**")
-
-    with st.container(border=True):
-        st.markdown("Summarize the sequence of obligations after a deletion event.")
-
-        sequence_of_obligations = (
-            card_wipeout["post_deletion_obligations"]["sequence_of_obligations"]
-        )
-
-        for i, obligation in enumerate(sequence_of_obligations):
-            obligation = st.text_input(
-                f"Post-Deletion Obligation {i+1}",
-                value=obligation,
-                key=f"post_deletion_obligation_{i}"
-            )
-            if len(sequence_of_obligations) > 0:
-                if st.button("Remove", key=f"post_deletion_obligation_remove_{i}"):
-                    log.info("[Data Card Editor] Removing post-deletion obligation: %s", obligation)
-                    sequence_of_obligations.pop(i)
-                    st.rerun()
-        if st.button("+ Add Post-Deletion Obligation", key="post_deletion_obligation_add"):
-            sequence_of_obligations.append("")
-            st.rerun()
-
-        show_notes(
-            card_wipeout["post_deletion_obligations"],
-            "Use additional notes to capture any other relevant information or considerations.",
-            key="post_deletion_obligations_notes"
-        )
-
-    st.markdown("**Operational Requirement(s)**")
-
-    with st.container(border=True):
-        st.markdown("List any wipeout integration operational requirements")
-
-        for i, requirement in enumerate(card_wipeout["operational_requirements"]):
-            requirement = st.text_input(
-                f"Wipeout Operational Requirement {i+1}",
-                value=requirement,
-                key=f"wipeout_operational_requirement_{i}"
-            )
-            if len(card_wipeout["operational_requirements"]) > 0:
-                if st.button("Remove", key=f"wipeout_operational_requirement_remove_{i}"):
-                    log.info(
-                        "[Data Card Editor] Removing wipeout operational requirement: %s",
-                        requirement
-                    )
-                    card_wipeout["operational_requirements"].pop(i)
-                    st.rerun()
-        if st.button(
-            "+ Add Wipeout Operational Requirement",
-            key="wipeout_operational_requirement_add"
-        ):
-            card_wipeout["operational_requirements"].append("")
-            st.rerun()
-
-    st.markdown("**Exceptions and Exemptions**")
-
-    with st.container(border=True):
-        st.markdown("Summarize any exceptions and related steps to a deletion event.")
-
-        for i, exemption in enumerate(card_wipeout["exceptions_and_exemptions"]["exemptions"]):
-            st.markdown(f"Exception/Exemption {i+1}")
-
-            col1, col2 = st.columns([0.2,0.8])
-            with col1:
-                exemption["policy_exception_bug"] = st.text_input(
-                    "Policy Exception Bug Identifier",
-                    value=exemption["policy_exception_bug"],
-                    key=f"wipeout_exception_policy_exception_bug_{i}"
+            for i, event in enumerate(card_wipeout["deletion_event_summary"]["sequence_of_events"]):
+                event = st.text_input(
+                    f"Deletion Event {i+1}",
+                    value=event,
+                    key=f"deletion_event_{i}"
                 )
-            with col2:
-                exemption["summary"] = st.text_area(
-                    "Summary of Exception/Exemption",
-                    value=exemption["summary"],
-                    key=f"wipeout_exception_summary_{i}"
-                )
-            if len(card_wipeout["exceptions_and_exemptions"]["exemptions"]) > 0:
-                if st.button("Remove", key=f"wipeout_exception_remove_{i}"):
-                    log.info(
-                        "[Data Card Editor] Removing wipeout exception/exemption: %s",
-                        exemption
-                    )
-                    card_wipeout["exceptions_and_exemptions"]["exemptions"].pop(i)
-                    st.rerun()
-        if st.button("+ Add Exception/Exemption", key="wipeout_exception_add"):
-            card_wipeout["exceptions_and_exemptions"]["exemptions"].append(
-                {"policy_exception_bug": "", "summary": ""}
-            )
-            st.rerun()
+                if len(card_wipeout["deletion_event_summary"]["sequence_of_events"]) > 0:
+                    if st.button("Remove", key=f"deletion_event_remove_{i}"):
+                        log.info("[Data Card Editor] Removing deletion event: %s", event)
+                        card_wipeout["deletion_event_summary"]["sequence_of_events"].pop(i)
+                        st.rerun()
+            if st.button("+ Add Deletion Event", key="deletion_event_add"):
+                card_wipeout["deletion_event_summary"]["sequence_of_events"].append("")
+                st.rerun()
 
-        show_notes(
-            card_wipeout["exceptions_and_exemptions"],
-            "Use additional notes to capture any other relevant information or considerations.",
-            key="wipeout_exceptions_and_exemptions_notes"
-        )
+            show_notes(
+                card_wipeout["deletion_event_summary"],
+                "Use additional notes to capture any other relevant information or considerations.",
+                key="deletion_event_summary_notes"
+            )
+
+    with st.expander("Acceptable Means of Deletion", expanded=True):
+
+        with st.container(border=True):
+            for i, means in enumerate(card_wipeout["acceptable_means_of_deletion"]):
+                means = st.text_input(
+                    f"Acceptable Means of Deletion {i+1}",
+                    value=means,
+                    key=f"acceptable_means_of_deletion_{i}"
+                )
+                if len(card_wipeout["acceptable_means_of_deletion"]) > 0:
+                    if st.button("Remove", key=f"acceptable_means_of_deletion_remove_{i}"):
+                        log.info("[Data Card Editor] Removing acceptable means of deletion: %s", means)
+                        card_wipeout["acceptable_means_of_deletion"].pop(i)
+                        st.rerun()
+            if st.button("+ Add Acceptable Means of Deletion", key="acceptable_means_of_deletion_add"):
+                card_wipeout["acceptable_means_of_deletion"].append("")
+                st.rerun()
+
+    with st.expander("Post-Deletion Obligations", expanded=True):
+
+        with st.container(border=True):
+            st.markdown("Summarize the sequence of obligations after a deletion event.")
+
+            sequence_of_obligations = (
+                card_wipeout["post_deletion_obligations"]["sequence_of_obligations"]
+            )
+
+            for i, obligation in enumerate(sequence_of_obligations):
+                obligation = st.text_input(
+                    f"Post-Deletion Obligation {i+1}",
+                    value=obligation,
+                    key=f"post_deletion_obligation_{i}"
+                )
+                if len(sequence_of_obligations) > 0:
+                    if st.button("Remove", key=f"post_deletion_obligation_remove_{i}"):
+                        log.info("[Data Card Editor] Removing post-deletion obligation: %s", obligation)
+                        sequence_of_obligations.pop(i)
+                        st.rerun()
+            if st.button("+ Add Post-Deletion Obligation", key="post_deletion_obligation_add"):
+                sequence_of_obligations.append("")
+                st.rerun()
+
+            show_notes(
+                card_wipeout["post_deletion_obligations"],
+                "Use additional notes to capture any other relevant information or considerations.",
+                key="post_deletion_obligations_notes"
+            )
+
+    with st.expander("Operational Requirement(s)", expanded=True):
+
+        with st.container(border=True):
+            st.markdown("List any wipeout integration operational requirements")
+
+            for i, requirement in enumerate(card_wipeout["operational_requirements"]):
+                requirement = st.text_input(
+                    f"Wipeout Operational Requirement {i+1}",
+                    value=requirement,
+                    key=f"wipeout_operational_requirement_{i}"
+                )
+                if len(card_wipeout["operational_requirements"]) > 0:
+                    if st.button("Remove", key=f"wipeout_operational_requirement_remove_{i}"):
+                        log.info(
+                            "[Data Card Editor] Removing wipeout operational requirement: %s",
+                            requirement
+                        )
+                        card_wipeout["operational_requirements"].pop(i)
+                        st.rerun()
+            if st.button(
+                "+ Add Wipeout Operational Requirement",
+                key="wipeout_operational_requirement_add"
+            ):
+                card_wipeout["operational_requirements"].append("")
+                st.rerun()
+
+    with st.expander("Exceptions and Exemptions", expanded=True):
+
+        with st.container(border=True):
+            st.markdown("Summarize any exceptions and related steps to a deletion event.")
+
+            for i, exemption in enumerate(card_wipeout["exceptions_and_exemptions"]["exemptions"]):
+                st.markdown(f"Exception/Exemption {i+1}")
+
+                col1, col2 = st.columns([0.2,0.8])
+                with col1:
+                    exemption["policy_exception_bug"] = st.text_input(
+                        "Policy Exception Bug Identifier",
+                        value=exemption["policy_exception_bug"],
+                        key=f"wipeout_exception_policy_exception_bug_{i}"
+                    )
+                with col2:
+                    exemption["summary"] = st.text_area(
+                        "Summary of Exception/Exemption",
+                        value=exemption["summary"],
+                        key=f"wipeout_exception_summary_{i}"
+                    )
+                if len(card_wipeout["exceptions_and_exemptions"]["exemptions"]) > 0:
+                    if st.button("Remove", key=f"wipeout_exception_remove_{i}"):
+                        log.info(
+                            "[Data Card Editor] Removing wipeout exception/exemption: %s",
+                            exemption
+                        )
+                        card_wipeout["exceptions_and_exemptions"]["exemptions"].pop(i)
+                        st.rerun()
+            if st.button("+ Add Exception/Exemption", key="wipeout_exception_add"):
+                card_wipeout["exceptions_and_exemptions"]["exemptions"].append(
+                    {"policy_exception_bug": "", "summary": ""}
+                )
+                st.rerun()
+
+            show_notes(
+                card_wipeout["exceptions_and_exemptions"],
+                "Use additional notes to capture any other relevant information or considerations.",
+                key="wipeout_exceptions_and_exemptions_notes"
+            )
 
 def show_provenance_tab():
     st.markdown("### Provenance")
@@ -2108,158 +2140,158 @@ def show_validation_types_tab():
 
     card_validation_types = state.card_json["validation_types"]
 
-    st.markdown("**Method(s)**")
+    with st.expander("Method(s)", expanded=True):
 
-    if "validation_method_options" not in state:
-        state.validation_method_options = [
-            "Data Type Validation",
-            "Range and Constraint Validation",
-            "Code/cross-reference Validation",
-            "Structured Validation",
-            "Consistency Validation",
-            "Not Validated"
-        ]
+        if "validation_method_options" not in state:
+            state.validation_method_options = [
+                "Data Type Validation",
+                "Range and Constraint Validation",
+                "Code/cross-reference Validation",
+                "Structured Validation",
+                "Consistency Validation",
+                "Not Validated"
+            ]
 
-    card_validation_types["methods"] = st.multiselect(
-        "Select **all applicable**:",
-        options=state.validation_method_options,
-        default=card_validation_types["methods"],
-        key="validation_methods_input"
-    )
+        card_validation_types["methods"] = st.multiselect(
+            "Select **all applicable**:",
+            options=state.validation_method_options,
+            default=card_validation_types["methods"],
+            key="validation_methods_input"
+        )
 
-    custom = st.text_input(
-        "Add custom validation method",
-        placeholder="Type and press Enter",
-        key="custom_validation_method_input"
-    )
-    if custom and custom not in state.validation_method_options:
-        log.info("[Data Card Editor] Adding custom validation method: %s", custom)
-        state.validation_method_options.append(custom)
-        st.rerun()
-
-    st.markdown("**Breakdown(s)**")
-
-    with st.container(border=True):
-        st.markdown("Provide a description of the fields and data points that were validated.")
-
-        for i, breakdown in enumerate(card_validation_types["breakdowns"]):
-            breakdown["validation_type"] = st.text_input(
-                f"Validation Type for Breakdown {i+1}",
-                value=breakdown["validation_type"],
-                key=f"validation_breakdown_type_{i}"
-            )
-            breakdown["n_data_points_validated"] = st.text_input(
-                f"Number of Data Points Validated for Breakdown {i+1}",
-                value=breakdown["n_data_points_validated"],
-                key=f"validation_breakdown_n_data_points_{i}"
-            )
-            for j, field in enumerate(breakdown["fields_validated"]):
-                col1, col2, col3 = st.columns([0.4, 0.4, 0.2])
-                with col1:
-                    field["field"] = st.text_input(
-                        f"Field {j+1} Validated for Breakdown {i+1}",
-                        value=field["field"],
-                        key=f"validation_breakdown_{i}_field_{j}"
-                    )
-                with col2:
-                    field["count"] = st.text_input(
-                        f"Number of Data Points with Field {j+1} Validated for Breakdown {i+1}",
-                        value=field["count"],
-                        key=f"validation_breakdown_{i}_field_{j}_count"
-                    )
-                with col3:
-                    st.write("")
-                    st.write("")
-                    if len(breakdown["fields_validated"]) > 0:
-                        if st.button(
-                            "Remove",
-                            key=f"validation_breakdown_{i}_field_remove_{j}"
-                        ):
-                            log.info(
-                                "[Data Card Editor] Removing validated field: %s from breakdown: %s",
-                                field, breakdown
-                            )
-                            breakdown["fields_validated"].pop(j)
-                            st.rerun()
-            if st.button(
-                f"+ Add Validated Field for Breakdown {i+1}",
-                key=f"validation_breakdown_{i}_field_add"
-            ):
-                breakdown["fields_validated"].append({"field": "", "count": ""})
-                st.rerun()
-            if len(card_validation_types["breakdowns"]) > 0:
-                if st.button("Remove", key=f"validation_breakdown_remove_{i}"):
-                    log.info(
-                        "[Data Card Editor] Removing validation breakdown: %s",
-                        breakdown
-                    )
-                    card_validation_types["breakdowns"].pop(i)
-                    st.rerun()
-            show_caption(
-                breakdown,
-                ("Use additional notes to capture any other"
-                 "relevant information or considerations."),
-                key=f"validation_breakdown_{i}_notes"
-            )
-        if st.button("+ Add Validation Breakdown", key="validation_breakdown_add"):
-            card_validation_types["breakdowns"].append(
-                {"validation_type": "", "n_data_points_validated": "", "fields_validated": [], "caption": "" }
-            )
+        custom = st.text_input(
+            "Add custom validation method",
+            placeholder="Type and press Enter",
+            key="custom_validation_method_input"
+        )
+        if custom and custom not in state.validation_method_options:
+            log.info("[Data Card Editor] Adding custom validation method: %s", custom)
+            state.validation_method_options.append(custom)
             st.rerun()
 
-    st.markdown("**Description(s)**")
+    with st.expander("Breakdown(s)", expanded=True):
 
-    with st.container(border=True):
-        st.markdown("Provide a description of the methods used to validate the dataset.")
-        for i, description in enumerate(card_validation_types["description"]):
-            st.markdown(f"Validation Description {i+1}")
-            description["validation_type"] = st.text_input(
-                f"Validation Type for Description {i+1}",
-                value=description["validation_type"],
-                key=f"validation_description_type_{i}"
-            )
-            description["method"] = st.text_area(
-                f"Method Description for Description {i+1}",
-                value=description["method"],
-                key=f"validation_description_method_{i}"
-            )
-            for j, platform in enumerate(description["platforms"]):
-                col1, col2 = st.columns([0.8, 0.2])
-                with col1:
-                    platform = st.text_input(
-                        f"Platform {j+1} Used for Description {i+1}",
-                        value=platform,
-                        key=f"validation_description_{i}_platform_{j}"
-                    )
-                with col2:
-                    if len(description["platforms"]) > 0:
-                        if st.button(
-                            "Remove",
-                            key=f"validation_description_{i}_platform_remove_{j}"
-                        ):
-                            log.info(
-                                "[Data Card Editor] Removing validation description platform: %s from description: %s",
-                                platform, description
-                            )
-                            description["platforms"].pop(j)
-                            st.rerun()
-            if st.button(
-                f"+ Add Platform for Description {i+1}",
-                key=f"validation_description_{i}_platform_add"
-            ):
-                description["platforms"].append("")
+        with st.container(border=True):
+            st.markdown("Provide a description of the fields and data points that were validated.")
+
+            for i, breakdown in enumerate(card_validation_types["breakdowns"]):
+                breakdown["validation_type"] = st.text_input(
+                    f"Validation Type for Breakdown {i+1}",
+                    value=breakdown["validation_type"],
+                    key=f"validation_breakdown_type_{i}"
+                )
+                breakdown["n_data_points_validated"] = st.text_input(
+                    f"Number of Data Points Validated for Breakdown {i+1}",
+                    value=breakdown["n_data_points_validated"],
+                    key=f"validation_breakdown_n_data_points_{i}"
+                )
+                for j, field in enumerate(breakdown["fields_validated"]):
+                    col1, col2, col3 = st.columns([0.4, 0.4, 0.2])
+                    with col1:
+                        field["field"] = st.text_input(
+                            f"Field {j+1} Validated for Breakdown {i+1}",
+                            value=field["field"],
+                            key=f"validation_breakdown_{i}_field_{j}"
+                        )
+                    with col2:
+                        field["count"] = st.text_input(
+                            f"Number of Data Points with Field {j+1} Validated for Breakdown {i+1}",
+                            value=field["count"],
+                            key=f"validation_breakdown_{i}_field_{j}_count"
+                        )
+                    with col3:
+                        st.write("")
+                        st.write("")
+                        if len(breakdown["fields_validated"]) > 0:
+                            if st.button(
+                                "Remove",
+                                key=f"validation_breakdown_{i}_field_remove_{j}"
+                            ):
+                                log.info(
+                                    "[Data Card Editor] Removing validated field: %s from breakdown: %s",
+                                    field, breakdown
+                                )
+                                breakdown["fields_validated"].pop(j)
+                                st.rerun()
+                if st.button(
+                    f"+ Add Validated Field for Breakdown {i+1}",
+                    key=f"validation_breakdown_{i}_field_add"
+                ):
+                    breakdown["fields_validated"].append({"field": "", "count": ""})
+                    st.rerun()
+                if len(card_validation_types["breakdowns"]) > 0:
+                    if st.button("Remove", key=f"validation_breakdown_remove_{i}"):
+                        log.info(
+                            "[Data Card Editor] Removing validation breakdown: %s",
+                            breakdown
+                        )
+                        card_validation_types["breakdowns"].pop(i)
+                        st.rerun()
+                show_caption(
+                    breakdown,
+                    ("Use additional notes to capture any other"
+                    "relevant information or considerations."),
+                    key=f"validation_breakdown_{i}_notes"
+                )
+            if st.button("+ Add Validation Breakdown", key="validation_breakdown_add"):
+                card_validation_types["breakdowns"].append(
+                    {"validation_type": "", "n_data_points_validated": "", "fields_validated": [], "caption": "" }
+                )
                 st.rerun()
-            description["validation_results"] = st.text_area(
-                f"Validation Results for Description {i+1}",
-                value=description["validation_results"],
-                key=f"validation_description_results_{i}"
-            )
-            show_notes(
-                description,
-                ("Use additional notes to capture any other"
-                 "relevant information or considerations."),
-                key=f"validation_description_{i}_notes"
-            )
+
+    with st.expander("Description(s)", expanded=True):
+
+        with st.container(border=True):
+            st.markdown("Provide a description of the methods used to validate the dataset.")
+            for i, description in enumerate(card_validation_types["description"]):
+                st.markdown(f"Validation Description {i+1}")
+                description["validation_type"] = st.text_input(
+                    f"Validation Type for Description {i+1}",
+                    value=description["validation_type"],
+                    key=f"validation_description_type_{i}"
+                )
+                description["method"] = st.text_area(
+                    f"Method Description for Description {i+1}",
+                    value=description["method"],
+                    key=f"validation_description_method_{i}"
+                )
+                for j, platform in enumerate(description["platforms"]):
+                    col1, col2 = st.columns([0.8, 0.2])
+                    with col1:
+                        platform = st.text_input(
+                            f"Platform {j+1} Used for Description {i+1}",
+                            value=platform,
+                            key=f"validation_description_{i}_platform_{j}"
+                        )
+                    with col2:
+                        if len(description["platforms"]) > 0:
+                            if st.button(
+                                "Remove",
+                                key=f"validation_description_{i}_platform_remove_{j}"
+                            ):
+                                log.info(
+                                    "[Data Card Editor] Removing validation description platform: %s from description: %s",
+                                    platform, description
+                                )
+                                description["platforms"].pop(j)
+                                st.rerun()
+                if st.button(
+                    f"+ Add Platform for Description {i+1}",
+                    key=f"validation_description_{i}_platform_add"
+                ):
+                    description["platforms"].append("")
+                    st.rerun()
+                description["validation_results"] = st.text_area(
+                    f"Validation Results for Description {i+1}",
+                    value=description["validation_results"],
+                    key=f"validation_description_results_{i}"
+                )
+                show_notes(
+                    description,
+                    ("Use additional notes to capture any other"
+                    "relevant information or considerations."),
+                    key=f"validation_description_{i}_notes"
+                )
 
     st.markdown("#### Description of Human Validators")
 
@@ -2267,77 +2299,77 @@ def show_validation_types_tab():
 
     st.info("Fill this section if the dataset was validated using human validators")
 
-    st.markdown("**Characteristic(s)**")
+    with st.expander("Characteristic(s)", expanded=True):
 
-    with st.container(border=True):
-        st.markdown("Provide characteristics of the validator pool(s). Use additional "
-                    "notes to capture any other relevant information or considerations.")
-        characteristics = card_description_of_human_validators["characteristics"]
-        characteristics["validation_type"] = st.text_input(
-            "Validation Type for Human Validators",
-            value=characteristics["validation_type"],
-            key="human_validators_characteristics_validation_type_input"
-        )
-        characteristics["unique_validators"] = st.text_input(
-            "Number of Unique Validators",
-            value=characteristics["unique_validators"],
-            key="human_validators_characteristics_unique_validators_input"
-        )
-        characteristics["n_per_validator"] = st.text_input(
-            "Number of Data Points Validated per Validator",
-            value=characteristics["n_per_validator"],
-            key="human_validators_characteristics_n_per_validator_input"
-        )
-        characteristics["average_cost"] = st.text_input(
-            "Average cost/task/validator",
-            value=characteristics["average_cost"],
-            key="human_validators_characteristics_average_cost_input"
-        )
-        characteristics["training_provided"] = st.text_input(
-            "Training provided to human validators (Y/N)",
-            value=characteristics["training_provided"],
-            key="human_validators_characteristics_training_provided_input"
-        )
-        characteristics["expertise_required"] = st.text_input(
-            "Expertise required of human validators (Y/N)",
-            value=characteristics["expertise_required"],
-            key="human_validators_characteristics_expertise_required_input"
-        )
+        with st.container(border=True):
+            st.markdown("Provide characteristics of the validator pool(s). Use additional "
+                        "notes to capture any other relevant information or considerations.")
+            characteristics = card_description_of_human_validators["characteristics"]
+            characteristics["validation_type"] = st.text_input(
+                "Validation Type for Human Validators",
+                value=characteristics["validation_type"],
+                key="human_validators_characteristics_validation_type_input"
+            )
+            characteristics["unique_validators"] = st.text_input(
+                "Number of Unique Validators",
+                value=characteristics["unique_validators"],
+                key="human_validators_characteristics_unique_validators_input"
+            )
+            characteristics["n_per_validator"] = st.text_input(
+                "Number of Data Points Validated per Validator",
+                value=characteristics["n_per_validator"],
+                key="human_validators_characteristics_n_per_validator_input"
+            )
+            characteristics["average_cost"] = st.text_input(
+                "Average cost/task/validator",
+                value=characteristics["average_cost"],
+                key="human_validators_characteristics_average_cost_input"
+            )
+            characteristics["training_provided"] = st.text_input(
+                "Training provided to human validators (Y/N)",
+                value=characteristics["training_provided"],
+                key="human_validators_characteristics_training_provided_input"
+            )
+            characteristics["expertise_required"] = st.text_input(
+                "Expertise required of human validators (Y/N)",
+                value=characteristics["expertise_required"],
+                key="human_validators_characteristics_expertise_required_input"
+            )
 
-    st.markdown("**Description(s)**")
+    with st.expander("Description(s)", expanded=True):
 
-    with st.container(border=True):
-        st.markdown("Provide a brief description of the validator pool(s). Use additional "
-                    "notes to capture any other relevant information or considerations.")
+        with st.container(border=True):
+            st.markdown("Provide a brief description of the validator pool(s). Use additional "
+                        "notes to capture any other relevant information or considerations.")
 
-        for i, description in enumerate(card_description_of_human_validators["descriptions"]):
-            st.markdown(f"Description {i+1}")
-            description["validation_type"] = st.text_input(
-                f"Validation Type for Description {i+1}",
-                value=description["validation_type"],
-                key=f"human_validators_description_validation_type_{i}"
-            )
-            description["validator_description"] = st.text_area(
-                f"Description of Validator Pool for Description {i+1}",
-                value=description["validator_description"],
-                key=f"human_validators_description_validator_description_{i}"
-            )
-            description["training_provided"] = st.text_area(
-                f"Training provided to Validators for Description {i+1}",
-                value=description["training_provided"],
-                key=f"human_validators_description_training_provided_{i}"
-            )
-            description["validator_selection_criteria"] = st.text_area(
-                f"Validator Selection Criteria for Description {i+1}",
-                value=description["validator_selection_criteria"],
-                key=f"human_validators_description_validator_selection_criteria_{i}"
-            )
-            show_notes(
-                description,
-                ("Use additional notes to capture any other "
-                 "relevant information or considerations."),
-                key=f"human_validators_description_{i}_notes"
-            )
+            for i, description in enumerate(card_description_of_human_validators["descriptions"]):
+                st.markdown(f"Description {i+1}")
+                description["validation_type"] = st.text_input(
+                    f"Validation Type for Description {i+1}",
+                    value=description["validation_type"],
+                    key=f"human_validators_description_validation_type_{i}"
+                )
+                description["validator_description"] = st.text_area(
+                    f"Description of Validator Pool for Description {i+1}",
+                    value=description["validator_description"],
+                    key=f"human_validators_description_validator_description_{i}"
+                )
+                description["training_provided"] = st.text_area(
+                    f"Training provided to Validators for Description {i+1}",
+                    value=description["training_provided"],
+                    key=f"human_validators_description_training_provided_{i}"
+                )
+                description["validator_selection_criteria"] = st.text_area(
+                    f"Validator Selection Criteria for Description {i+1}",
+                    value=description["validator_selection_criteria"],
+                    key=f"human_validators_description_validator_selection_criteria_{i}"
+                )
+                show_notes(
+                    description,
+                    ("Use additional notes to capture any other "
+                    "relevant information or considerations."),
+                    key=f"human_validators_description_{i}_notes"
+                )
 
     _show_distribution_section(
         "Language(s)",
@@ -2360,125 +2392,125 @@ def show_sampling_methods_tab():
 
     card_sampling_methods = state.card_json["sampling_methods"]
 
-    st.markdown("**Method(s) Used**")
+    with st.expander("Method(s) Used", expanded=True):
 
-    if "method_used_options" not in state:
-        state.method_used_options = [
-            "Cluster Sampling",
-            "Haphazard Sampling",
-            "Multi-stage Sampling",
-            "Random Sampling",
-            "Retrospective Sampling",
-            "Stratified Sampling",
-            "Systematic Sampling",
-            "Weighted Sampling",
-            "Unknown",
-            "Unsampled"
-        ]
+        if "method_used_options" not in state:
+            state.method_used_options = [
+                "Cluster Sampling",
+                "Haphazard Sampling",
+                "Multi-stage Sampling",
+                "Random Sampling",
+                "Retrospective Sampling",
+                "Stratified Sampling",
+                "Systematic Sampling",
+                "Weighted Sampling",
+                "Unknown",
+                "Unsampled"
+            ]
 
-    card_sampling_methods["method_used"] = st.multiselect(
-        "Select **all applicable** methods used in the creation of this dataset:",
-        options=state.method_used_options,
-        default=card_sampling_methods["method_used"],
-        key="sampling_methods_methods_used_input"
-    )
-    custom = st.text_input(
-        "Add custom sampling method",
-        placeholder="Type and press Enter",
-        key="custom_sampling_method_input"
-    )
-    if custom and custom not in state.method_used_options:
-        log.info("[Data Card Editor] Adding custom sampling method: %s", custom)
-        state.method_used_options.append(custom)
-        st.rerun()
-
-    st.markdown("**Characteristic(s)**")
-
-    with st.container(border=True):
-        st.markdown("Provide characteristics of each sampling method used.")
-
-        for i, method in enumerate(card_sampling_methods["characteristics"]):
-            st.markdown(f"Sampling Method {i+1}")
-
-            df = pd.DataFrame(list(method.items()), columns=["Field", "Value"])
-
-            edited_df = st.data_editor(
-                df,
-                column_config={
-                    "Field": st.column_config.TextColumn(disabled=True),
-                    "Value": st.column_config.TextColumn(),
-                },
-                width="stretch",
-                hide_index=True
-            )
-            method = dict(zip(edited_df["Field"], edited_df["Value"]))
-
-            if len(card_sampling_methods["characteristics"]) > 0:
-                if st.button("Remove", key=f"sampling_method_characteristic_remove_{i}"):
-                    log.info(
-                        "[Data Card Editor] Removing sampling method characteristic: %s",
-                        method
-                    )
-                    card_sampling_methods["characteristics"].pop(i)
-                    st.rerun()
-        if st.button(
-            "+ Add Sampling Method Characteristic",
-            key="sampling_method_characteristic_add"
-        ):
-            card_sampling_methods["characteristics"].append(
-                {
-                    "upstream_source":"",
-                    "total_data_sampled":"",
-                    "sample_size":"",
-                    "threshold_applied":"",
-                    "sampling_rate":"",
-                    "sample_mean":"",
-                    "sample_std":"",
-                    "sampling_distribution":"",
-                    "sampling_variation":"",
-                    "sample_statistic":"",
-                    "caption":"",
-                    "notes":""
-                }
-            )
+        card_sampling_methods["method_used"] = st.multiselect(
+            "Select **all applicable** methods used in the creation of this dataset:",
+            options=state.method_used_options,
+            default=card_sampling_methods["method_used"],
+            key="sampling_methods_methods_used_input"
+        )
+        custom = st.text_input(
+            "Add custom sampling method",
+            placeholder="Type and press Enter",
+            key="custom_sampling_method_input"
+        )
+        if custom and custom not in state.method_used_options:
+            log.info("[Data Card Editor] Adding custom sampling method: %s", custom)
+            state.method_used_options.append(custom)
             st.rerun()
 
-    st.markdown("**Sampling Criteria**")
+    with st.expander("Characteristic(s)", expanded=True):
 
-    with st.container(border=True):
-        st.markdown("Describe the criteria used to sample data from upstream sources.")
+        with st.container(border=True):
+            st.markdown("Provide characteristics of each sampling method used.")
 
-        for i, criteria in enumerate(card_sampling_methods["sampling_criteria"]):
-            st.markdown(f"Sampling Criteria {i+1}")
+            for i, method in enumerate(card_sampling_methods["characteristics"]):
+                st.markdown(f"Sampling Method {i+1}")
 
-            col1, col2 = st.columns([0.2,0.8])
+                df = pd.DataFrame(list(method.items()), columns=["Field", "Value"])
 
-            with col1:
-                criteria["sampling_method"] = st.text_input(
-                    "Sampling Method",
-                    value=criteria["sampling_method"],
-                    key=f"sampling_criteria_method_{i}"
+                edited_df = st.data_editor(
+                    df,
+                    column_config={
+                        "Field": st.column_config.TextColumn(disabled=True),
+                        "Value": st.column_config.TextColumn(),
+                    },
+                    width="stretch",
+                    hide_index=True
                 )
-            with col2:
-                criteria["summary"] = st.text_area(
-                    "Summary and notes",
-                    value=criteria["summary"],
-                    key=f"sampling_criteria_summary_{i}"
-                )
+                method = dict(zip(edited_df["Field"], edited_df["Value"]))
 
-            if len(card_sampling_methods["sampling_criteria"]) > 0:
-                if st.button("Remove", key=f"sampling_criteria_remove_{i}"):
-                    log.info(
-                        "[Data Card Editor] Removing sampling criteria: %s",
-                        criteria
+                if len(card_sampling_methods["characteristics"]) > 0:
+                    if st.button("Remove", key=f"sampling_method_characteristic_remove_{i}"):
+                        log.info(
+                            "[Data Card Editor] Removing sampling method characteristic: %s",
+                            method
+                        )
+                        card_sampling_methods["characteristics"].pop(i)
+                        st.rerun()
+            if st.button(
+                "+ Add Sampling Method Characteristic",
+                key="sampling_method_characteristic_add"
+            ):
+                card_sampling_methods["characteristics"].append(
+                    {
+                        "upstream_source":"",
+                        "total_data_sampled":"",
+                        "sample_size":"",
+                        "threshold_applied":"",
+                        "sampling_rate":"",
+                        "sample_mean":"",
+                        "sample_std":"",
+                        "sampling_distribution":"",
+                        "sampling_variation":"",
+                        "sample_statistic":"",
+                        "caption":"",
+                        "notes":""
+                    }
+                )
+                st.rerun()
+
+    with st.expander("Sampling Criteria", expanded=True):
+
+        with st.container(border=True):
+            st.markdown("Describe the criteria used to sample data from upstream sources.")
+
+            for i, criteria in enumerate(card_sampling_methods["sampling_criteria"]):
+                st.markdown(f"Sampling Criteria {i+1}")
+
+                col1, col2 = st.columns([0.2,0.8])
+
+                with col1:
+                    criteria["sampling_method"] = st.text_input(
+                        "Sampling Method",
+                        value=criteria["sampling_method"],
+                        key=f"sampling_criteria_method_{i}"
                     )
-                    card_sampling_methods["sampling_criteria"].pop(i)
-                    st.rerun()
-        if st.button("+ Add Sampling Criteria", key="sampling_criteria_add"):
-            card_sampling_methods["sampling_criteria"].append(
-                {"sampling_method": "", "summary": ""}
-            )
-            st.rerun()
+                with col2:
+                    criteria["summary"] = st.text_area(
+                        "Summary and notes",
+                        value=criteria["summary"],
+                        key=f"sampling_criteria_summary_{i}"
+                    )
+
+                if len(card_sampling_methods["sampling_criteria"]) > 0:
+                    if st.button("Remove", key=f"sampling_criteria_remove_{i}"):
+                        log.info(
+                            "[Data Card Editor] Removing sampling criteria: %s",
+                            criteria
+                        )
+                        card_sampling_methods["sampling_criteria"].pop(i)
+                        st.rerun()
+            if st.button("+ Add Sampling Criteria", key="sampling_criteria_add"):
+                card_sampling_methods["sampling_criteria"].append(
+                    {"sampling_method": "", "summary": ""}
+                )
+                st.rerun()
 
 def show_known_applications_benchmarks_tab():
     st.markdown("### Known Applications & Benchmarks")
@@ -2487,254 +2519,261 @@ def show_known_applications_benchmarks_tab():
 
     card_known_applications_benchmarks = state.card_json["known_applications_benchmarks"]
 
-    st.markdown("**ML Application(s)**")
+    with st.expander("ML Application(s)", expanded=True):
 
-    ml_applications = st.text_area(
-        "Provide a list of key ML tasks that the dataset has been used for.",
-        value=";".join(
-            card_known_applications_benchmarks["ml_applications"]
-        ),
-        key="ml_applications_input"
-    )
+        ml_applications = st.text_area(
+            "Provide a list of key ML tasks that the dataset has been used for.",
+            value=";".join(
+                card_known_applications_benchmarks["ml_applications"]
+            ),
+            key="ml_applications_input"
+        )
 
-    card_known_applications_benchmarks["ml_applications"] = (
-        ml_applications.replace(" ","").split(";") if ml_applications else []
-    )
+        card_known_applications_benchmarks["ml_applications"] = (
+            ml_applications.replace(" ","").split(";") if ml_applications else []
+        )
 
-    st.markdown("**Evaluation Result(s)**")
+    with st.expander("Evaluation Result(s)", expanded=True):
 
-    with st.container(border=True):
-        st.markdown("Provide the evaluation results from models that "
-                    "this dataset has been used in.")
+        with st.container(border=True):
+            st.markdown("Provide the evaluation results from models that "
+                        "this dataset has been used in.")
 
-        for i, result in enumerate(card_known_applications_benchmarks["evaluation_results"]):
-            st.markdown(f"Model {i+1}")
-            col1, col2, col3 = st.columns([0.2,0.3,0.5])
-            with col1:
-                result["model_name"] = st.text_input(
-                    "Model Name",
-                    value=result["model_name"],
-                    key=f"evaluation_result_model_name_{i}"
+            for i, result in enumerate(card_known_applications_benchmarks["evaluation_results"]):
+                st.markdown(f"Model {i+1}")
+                col1, col2, col3 = st.columns([0.2,0.3,0.5])
+                with col1:
+                    result["model_name"] = st.text_input(
+                        "Model Name",
+                        value=result["model_name"],
+                        key=f"evaluation_result_model_name_{i}"
+                    )
+                with col2:
+                    result["model_card_link"] = st.text_area(
+                        "Model Card link",
+                        value=result["model_card_link"],
+                        key=f"evaluation_result_model_card_link_{i}"
+                    )
+                with col3:
+                    result["evaluation_results"] = st.text_area(
+                        "Evaluation Results - Summarize here. Include links as appropriate.",
+                        value=result["evaluation_results"],
+                        key=f"evaluation_result_evaluation_results_{i}"
+                    )
+
+                col1, col2 = st.columns([0.5, 0.5])
+                with col1:
+                    show_caption(
+                        result,
+                        "Caption for the evaluation result (optional)",
+                        key=f"evaluation_result_caption_{i}"
+                    )
+                with col2:
+                    show_notes(
+                        result,
+                        ("Use additional notes to capture any other relevant "
+                        "information or considerations."),
+                        key=f"evaluation_results_notes_{i}"
+                    )
+
+                if len(card_known_applications_benchmarks["evaluation_results"]) > 0:
+                    if st.button("Remove", key=f"evaluation_result_remove_{i}"):
+                        log.info(
+                            "[Data Card Editor] Removing evaluation result: %s",
+                            result
+                        )
+                        card_known_applications_benchmarks["evaluation_results"].pop(i)
+                        st.rerun()
+
+            if st.button("+ Add Evaluation Result", key="evaluation_result_add"):
+                card_known_applications_benchmarks["evaluation_results"].append(
+                    {
+                        "model_name":"",
+                        "model_card_link":"",
+                        "evaluation_results":"",
+                        "caption":"",
+                        "notes":""
+                    }
                 )
-            with col2:
-                result["model_card_link"] = st.text_area(
-                    "Model Card link",
-                    value=result["model_card_link"],
-                    key=f"evaluation_result_model_card_link_{i}"
-                )
-            with col3:
-                result["evaluation_results"] = st.text_area(
-                    "Evaluation Results - Summarize here. Include links as appropriate.",
-                    value=result["evaluation_results"],
-                    key=f"evaluation_result_evaluation_results_{i}"
-                )
+                st.rerun()
 
-            col1, col2 = st.columns([0.5, 0.5])
-            with col1:
-                show_caption(
-                    result,
-                    "Caption for the evaluation result (optional)",
-                    key=f"evaluation_result_caption_{i}"
+    with st.expander("Evaluation Process(es)", expanded=True):
+
+        with st.container(border=True):
+            st.markdown("Provide a description of the evaluation process for"
+                        "the model's overall performance or the determination "
+                        "of how the dataset contributes to the model's performance.")
+
+            for i, process in enumerate(card_known_applications_benchmarks["evaluation_processes"]):
+                st.markdown(f"Model & Method {i+1}")
+
+                col1, col2 = st.columns([0.2,0.8])
+                with col1:
+                    process["model_name"] = st.text_input(
+                        "Model Name",
+                        value=process["model_name"],
+                        key=f"evaluation_process_model_name_{i}"
+                    )
+                with col2:
+                    process["method_used"] = st.text_area(
+                        "Method Used - Summarize here. Include links as appropriate.",
+                        value=process["method_used"],
+                        key=f"evaluation_process_method_used_{i}"
+                    )
+
+                process["process"] = st.text_area(
+                    "Process - Summarize here. Include links as appropriate.",
+                    value=process["process"],
+                    key=f"evaluation_process_process_{i}"
                 )
-            with col2:
+                process["factors"] = st.text_area(
+                    "Factors - Summarize here. Include links as appropriate.",
+                    value=process["factors"],
+                    key=f"evaluation_process_factors_{i}"
+                )
+                process["considerations"] = st.text_area(
+                    "Considerations - Summarize here. Include links as appropriate.",
+                    value=process["considerations"],
+                    key=f"evaluation_process_considerations_{i}"
+                )
+                process["results"] = st.text_area(
+                    "Results - Summarize here. Include links as appropriate.",
+                    value=process["results"],
+                    key=f"evaluation_process_results_{i}"
+                )
                 show_notes(
-                    result,
-                    ("Use additional notes to capture any other relevant "
+                    process,
+                    ("Use additional notes to capture any other relevant"
                     "information or considerations."),
-                    key=f"evaluation_results_notes_{i}"
+                    key=f"evaluation_process_notes_{i}"
                 )
 
-            if len(card_known_applications_benchmarks["evaluation_results"]) > 0:
-                if st.button("Remove", key=f"evaluation_result_remove_{i}"):
-                    log.info(
-                        "[Data Card Editor] Removing evaluation result: %s",
-                        result
+                if len(card_known_applications_benchmarks["evaluation_processes"]) > 0:
+                    if st.button("Remove", key=f"evaluation_process_remove_{i}"):
+                        log.info(
+                            "[Data Card Editor] Removing evaluation process: %s",
+                            process
+                        )
+                        card_known_applications_benchmarks["evaluation_processes"].pop(i)
+                        st.rerun()
+            if st.button("+ Add Evaluation Process", key="evaluation_process_add"):
+                card_known_applications_benchmarks["evaluation_processes"].append(
+                    {
+                        "model_name":"",
+                        "method_used":"",
+                        "process":"",
+                        "factors":"",
+                        "considerations":"",
+                        "results":"",
+                        "notes":""
+                    }
+                )
+                st.rerun()
+
+    with st.expander("Description(s) and Statistic(s)", expanded=True):
+
+        with st.container(border=True):
+            st.markdown("Provide a description of the model(s) and task(s) "
+                        "that this dataset has been used in.")
+
+            for i, description in enumerate(
+                card_known_applications_benchmarks["descriptions_and_statistics"]
+            ):
+                st.markdown(f"Model {i+1}")
+
+                col1, col2, col3 = st.columns([0.2,0.2,0.6])
+
+                with col1:
+                    description["model_name"] = st.text_input(
+                        "Model Name",
+                        value=description["model_name"],
+                        key=f"description_model_name_{i}"
                     )
-                    card_known_applications_benchmarks["evaluation_results"].pop(i)
-                    st.rerun()
-
-        if st.button("+ Add Evaluation Result", key="evaluation_result_add"):
-            card_known_applications_benchmarks["evaluation_results"].append(
-                {
-                    "model_name":"",
-                    "model_card_link":"",
-                    "evaluation_results":"",
-                    "caption":"",
-                    "notes":""
-                }
-            )
-            st.rerun()
-
-    st.markdown("**Evaluation Process(es)**")
-
-    with st.container(border=True):
-        st.markdown("Provide a description of the evaluation process for"
-                    "the model's overall performance or the determination "
-                    "of how the dataset contributes to the model's performance.")
-
-        for i, process in enumerate(card_known_applications_benchmarks["evaluation_processes"]):
-            st.markdown(f"Model & Method {i+1}")
-
-            col1, col2 = st.columns([0.2,0.8])
-            with col1:
-                process["model_name"] = st.text_input(
-                    "Model Name",
-                    value=process["model_name"],
-                    key=f"evaluation_process_model_name_{i}"
-                )
-            with col2:
-                process["method_used"] = st.text_area(
-                    "Method Used - Summarize here. Include links as appropriate.",
-                    value=process["method_used"],
-                    key=f"evaluation_process_method_used_{i}"
-                )
-
-            process["process"] = st.text_area(
-                "Process - Summarize here. Include links as appropriate.",
-                value=process["process"],
-                key=f"evaluation_process_process_{i}"
-            )
-            process["factors"] = st.text_area(
-                "Factors - Summarize here. Include links as appropriate.",
-                value=process["factors"],
-                key=f"evaluation_process_factors_{i}"
-            )
-            process["considerations"] = st.text_area(
-                "Considerations - Summarize here. Include links as appropriate.",
-                value=process["considerations"],
-                key=f"evaluation_process_considerations_{i}"
-            )
-            process["results"] = st.text_area(
-                "Results - Summarize here. Include links as appropriate.",
-                value=process["results"],
-                key=f"evaluation_process_results_{i}"
-            )
-            show_notes(
-                process,
-                ("Use additional notes to capture any other relevant"
-                 "information or considerations."),
-                key=f"evaluation_process_notes_{i}"
-            )
-
-            if len(card_known_applications_benchmarks["evaluation_processes"]) > 0:
-                if st.button("Remove", key=f"evaluation_process_remove_{i}"):
-                    log.info(
-                        "[Data Card Editor] Removing evaluation process: %s",
-                        process
+                with col2:
+                    description["model_card_link"] = st.text_area(
+                        "Model Card link",
+                        value=description["model_card_link"],
+                        key=f"description_model_card_link_{i}"
                     )
-                    card_known_applications_benchmarks["evaluation_processes"].pop(i)
-                    st.rerun()
-        if st.button("+ Add Evaluation Process", key="evaluation_process_add"):
-            card_known_applications_benchmarks["evaluation_processes"].append(
-                {
-                    "model_name":"",
-                    "method_used":"",
-                    "process":"",
-                    "factors":"",
-                    "considerations":"",
-                    "results":"",
-                    "notes":""
-                }
-            )
-            st.rerun()
-
-    st.markdown("Description(s) and Statistic(s)")
-
-    with st.container(border=True):
-        st.markdown("Provide a description of the model(s) and task(s) "
-                    "that this dataset has been used in.")
-
-        for i, description in enumerate(
-            card_known_applications_benchmarks["descriptions_and_statistics"]
-        ):
-            st.markdown(f"Model {i+1}")
-
-            col1, col2, col3 = st.columns([0.2,0.2,0.6])
-
-            with col1:
-                description["model_name"] = st.text_input(
-                    "Model Name",
-                    value=description["model_name"],
-                    key=f"description_model_name_{i}"
-                )
-            with col2:
-                description["model_card_link"] = st.text_area(
-                    "Model Card link",
-                    value=description["model_card_link"],
-                    key=f"description_model_card_link_{i}"
-                )
-            with col3:
-                description["model_description"] = st.text_area(
-                    "Model Description - Summarize here. Include links as appropriate.",
-                    value=description["model_description"],
-                    key=f"description_model_description_{i}"
-                )
-            show_notes(
-                description,
-                ("Use additional notes to capture any other relevant information or "
-                 "considerations."),
-                key=f"description_notes_{i}"
-            )
-
-            if len(card_known_applications_benchmarks["descriptions_and_statistics"]) > 0:
-                if st.button("Remove", key=f"description_remove_{i}"):
-                    log.info(
-                        "[Data Card Editor] Removing description and statistic: %s",
-                        description
+                with col3:
+                    description["model_description"] = st.text_area(
+                        "Model Description - Summarize here. Include links as appropriate.",
+                        value=description["model_description"],
+                        key=f"description_model_description_{i}"
                     )
-                    card_known_applications_benchmarks["descriptions_and_statistics"].pop(i)
-                    st.rerun()
-        if st.button("+ Add Description and Statistic", key="description_add"):
-            card_known_applications_benchmarks["descriptions_and_statistics"].append(
-                {
-                    "model_name":"",
-                    "model_card_link":"",
-                    "model_description":"",
-                    "notes":""
-                }
-            )
-            st.rerun()
-
-    st.markdown("**Expected Performance and Known Caveats**")
-
-    with st.container(border=True):
-        st.markdown("Provide a description of the expected performance"
-                    "and known caveats of the models for this dataset.")
-
-        for i, performance in enumerate(
-            card_known_applications_benchmarks["expected_performance_and_caveats"]
-        ):
-            st.markdown(f"Model {i+1}")
-
-            col1, col2, col3 = st.columns([0.2,0.4,0.4])
-            with col1:
-                performance["model_name"] = st.text_input(
-                    "Model Name",
-                    value=performance["model_name"],
-                    key=f"performance_model_name_{i}"
+                show_notes(
+                    description,
+                    ("Use additional notes to capture any other relevant information or "
+                    "considerations."),
+                    key=f"description_notes_{i}"
                 )
-            with col2:
-                performance["excepected_performance"] = st.text_area(
-                    "Expected Performance - Summarize here. Include links as appropriate.",
-                    value=performance["excepected_performance"],
-                    key=f"performance_excepected_performance_{i}"
+
+                if len(card_known_applications_benchmarks["descriptions_and_statistics"]) > 0:
+                    if st.button("Remove", key=f"description_remove_{i}"):
+                        log.info(
+                            "[Data Card Editor] Removing description and statistic: %s",
+                            description
+                        )
+                        card_known_applications_benchmarks["descriptions_and_statistics"].pop(i)
+                        st.rerun()
+            if st.button("+ Add Description and Statistic", key="description_add"):
+                card_known_applications_benchmarks["descriptions_and_statistics"].append(
+                    {
+                        "model_name":"",
+                        "model_card_link":"",
+                        "model_description":"",
+                        "notes":""
+                    }
                 )
-            with col3:
-                performance["known_caveats"] = st.text_area(
-                    "Known Caveats - Summarize here. Include links as appropriate.",
-                    # diagrams, visualizations, and tables as relevant.
-                    value=performance["known_caveats"],
-                    key=f"performance_known_caveats_{i}"
+                st.rerun()
+
+    with st.expander("Expected Performance and Known Caveats", expanded=True):
+
+        with st.container(border=True):
+            st.markdown("Provide a description of the expected performance"
+                        "and known caveats of the models for this dataset.")
+
+            for i, performance in enumerate(
+                card_known_applications_benchmarks["expected_performance_and_caveats"]
+            ):
+                st.markdown(f"Model {i+1}")
+
+                col1, col2, col3 = st.columns([0.2,0.4,0.4])
+                with col1:
+                    performance["model_name"] = st.text_input(
+                        "Model Name",
+                        value=performance["model_name"],
+                        key=f"performance_model_name_{i}"
+                    )
+                with col2:
+                    performance["excepected_performance"] = st.text_area(
+                        "Expected Performance - Summarize here. Include links as appropriate.",
+                        value=performance["excepected_performance"],
+                        key=f"performance_excepected_performance_{i}"
+                    )
+                with col3:
+                    performance["known_caveats"] = st.text_area(
+                        "Known Caveats - Summarize here. Include links as appropriate.",
+                        # diagrams, visualizations, and tables as relevant.
+                        value=performance["known_caveats"],
+                        key=f"performance_known_caveats_{i}"
+                    )
+                show_notes(
+                    performance,
+                    ("Use additional notes to capture any other relevant information or "
+                    "considerations."),
+                    key=f"performance_notes_{i}"
                 )
-            show_notes(
-                performance,
-                ("Use additional notes to capture any other relevant information or "
-                 "considerations."),
-                key=f"performance_notes_{i}"
-            )
 
 def show_terms_of_art_tab():
     st.markdown("### Terms of Art")
+
+    st.markdown("Use this space to include the expansions and definitions of any "
+                "acronyms, concepts, or terms of art used across the Data Card.")
+    st.markdown("Use standard definitions where possible. Include the source of the definition "
+                "where indicated. If you are using an interpretation, "
+                "adaptation, or modification of the standard definition for the purposes of your "
+                "Data Card or dataset, include your interpretation as well")
 
     terms = state.card_json["terms_of_art"]
 
