@@ -388,16 +388,20 @@
                     "description": ""
                 }
             ],
+            "intentional_notes": "",
             "unintentionally_collected": [
                 {
                     "field_name": "",
                     "description": ""
                 }
             ],
-            "notes": ""
+            "unintentional_notes": ""
         },
         "rationale": "",
-        "sources": [],
+        "sources": {
+            "list" : [],
+            "notes":""
+        },
         "methodology_details": [
             {
                 "human_attribute": "",
@@ -407,19 +411,20 @@
                 "notes": ""
             }
         ],
-        "distributions": {
-            "caption": "",
-            "notes": "",
-            "entries": [
-                {
-                    "human_attribute": "",
-                    "labels_or_classes": []
-                }
-            ]
-        },
+        "distributions": [
+            {
+                "human_attribute": "",
+                "labels": [""],
+                "statistics": [
+                    {"name": "Count", "values": [""]}
+                ],
+                "caption": "",
+                "notes": ""
+            }
+        ],
         "known_correlations": [
             {
-                "fields": [],
+                "fields": ["",""],
                 "description": "",
                 "impact_on_dataset_use": "",
                 "notes": ""

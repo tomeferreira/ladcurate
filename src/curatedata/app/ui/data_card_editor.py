@@ -627,6 +627,138 @@ def _show_version_maintenance_section(vm):
             key="prov_vm_changes_notes"
         )
 
+def _show_intentionality_section(label, key_prefix, items, notes_key, data):
+    st.markdown(f"**{label}**")
+    for i, item in enumerate(items):
+        with st.container(border=True):
+            col1, col2, col3 = st.columns([0.3, 0.6, 0.1])
+            with col1:
+                item["field_name"] = st.text_input(
+                    "Field Name", value=item["field_name"],
+                    key=f"{key_prefix}_field_name_{i}"
+                )
+            with col2:
+                item["description"] = st.text_input(
+                    "Description", value=item["description"],
+                    key=f"{key_prefix}_field_desc_{i}"
+                )
+            with col3:
+                if st.button("Remove", key=f"{key_prefix}_remove_{i}"):
+                    items.pop(i)
+                    st.rerun()
+    if st.button(f"+ Add {label} Field", key=f"{key_prefix}_add"):
+        items.append({"field_name": "", "description": ""})
+        st.rerun()
+    data[notes_key] = st.text_area(
+        "Use additional notes to capture any other relevant information or considerations.",
+        value=data[notes_key],
+        key=f"{key_prefix}_notes"
+    )
+
+def _show_distributions_section_human(data):
+    for i, dist in enumerate(data["distributions"]):
+        st.markdown(f"**Human Attribute {i + 1}**")
+        with st.container(border=True):
+
+            dist["human_attribute"] = st.text_input(
+                "Human Attribute (e.g. Gender, Age, Location)",
+                value=dist["human_attribute"],
+                key=f"dist_attr_{i}"
+            )
+
+            # --- Manage columns (labels/classes) ---
+            st.markdown("**Labels / Classes (columns)**")
+            for j, label in enumerate(dist["labels"]):
+                col1, col2 = st.columns([0.8, 0.2])
+                with col1:
+                    dist["labels"][j] = st.text_input(
+                        f"Label {j + 1}", value=label,
+                        key=f"dist_label_{i}_{j}"
+                    )
+                with col2:
+                    st.write("")
+                    st.write("")
+                    if st.button("Remove", key=f"dist_label_remove_{i}_{j}"):
+                        dist["labels"].pop(j)
+                        for stat in dist["statistics"]:
+                            stat["values"].pop(j)
+                        st.rerun()
+
+            if st.button("+ Add Label/Class", key=f"dist_label_add_{i}"):
+                dist["labels"].append("")
+                for stat in dist["statistics"]:
+                    stat["values"].append("")
+                st.rerun()
+
+            st.divider()
+
+            # --- Statistic rows ---
+            st.markdown("**Statistics (rows)**")
+
+            num_labels = len(dist["labels"])
+
+            for k, stat in enumerate(dist["statistics"]):
+                # Ensure values list stays in sync with labels
+                while len(stat["values"]) < num_labels:
+                    stat["values"].append("")
+                while len(stat["values"]) > num_labels:
+                    stat["values"].pop()
+
+                cols = st.columns([0.25] + [0.75 / max(num_labels, 1)] * num_labels)
+                with cols[0]:
+                    stat["name"] = st.text_input(
+                        "Statistic", value=stat["name"],
+                        key=f"dist_stat_name_{i}_{k}"
+                    )
+                for j in range(num_labels):
+                    with cols[j + 1]:
+                        stat["values"][j] = st.text_input(
+                            dist["labels"][j] or f"Label {j + 1}",
+                            value=stat["values"][j],
+                            key=f"dist_stat_val_{i}_{k}_{j}"
+                        )
+
+                if st.button("Remove row", key=f"dist_stat_remove_{i}_{k}"):
+                    dist["statistics"].pop(k)
+                    st.rerun()
+
+            if st.button("+ Add Statistic Row", key=f"dist_stat_add_{i}"):
+                dist["statistics"].append({
+                    "name": "",
+                    "values": [""] * num_labels
+                })
+                st.rerun()
+
+            st.divider()
+
+            dist["caption"] = st.text_input(
+                "Caption", value=dist["caption"],
+                placeholder="Provide a caption for the above table or visualization.",
+                key=f"dist_caption_{i}"
+            )
+            dist["notes"] = st.text_area(
+                "Additional Notes", value=dist["notes"],
+                key=f"dist_notes_{i}"
+            )
+
+            if st.button("Remove this Attribute Distribution", key=f"dist_remove_{i}"):
+                data["distributions"].pop(i)
+                st.rerun()
+
+    if st.button("+ Add Human Attribute Distribution", key="dist_add"):
+        data["distributions"].append(
+            {
+                "human_attribute": "",
+                "labels": [""],
+                "statistics": [
+                    {"name": "Count", "values": [""]}
+                ],
+                "caption": "",
+                "notes": ""
+            }
+        )
+        st.rerun()
+
 ### TABS CONTENT ###
 
 def show_summary_tab():
@@ -2118,7 +2250,293 @@ def show_provenance_tab():
 
 def show_human_and_other_sensitive_attributes_tab():
     st.markdown("### Human and Other Sensitive Attributes")
-    st.markdown("#### NOT YET IMPLEMENTED!")
+
+    card_human_and_other_sensitive_attributes = (
+        state.card_json["human_and_other_sensitive_attributes"]
+    )
+
+    with st.expander("Sensitive Human Attribute(s)", expanded=True):
+        if "human_attribute_options" not in state:
+            state.human_attribute_options = [
+                "Gender",
+                "Socio-economic status",
+                "Geography",
+                "Language",
+                "Age",
+                "Culture",
+                "Experience or Seniority"
+            ]
+
+        card_human_and_other_sensitive_attributes["sensitive_human_attributes"] = st.multiselect(
+            ("Select **all attributes** that are represented "
+             "(directly or indirectly) in the dataset."),
+            options=state.human_attribute_options,
+            default=card_human_and_other_sensitive_attributes["sensitive_human_attributes"],
+            key="sensitive_human_attributes_input"
+        )
+
+        custom = st.text_input(
+            "Add custom sensitive human attribute",
+            placeholder="Type and press Enter",
+            key="custom_sensitive_human_attribute_input"
+        )
+        if custom and custom not in state.human_attribute_options:
+            log.info("[Data Card Editor] Adding custom sensitive human attribute: %s", custom)
+            state.human_attribute_options.append(custom)
+            st.rerun()
+
+    with st.expander("Intentionality", expanded=True):
+        st.markdown("List fields in the dataset that contain human attributes, and"
+                    "specify if their collection was intentional or unintentional.")
+
+        _show_intentionality_section(
+            "Intentionally Collected Attributes",
+            "intentionally_col",
+            card_human_and_other_sensitive_attributes["intentionality"]["intentionally_collected"],
+            "intentional_notes",
+            card_human_and_other_sensitive_attributes["intentionality"]
+        )
+        _show_intentionality_section(
+            "Unintentionally Collected Attributes",
+            "unintentionally_col",
+            card_human_and_other_sensitive_attributes["intentionality"]["unintentionally_collected"],
+            "unintentional_notes",
+            card_human_and_other_sensitive_attributes["intentionality"]
+        )
+
+    with st.expander("Rationale", expanded=True):
+        card_human_and_other_sensitive_attributes["rationale"] = st.text_area(
+            ("Describe the motivation, rationale, considerations or approaches"
+             "that caused this dataset to include the indicated human attributes."),
+            value=card_human_and_other_sensitive_attributes["rationale"],
+            key="sensitive_human_attributes_rationale_input"
+        )
+
+    with st.expander("Source(s)", expanded=True):
+        st.markdown("List the sources of the human attributes.")
+        sources = card_human_and_other_sensitive_attributes["sources"]["list"]
+        for i, attribute in enumerate(sources):
+            col1, col2, col3 = st.columns([0.45, 0.45, 0.1])
+            with col1:
+                sources["attribute"] = st.text_input(
+                    f"Attribute {i+1}",
+                    value=attribute,
+                    key=f"sensitive_human_attribute_source_{i}"
+                )
+            with col2:
+                sources["source"] = st.text_input(
+                    f"Source for Attribute {i+1}",
+                    value=sources["source"],
+                    key=f"sensitive_human_attribute_source_source_{i}"
+                )
+            with col3:
+                st.write("")
+                st.write("")
+                if len(sources) > 0:
+                    if st.button(
+                        "Remove",
+                        key=f"sensitive_human_attribute_source_remove_{i}"
+                    ):
+                        log.info(
+                            "[Data Card Editor] Removing source: %s for sensitive human attribute: %s",
+                            sources["source"], attribute
+                        )
+                        sources.pop(i)
+                        st.rerun()
+        if st.button("+ Add Source", key="sensitive_human_attribute_source_add"):
+            sources.append({"attribute": "", "source": ""})
+            st.rerun()
+        show_notes(
+            card_human_and_other_sensitive_attributes["sources"],
+            ("Use additional notes to capture any other relevant information or considerations."),
+            key="sensitive_human_attributes_sources_notes"
+        )
+
+    with st.expander("Methodology Detail(s)", expanded=True):
+        st.markdown("Describe the methods used to collect human attributes in the dataset.")
+        for i, detail in enumerate(
+            card_human_and_other_sensitive_attributes["methodology_details"]
+        ):
+            st.markdown(f"Methodology Detail {i+1}")
+            detail["human_attribute"] = st.text_input(
+                f"Human Attribute for Methodology Detail {i+1}",
+                value=detail["human_attribute"],
+                key=f"methodology_detail_human_attribute_{i}"
+            )
+            detail["collection_method"] = st.text_area(
+                "Describe the collection method here. Include links where necessary",
+                value=detail["collection_method"],
+                key=f"methodology_detail_collection_method_{i}"
+            )
+            detail["collection_task"] = st.text_area(
+                "Describe the task here. Include links where necessary",
+                value=detail["collection_task"],
+                key=f"methodology_detail_collection_task_{i}"
+            )
+            with st.container(border=True):
+                for j, platform in enumerate(detail["platforms_tools_or_libraries"]):
+                    col1, col2, col3 = st.columns([0.45, 0.45, 0.1])
+                    with col1:
+                        platform["name"] = st.text_input(
+                            "Platform, tools, or libraries",
+                            value=platform["name"],
+                            key=f"methodology_detail_platform_{i}_{j}"
+                        )
+                    with col2:
+                        platform["description"] = st.text_area(
+                            "Write description here",
+                            value=platform["description"],
+                            key=f"methodology_detail_platform_description_{i}_{j}"
+                        )
+                    with col3:
+                        st.write("")
+                        st.write("")
+                        if st.button(
+                            "Remove",
+                            key=f"methodology_detail_platform_remove_{i}_{j}"
+                        ):
+                            log.info(
+                                "[Data Card Editor] Removing platform/tool/library: %s for methodology detail: %s",
+                                platform["name"], detail
+                            )
+                            detail["platforms_tools_or_libraries"].pop(j)
+                            st.rerun()
+                if st.button(
+                    f"+ Add Platform, Tool, or Library for Methodology Detail {i+1}",
+                    key=f"methodology_detail_platform_add_{i}"
+                ):
+                    detail["platforms_tools_or_libraries"].append({"name": "", "description": ""})
+                    st.rerun()
+            show_notes(
+                detail,
+                ("Use additional notes to capture any other relevant "
+                 "information or considerations."),
+                key=f"methodology_detail_{i}_notes"
+            )
+
+    with st.expander("Distribution(s)", expanded=True):
+        st.markdown("Provide basic descriptive statistics for each human attribute, "
+                    "noting key takeaways in the caption.")
+
+        _show_distributions_section_human(card_human_and_other_sensitive_attributes)
+
+    with st.expander("Known Correlations", expanded=True):
+        st.markdown("Describe any known correlations with the indicated sensitive "
+                    "attributes in this dataset.")
+
+        for i, correlation in enumerate(
+            card_human_and_other_sensitive_attributes["known_correlations"]
+        ):
+            st.markdown(f"Known Correlation {i+1}")
+            col1, col2 = st.columns([0.5, 0.5])
+            with col1:
+                correlation["fields"][0] = st.text_input(
+                    f"Field 1 of Known Correlation {i+1}",
+                    value=correlation["fields"][0],
+                    key=f"known_correlation_{i}_field_1"
+                )
+            with col2:
+                correlation["fields"][1] = st.text_input(
+                    f"Field 2 of Known Correlation {i+1}",
+                    value=correlation["fields"][1],
+                    key=f"known_correlation_{i}_field_2"
+                )
+            correlation["description"] = st.text_area(
+                "Summarize here.",
+                value=correlation["description"],
+                key=f"known_correlation_{i}_description"
+            )
+            correlation["impact_on_dataset_use"] = st.text_area(
+                "Summarize here.",
+                value=correlation["impact_on_dataset_use"],
+                key=f"known_correlation_{i}_impact_on_use"
+            )
+            show_notes(
+                correlation,
+                ("Use additional notes to capture any other relevant information or considerations."),
+                key=f"known_correlation_{i}_notes"
+            )
+            if st.button(
+                f"Remove Known Correlation {i+1}",
+                key=f"known_correlation_remove_{i}"
+            ):
+                log.info(
+                    "[Data Card Editor] Removing known correlation: %s",
+                    correlation
+                )
+                card_human_and_other_sensitive_attributes["known_correlations"].pop(i)
+                st.rerun()
+        if st.button("+ Add Known Correlation", key="known_correlation_add"):
+            card_human_and_other_sensitive_attributes["known_correlations"].append(
+                {"fields": ["", ""], "description": "", "impact_on_dataset_use": "", "notes": ""}
+            )
+            st.rerun()
+
+    with st.expander("Risk(s) and Mitigation(s)", expanded=True):
+        st.markdown("Summarize systemic or residual risks, performance expectations, "
+                    "trade-offs and caveats because of human attributes in this dataset.")
+
+        for i, risk in enumerate(
+            card_human_and_other_sensitive_attributes["risks_and_mitigations"]
+        ):
+            st.markdown(f"Risk and Mitigation {i+1}")
+            col1, col2 = st.columns([0.2, 0.8])
+            with col1:
+                risk["human_attribute"] = st.text_input(
+                    f"Human Attribute for Risk and Mitigation {i+1}",
+                    value=risk["human_attribute"],
+                    key=f"risk_and_mitigation_human_attribute_{i}"
+                )
+            with col2:
+                risk["summary"] = st.text_area(
+                    f"Summary for Risk and Mitigation {i+1}",
+                    value=risk["summary"],
+                    key=f"risk_and_mitigation_summary_{i}"
+                )
+            for j, entry in enumerate(risk["risk_entries"]):
+                col1, col2, col3 = st.columns([0.45, 0.45, 0.1])
+                with col1:
+                    entry["type"] = st.text_input(
+                        f"Risk type, Entry {j+1}",
+                        value=entry["type"],
+                        key=f"risk_and_mitigation_{i}_entry_{j}_type"
+                    )
+                with col2:
+                    entry["description_mitigations"] = st.text_area(
+                        "Description + Mitigations",
+                        value=entry["description_mitigations"],
+                        key=f"risk_and_mitigation_{i}_entry_{j}_description_mitigations"
+                    )
+                with col3:
+                    st.write("")
+                    st.write("")
+                    if st.button(
+                        "Remove",
+                        key=f"risk_and_mitigation_{i}_entry_remove_{j}"
+                    ):
+                        log.info(
+                            "[Data Card Editor] Removing risk and mitigation entry: %s for risk and mitigation: %s",
+                            entry, risk
+                        )
+                        risk["risk_entries"].pop(j)
+                        st.rerun()
+            if st.button(
+                f"+ Add Risk and Mitigation Entry for Risk and Mitigation {i+1}",
+                key=f"risk_and_mitigation_{i}_entry_add"
+            ):
+                risk["risk_entries"].append({"type": "", "description_mitigations": ""})
+                st.rerun()
+            risk["tradeoffs_caveats_and_considerations"] = st.text_area(
+                "Trade-offs, caveats, & other considerations",
+                value=risk["tradeoffs_caveats_and_considerations"],
+                key=f"risk_and_mitigation_{i}_tradeoffs_caveats_and_considerations"
+            )
+            show_notes(
+                risk,
+                ("Use additional notes to capture any other "
+                "relevant information or considerations."),
+                key=f"risk_and_mitigation_{i}_notes"
+            )
 
 def show_extended_use_tab():
     st.markdown("### Extended Use")
