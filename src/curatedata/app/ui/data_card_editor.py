@@ -7,7 +7,7 @@ from components.caption_notes import show_caption, show_notes
 log = logging.getLogger("streamlit_app")
 state = st.session_state
 
-### HELPETS ###
+### HELPERS ###
 
 def _show_distribution_section(label, key_prefix, data):
     """
@@ -67,6 +67,564 @@ def _show_distribution_section(label, key_prefix, data):
             ("Use additional notes to capture any other relevant "
              f"information or considerations about the {label} distribution."),
             f"{key_prefix}_notes_input"
+        )
+
+if "collection_methods_options" not in state:
+     state.collection_methods_options = [
+        "API", "Artificially Generated", "Crowdsourced - Paid",
+        "Crowdsourced - Volunteer", "Vendor Collection Efforts",
+        "Scraped or Crawled", "Survey, forms, or polls",
+        "Taken from other existing datasets", "Unknown",
+        "To be determined"
+    ]
+
+if "primary_modalities" not in state:
+    state.primary_modalities = [
+        "Image Data", "Text Data", "Tabular Data", "Audio Data",
+        "Video Data", "Time Series", "Graph Data", "Geospatial Data",
+        "Unknown", "Multimodal (please specify)", "Others (please specify)"
+    ]
+
+if "update_frequencies" not in state:
+    state.update_frequencies = [
+        "Yearly", "Quarterly", "Monthly", "Biweekly", "Weekly",
+        "Daily", "Hourly", "Static", "Others (please specify)"
+    ]
+
+if "cadence_options" not in state:
+    state.cadence_options = [
+        "Static", "Streamed", "Dynamic", "Others (please specify)"
+    ]
+
+if "cadence_options_vm" not in state:
+    state.cadence_options_vm = [
+        "Yearly", "Quarterly", "Monthly", "Biweekly",
+        "Weekly", "Daily", "Hourly", "Static", "Others (please specify)"
+    ]
+
+if "status_options" not in state:
+    state.status_options = ["Actively Maintained", "Limited Maintenance", "Deprecated"]
+
+def _show_collection_section(collection):
+    st.markdown("#### Collection")
+
+    # --- Method(s) Used ---
+    with st.expander("Method(s) Used", expanded=True):
+        collection["methods_used"] = st.multiselect(
+            "Select **all applicable** methods used to collect data:",
+            options=state.collection_methods_options,
+            default=collection["methods_used"],
+            key="prov_methods_used"
+        )
+        custom = st.text_input(
+            "Add custom method not listed above (optional)",
+            key="prov_methods_used_custom"
+        )
+        if custom and custom not in state.collection_methods_options:
+            state.collection_methods_options.append(custom)
+            st.session_state["prov_methods_used_custom"] = ""
+            st.rerun()
+
+    # --- Methodology Details ---
+    with st.expander("Methodology Detail(s)", expanded=True):
+        st.markdown("Provide a description of each collection method used.")
+        for i, method in enumerate(collection["methodologies"]):
+            st.markdown(f"**Collection Method {i + 1}**")
+            with st.container(border=True):
+                method["collection_type"] = st.text_input(
+                    "Collection Type", value=method["collection_type"],
+                    key=f"prov_method_type_{i}"
+                )
+                method["source"] = st.text_area(
+                    "Source (include links where available)", value=method["source"],
+                    key=f"prov_method_source_{i}"
+                )
+                method["platform"] = st.text_area(
+                    "Platform name, description & links)", value=method["platform"],
+                    key=f"prov_method_platform_{i}"
+                )
+                method["is_sensitive"] = st.radio(
+                    "Is this source considered sensitive or high-risk?",
+                    options=["Yes", "No"],
+                    index=["Yes", "No"].index(method["is_sensitive"]),
+                    horizontal=True,
+                    key=f"prov_method_sensitive_{i}"
+                )
+                method["dates_of_collection"] = st.text_input(
+                    "Dates of Collection (MMM YYYY – MMM YYYY)",
+                    value=method["dates_of_collection"],
+                    key=f"prov_method_dates_{i}"
+                )
+
+                modality = st.selectbox(
+                    "Primary Modality of Collection Data",
+                    options=state.primary_modalities,
+                    index=state.primary_modalities.index(method["primary_modality"]) if method["primary_modality"] in state.primary_modalities else 0,
+                    key=f"prov_method_modality_{i}"
+                )
+                method["primary_modality"] = modality
+                if modality in ("Multimodal (please specify)", "Others (please specify)"):
+                    method["primary_modality_other"] = st.text_input(
+                        "Please specify", value=method["primary_modality_other"],
+                        key=f"prov_method_modality_other_{i}"
+                    )
+
+                freq = st.selectbox(
+                    "Update Frequency for Collected Data",
+                    options=state.update_frequencies,
+                    index=state.update_frequencies.index(method["update_frequency"]) if method["update_frequency"] in state.update_frequencies else 0,
+                    key=f"prov_method_freq_{i}"
+                )
+                method["update_frequency"] = freq
+                if freq == "Others (please specify)":
+                    method["update_frequency_other"] = st.text_input(
+                        "Please specify", value=method["update_frequency_other"],
+                        key=f"prov_method_freq_other_{i}"
+                    )
+
+                st.markdown("**Additional Links**")
+                method["links"]["access_policy"] = st.text_input(
+                    "Access Policy URL", value=method["links"]["access_policy"],
+                    key=f"prov_method_link_access_{i}"
+                )
+                method["links"]["wipeout_policy"] = st.text_input(
+                    "Wipeout Policy URL", value=method["links"]["wipeout_policy"],
+                    key=f"prov_method_link_wipeout_{i}"
+                )
+                method["links"]["retention_policy"] = st.text_input(
+                    "Retention Policy URL", value=method["links"]["retention_policy"],
+                    key=f"prov_method_link_retention_{i}"
+                )
+
+                show_notes(
+                    method,
+                    ("Use additional notes to capture any other relevant information or "
+                     "considerations about this collection method."),
+                    f"prov_method_notes_{i}"
+                )
+
+                if st.button("Remove this Method", key=f"prov_method_remove_{i}"):
+                    collection["methodologies"].pop(i)
+                    st.rerun()
+
+        if st.button("+ Add Collection Method", key="prov_method_add"):
+            collection["methodologies"].append(
+                {
+                    "collection_type": "",
+                    "source": "",
+                    "platform": "",
+                    "is_sensitive": "No",
+                    "dates_of_collection": "",
+                    "primary_modality": "",
+                    "primary_modality_other": "",
+                    "update_frequency": "",
+                    "update_frequency_other": "",
+                    "links": {
+                        "access_policy": "",
+                        "wipeout_policy": "",
+                        "retention_policy": ""
+                    },
+                    "notes": ""
+                }
+            )
+            st.rerun()
+
+    # --- Source Descriptions ---
+    with st.expander("Source Description(s)", expanded=True):
+        st.markdown("Provide a description of each upstream source of data.")
+        for i, src in enumerate(collection["source_descriptions"]):
+            st.markdown(f"**Source {i + 1}**")
+            with st.container(border=True):
+                src["source"] = st.text_area(
+                    "Source description (include links, examples, metrics, visualizations)",
+                    value=src["source"], key=f"prov_src_desc_{i}"
+                )
+                if st.button("Remove", key=f"prov_src_remove_{i}"):
+                    collection["source_descriptions"].pop(i)
+                    st.rerun()
+
+        collection["source_descriptions"][-1]["notes"] = st.text_area(
+            "Additional Notes", 
+            value=collection["source_descriptions"][-1].get("notes", ""),
+            key="prov_src_notes"
+        )
+        if st.button("+ Add Source", key="prov_src_add"):
+            collection["source_descriptions"].append({"source": "", "notes": ""})
+            st.rerun()
+
+    # --- Collection Cadence ---
+    with st.expander("Collection Cadence", expanded=True):
+        collection["cadence"] = st.multiselect(
+            "Select **all applicable**",
+            options=state.cadence_options ,
+            default=collection["cadence"],
+            key="prov_cadence"
+        )
+        if "Others (please specify)" in collection["cadence"]:
+            collection["cadence_other"] = st.text_input(
+                "Please specify other cadence",
+                value=collection.get("cadence_other", ""),
+                key="prov_cadence_other"
+            )
+
+    # --- Data Integration ---
+    with st.expander("Data Integration", expanded=True):
+        st.markdown("List all fields collected from different sources, and specify if"
+                    "they were included or excluded from the dataset.")
+        for i, integ in enumerate(collection["data_integrations"]):
+            st.markdown(f"**Source {i + 1}**")
+            with st.container(border=True):
+                integ["source"] = st.text_input(
+                    "Source", value=integ["source"],
+                    key=f"prov_integ_source_{i}"
+                )
+
+                st.markdown("Included Fields")
+                for j, field in enumerate(integ["included_fields"]):
+                    col1, col2, col3 = st.columns([0.3, 0.6, 0.1])
+                    with col1:
+                        field["name"] = st.text_input(
+                            "Field Name", value=field["name"],
+                            key=f"prov_integ_inc_name_{i}_{j}"
+                        )
+                    with col2:
+                        field["description"] = st.text_input(
+                            "Description", value=field["description"],
+                            key=f"prov_integ_inc_desc_{i}_{j}"
+                        )
+                    with col3:
+                        st.write("")
+                        st.write("")
+                        if st.button("Remove", key=f"prov_integ_inc_remove_{i}_{j}"):
+                            integ["included_fields"].pop(j)
+                            st.rerun()
+                if st.button("+ Add Included Field", key=f"prov_integ_inc_add_{i}"):
+                    integ["included_fields"].append({"name": "", "description": ""})
+                    st.rerun()
+                integ["included_notes"] = st.text_area(
+                    "Additional Notes (Included)",
+                    value=integ["included_notes"],
+                    key=f"prov_integ_inc_notes_{i}"
+                )
+
+                st.markdown("**Excluded Fields**")
+                for j, field in enumerate(integ["excluded_fields"]):
+                    col1, col2, col3 = st.columns([0.3, 0.6, 0.1])
+                    with col1:
+                        field["name"] = st.text_input(
+                            "Field Name", value=field["name"],
+                            key=f"prov_integ_exc_name_{i}_{j}"
+                        )
+                    with col2:
+                        field["description"] = st.text_input(
+                            "Description", value=field["description"],
+                            key=f"prov_integ_exc_desc_{i}_{j}"
+                        )
+                    with col3:
+                        st.write("")
+                        st.write("")
+                        if st.button("Remove", key=f"prov_integ_exc_remove_{i}_{j}"):
+                            integ["excluded_fields"].pop(j)
+                            st.rerun()
+                if st.button("+ Add Excluded Field", key=f"prov_integ_exc_add_{i}"):
+                    integ["excluded_fields"].append({"name": "", "description": ""})
+                    st.rerun()
+                integ["excluded_notes"] = st.text_area(
+                    "Additional Notes (Excluded)", value=integ["excluded_notes"],
+                    key=f"prov_integ_exc_notes_{i}"
+                )
+
+                if st.button("Remove this Source", key=f"prov_integ_remove_{i}"):
+                    collection["data_integrations"].pop(i)
+                    st.rerun()
+
+        if st.button("+ Add Source", key="prov_integ_add"):
+            collection["data_integrations"].append(
+                {
+                    "source": "",
+                    "included_fields": [{"name": "", "description": ""}],
+                    "included_notes": "",
+                    "excluded_fields": [{"name": "", "description": ""}],
+                    "excluded_notes": ""
+                }
+            )
+            st.rerun()
+
+    # --- Data Processing ---
+    with st.expander("Data Processing", expanded=True):
+        st.markdown("Summarize how data from different sources or methods aggregated,"
+                    "processed, or connected.")
+        for i, proc in enumerate(collection["data_processings"]):
+            st.markdown(f"**Processing Entry {i + 1}**")
+            with st.container(border=True):
+                proc["collection_method_or_source"] = st.text_input(
+                    "Collection Method or Source", value=proc["collection_method_or_source"],
+                    key=f"prov_proc_method_{i}"
+                )
+                proc["description"] = st.text_area(
+                    "Description (include links)", value=proc["description"],
+                    key=f"prov_proc_desc_{i}"
+                )
+                proc["methods"] = st.text_area(
+                    "Methods Employed (include links)", value=proc["methods"],
+                    key=f"prov_proc_methods_{i}"
+                )
+                proc["tools"] = st.text_area(
+                    "Tools or Libraries (include links)", value=proc["tools"],
+                    key=f"prov_proc_tools_{i}"
+                )
+                show_notes(
+                    proc,
+                    ("Use additional notes to capture any other relevant information or "
+                     "considerations about this data processing step."),
+                    f"prov_proc_notes_{i}"
+                )
+                if st.button("Remove", key=f"prov_proc_remove_{i}"):
+                    collection["data_processings"].pop(i)
+                    st.rerun()
+
+        if st.button("+ Add Processing Entry", key="prov_proc_add"):
+            collection["data_processings"].append(
+                {
+                    "collection_method_or_source": "",
+                    "description": "",
+                    "methods": "",
+                    "tools": "",
+                    "notes": ""
+                }
+            )
+            st.rerun()
+
+def _show_criteria_subsection(label, key_prefix, items, notes_key, data):
+    st.markdown(f"**{label}**")
+    for i, item in enumerate(items):
+        with st.container(border=True):
+            item["method_or_source"] = st.text_input(
+                "Collection Method or Source", value=item["method_or_source"],
+                key=f"{key_prefix}_method_{i}"
+            )
+            item["summary"] = st.text_area(
+                f"{label} Summary (include links)", value=item["summary"],
+                key=f"{key_prefix}_summary_{i}"
+            )
+            if st.button("Remove", key=f"{key_prefix}_remove_{i}"):
+                items.pop(i)
+                st.rerun()
+
+    if st.button(f"+ Add {label} Entry", key=f"{key_prefix}_add"):
+        items.append({"method_or_source": "", "summary": ""})
+        st.rerun()
+
+    data[notes_key] = st.text_area(
+        "Use additional notes to capture any other relevant information or considerations.",
+        value=data[notes_key],
+        key=f"{key_prefix}_notes"
+    )
+
+def _show_collection_criteria_section(criteria):
+    st.markdown("#### Collection Criteria")
+
+    with st.expander("Data Selection", expanded=True):
+        st.markdown("Summarize the data selection criteria.")
+        _show_criteria_subsection(
+            "Data Selection", "prov_sel",
+            criteria["data_selection"], "data_selection_notes", criteria
+        )
+
+    with st.expander("Data Inclusion", expanded=True):
+        st.markdown("Summarize the data inclusion criteria.")
+        _show_criteria_subsection(
+            "Data Inclusion", "prov_inc",
+            criteria["data_inclusion"], "data_inclusion_notes", criteria
+        )
+
+    with st.expander("Data Exclusion", expanded=True):
+        st.markdown("Summarize the data exclusion criteria.")
+        _show_criteria_subsection(
+            "Data Exclusion", "prov_exc",
+            criteria["data_exclusion"], "data_exclusion_notes", criteria
+        )
+
+def _show_relationship_subsection(label, key_prefix, items, notes_key, data):
+    for i, item in enumerate(items):
+        with st.container(border=True):
+            item["source_type"] = st.text_input(
+                "Source Type", value=item["source_type"],
+                key=f"{key_prefix}_type_{i}"
+            )
+            item["summary"] = st.text_area(
+                "Summary (include links)", value=item["summary"],
+                key=f"{key_prefix}_summary_{i}"
+            )
+            if st.button("Remove", key=f"{key_prefix}_remove_{i}"):
+                items.pop(i)
+                st.rerun()
+
+    if st.button(f"+ Add {label} Entry", key=f"{key_prefix}_add"):
+        items.append({"source_type": "", "summary": ""})
+        st.rerun()
+
+    if notes_key:
+        data[notes_key] = st.text_area(
+            "Use additional notes to capture any other relevant information or considerations.",
+            value=data[notes_key],
+            key=f"{key_prefix}_notes"
+        )
+
+def _show_relationship_to_source_section(rel):
+    st.subheader("Relationship to Source")
+
+    with st.expander("Use & Utility(ies)", expanded=True):
+        st.markdown("Describe how the resulting dataset is aligned with the purposes,"
+                    "motivations, or intended use of the upstream source(s).")
+        _show_relationship_subsection(
+            "Use & Utility", "prov_use",
+            rel["use_utilities"], "use_notes", rel
+        )
+
+    with st.expander("Benefit and Value(s)", expanded=True):
+        st.markdown("Summarize the benefits of the resulting dataset to its consumers,"
+                    "compared to the upstream source(s).")
+        _show_relationship_subsection(
+            "Benefit", "prov_ben",
+            rel["benefits"], "benefits_notes", rel
+        )
+
+    with st.expander("Limitation(s) and Trade-Off(s)", expanded=True):
+        st.markdown("What are the limitations of the resulting dataset to its consumers, "
+                    "compared to the upstream source(s)? Break down by source type.")
+        _show_relationship_subsection(
+            "Limitation", "prov_lim",
+            rel["limitations"], None, rel
+        )
+
+def _show_version_maintenance_section(vm):
+    st.subheader("Version and Maintenance")
+    st.info("Fill this next row if this is not the first version of the dataset, "
+            "and there is no data card available for the first version")
+
+    with st.expander("First Version", expanded=True):
+        st.markdown("Provide a **basic description of the first version** of this dataset.")
+        fv = vm["first_version"]
+        col1, col2 = st.columns(2)
+        with col1:
+            fv["release_date"] = st.text_input(
+                "Release Date (MM/YYYY)", value=fv["release_date"],
+                key="prov_vm_release_date"
+            )
+            fv["size"] = st.text_input(
+                "Size of Dataset", value=fv["size"],
+                key="prov_vm_size"
+            )
+        with col2:
+            fv["link"] = st.text_input(
+                "Link to Dataset", value=fv["link"],
+                key="prov_vm_link"
+            )
+            fv["num_instances"] = st.text_input(
+                "Number of Instances", value=fv["num_instances"],
+                key="prov_vm_instances"
+            )
+        fv["status"] = st.selectbox(
+            "Status",
+            options=state.status_options,
+            index=state.status_options.index(fv["status"]),
+            key="prov_vm_status"
+        )
+        vm["first_version_notes"] = st.text_area(
+            "Notes and Caveats", value=vm["first_version_notes"],
+            key="prov_vm_fv_notes"
+        )
+        vm["first_version_additional_notes"] = st.text_area(
+            "Additional Notes", value=vm["first_version_additional_notes"],
+            key="prov_vm_fv_add_notes"
+        )
+
+    with st.expander("Note(s) and Caveat(s)", expanded=True):
+        st.markdown("Summarize the caveats or nuances of the first version of this "
+                    "dataset that may affect the use of the current version.")
+        vm["notes_and_caveats"]["text"] = st.text_area(
+            ("Summarize the caveats or nuances of the first version of this"
+             "dataset that may affect the use of the current version."),
+            value=vm["notes_and_caveats"]["text"],
+            key="prov_vm_notes_caveats"
+        )
+        show_notes(
+            vm["notes_and_caveats"],
+            ("Use additional notes to capture any other relevant information or"
+             "considerations about the caveats and nuances of the first version."),
+            "prov_vm_notes_caveats_add"
+        )        
+
+    with st.expander("Cadence", expanded=True):
+        cadence = st.selectbox(
+            "Select **one**:",
+            options=state.cadence_options_vm,
+            index=state.cadence_options_vm.index(vm["cadence"])
+                  if vm["cadence"] in state.cadence_options_vm else 0,
+            key="prov_vm_cadence"
+        )
+        vm["cadence"] = cadence
+        if cadence == "Others (please specify)":
+            vm["cadence_other"] = st.text_input(
+                "Please specify", value=vm.get("cadence_other", ""),
+                key="prov_vm_cadence_other"
+            )
+
+    with st.expander("Last and Next Update(s)", expanded=True):
+        st.markdown("Please describe the update schedule")
+        col1, col2 = st.columns(2)
+        with col1:
+            vm["last_update"] = st.text_input(
+                "Date of Last Update (DD/MM/YYYY)", value=vm["last_update"],
+                key="prov_vm_last_update"
+            )
+            vm["total_affected"] = st.text_input(
+                "Total Data Points Affected", value=vm["total_affected"],
+                key="prov_vm_total_affected"
+            )
+            vm["points_updated"] = st.text_input(
+                "Data Points Updated", value=vm["points_updated"],
+                key="prov_vm_points_updated"
+            )
+        with col2:
+            vm["next_update"] = st.text_input(
+                "Date of Next Update (DD/MM/YYYY)", value=vm["next_update"],
+                key="prov_vm_next_update"
+            )
+            vm["points_added"] = st.text_input(
+                "Data Points Added", value=vm["points_added"],
+                key="prov_vm_points_added"
+            )
+            vm["points_removed"] = st.text_input(
+                "Data Points Removed", value=vm["points_removed"],
+                key="prov_vm_points_removed"
+            )
+
+    with st.expander("Changes on Update(s)", expanded=True):
+        st.markdown("Summarize the changes that occur when the dataset is refreshed.")
+        for i, change in enumerate(vm["changes_on_update"]):
+            with st.container(border=True):
+                change["source_type"] = st.text_input(
+                    "Source Type", value=change["source_type"],
+                    key=f"prov_vm_change_type_{i}"
+                )
+                change["summary"] = st.text_area(
+                    "Summary (include links)", value=change["summary"],
+                    key=f"prov_vm_change_summary_{i}"
+                )
+                if st.button("Remove", key=f"prov_vm_change_remove_{i}"):
+                    vm["changes_on_update"].pop(i)
+                    st.rerun()
+
+        if st.button("+ Add Change Entry", key="prov_vm_change_add"):
+            vm["changes_on_update"].append({"source_type": "", "summary": ""})
+            st.rerun()
+
+        vm["changes_notes"] = st.text_area(
+            ("Use additional notes to capture any other relevant information or"
+             "considerations."), value=vm["changes_notes"],
+            key="prov_vm_changes_notes"
         )
 
 ### TABS CONTENT ###
@@ -1518,7 +2076,13 @@ def show_access_retention_wipeout_tab():
 
 def show_provenance_tab():
     st.markdown("### Provenance")
-    st.markdown("#### NOT YET IMPLEMENTED!")
+
+    card_prov = state.card_json["provenance"]
+
+    _show_collection_section(card_prov["collection"])
+    _show_collection_criteria_section(card_prov["collection_criteria"])
+    _show_relationship_to_source_section(card_prov["relationship_to_source"])
+    _show_version_maintenance_section(card_prov["version_maintenance"])
 
 def show_human_and_other_sensitive_attributes_tab():
     st.markdown("### Human and Other Sensitive Attributes")

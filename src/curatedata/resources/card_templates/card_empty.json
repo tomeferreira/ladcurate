@@ -248,16 +248,18 @@
     "provenance": {
         "collection": {
             "methods_used": [],
-            "methodology_details": [
+            "methodologies": [
                 {
                     "collection_type": "",
                     "source": "",
                     "platform": "",
-                    "is_sensitive_or_high_risk": null,
+                    "is_sensitive": "No",
                     "dates_of_collection": "",
                     "primary_modality": "",
+                    "primary_modality_other": "",
                     "update_frequency": "",
-                    "additional_links": {
+                    "update_frequency_other": "",
+                    "links": {
                         "access_policy": "",
                         "wipeout_policy": "",
                         "retention_policy": ""
@@ -265,67 +267,116 @@
                     "notes": ""
                 }
             ],
-            "source_descriptions": [],
-            "collection_cadence": "",
-            "data_integration": [
+            "source_descriptions": [
+                {
+                    "source": "",
+                    "notes": ""
+                }
+            ],
+            "cadence": [],
+            "data_integrations": [
                 {
                     "source": "",
                     "included_fields": [
                         {
-                            "field_name": "",
+                            "name": "",
                             "description": ""
                         }
                     ],
+                    "included_notes": "",
                     "excluded_fields": [
                         {
-                            "field_name": "",
+                            "name": "",
                             "description": ""
                         }
                     ],
-                    "notes": ""
+                    "excluded_notes": ""
                 }
             ],
-            "data_processing": [
+            "data_processings": [
                 {
                     "collection_method_or_source": "",
                     "description": "",
-                    "methods_employed": "",
-                    "tools_or_libraries": "",
+                    "methods": "",
+                    "tools": "",
                     "notes": ""
                 }
             ]
         },
         "collection_criteria": {
-            "data_selection": [],
-            "data_inclusion": [],
-            "data_exclusion": [],
-            "notes": ""
+            "data_selection": [
+                {
+                    "method_or_source": "",
+                    "summary": ""
+                }
+            ],
+            "data_selection_notes": "",
+            "data_inclusion": [
+                {
+                    "method_or_source": "",
+                    "summary": ""
+                }
+            ],
+            "data_inclusion_notes": "",
+            "data_exclusion": [
+                {
+                    "method_or_source": "",
+                    "summary": ""
+                }
+            ],
+            "data_exclusion_notes": ""
         },
         "relationship_to_source": {
-            "use_and_utilities": [],
-            "benefits_and_values": [],
-            "limitations_and_tradeoffs": []
+            "use_utilities": [
+                {
+                    "source_type": "",
+                    "summary": ""
+                }
+            ],
+            "use_notes": "",
+            "benefits": [
+                {
+                    "source_type": "",
+                    "summary": ""
+                }
+            ],
+            "benefits_notes": "",
+            "limitations": [
+                {
+                    "source_type": "",
+                    "summary": ""
+                }
+            ]
         },
-        "version_and_maintenance": {
+        "version_maintenance": {
             "first_version": {
                 "release_date": "",
-                "link_to_dataset": "",
-                "status": "",
-                "size_of_dataset": "",
-                "number_of_instances": null
+                "link": "",
+                "status": "Actively Maintained",
+                "size": "",
+                "num_instances": ""
             },
-            "notes_and_caveats": "",
+            "first_version_notes": "",
+            "first_version_additional_notes": "",
+            "notes_and_caveats": {
+                "text":"",
+                "notes":""
+            },
             "cadence": "",
-            "last_and_next_updates": {
-                "date_of_last_update": "",
-                "total_data_points_affected": null,
-                "data_points_updated": null,
-                "data_points_added": null,
-                "data_points_removed": null,
-                "date_of_next_update": ""
-            },
-            "changes_on_updates": [],
-            "notes": ""
+            "cadence_other": "",
+            "last_update": "",
+            "total_affected": "",
+            "points_updated": "",
+            "points_added": "",
+            "points_removed": "",
+            "next_update": "",
+            "changes_on_update": [
+                {
+                    "source_type": "",
+                    "summary": ""
+                }
+            ],
+            "changes_notes": ""
         }
     },
     "human_and_other_sensitive_attributes": {
