@@ -849,11 +849,13 @@ def show_example_of_data_points_tab():
         key="typical_data_point_idx"
     )
 
-    state.card_json["example_of_data_points"]["typical_data_point"]["example"] = (
-        df.loc[typical_idx].to_dict() if typical_idx in df.index else {}
-    )
+    if typical_idx is not None:
 
-    st.dataframe(df.loc[[typical_idx]], width='stretch', hide_index=True)
+        state.card_json["example_of_data_points"]["typical_data_point"]["example"] = (
+            df.loc[typical_idx].to_dict() if typical_idx in df.index else {}
+        )
+
+        st.dataframe(df.loc[[typical_idx]], width='stretch', hide_index=True)
 
     state.card_json["example_of_data_points"]["typical_data_point"]["summary"] = st.text_area(
         "Describe what makes the point typical.",
@@ -1190,7 +1192,7 @@ def show_access_retention_wipeout_tab():
     with st.container(border=True):
         st.markdown("List and summarize any access control lists associated with this dataset."
                     " Include links where necessary.")
-        access_control_lists = card_access_retention_wipeout["access_control_lists"]["lists"]
+        access_control_lists = card_access["access_control_lists"]["lists"]
 
         for i, acl in enumerate(access_control_lists):
             col1, col2 = st.columns(2)
@@ -1216,7 +1218,7 @@ def show_access_retention_wipeout_tab():
             st.rerun()
 
         show_notes(
-            card_access_retention_wipeout["access_control_lists"],
+            card_access["access_control_lists"],
             ("Use additional notes to capture any other information "
             "relevant to accessing the dataset."),
             key="access_control_lists_notes"
@@ -1482,7 +1484,128 @@ def show_validation_types_tab():
 
 def show_sampling_methods_tab():
     st.markdown("### Sampling Methods")
-    st.markdown("#### NOT YET IMPLEMENTED!")
+
+    card_sampling_methods = state.card_json["sampling_methods"]
+
+    st.markdown("**Method(s) Used**")
+
+    if "method_used_options" not in state:
+        state.method_used_options = [
+            "Cluster Sampling",
+            "Haphazard Sampling",
+            "Multi-stage Sampling",
+            "Random Sampling",
+            "Retrospective Sampling",
+            "Stratified Sampling",
+            "Systematic Sampling",
+            "Weighted Sampling",
+            "Unknown",
+            "Unsampled"
+        ]
+
+    card_sampling_methods["method_used"] = st.multiselect(
+        "Select **all applicable** methods used in the creation of this dataset:",
+        options=state.method_used_options,
+        default=card_sampling_methods["method_used"],
+        key="sampling_methods_methods_used_input"
+    )
+    custom = st.text_input(
+        "Add custom sampling method",
+        placeholder="Type and press Enter",
+        key="custom_sampling_method_input"
+    )
+    if custom and custom not in state.method_used_options:
+        log.info("[Data Card Editor] Adding custom sampling method: %s", custom)
+        state.method_used_options.append(custom)
+        st.rerun()
+
+    st.markdown("**Characteristic(s)**")
+
+    with st.container(border=True):
+        st.markdown("Provide characteristics of each sampling method used.")
+
+        for i, method in enumerate(card_sampling_methods["characteristics"]):
+            st.markdown(f"Sampling Method {i+1}")
+
+            df = pd.DataFrame(list(method.items()), columns=["Field", "Value"])
+
+            edited_df = st.data_editor(
+                df,
+                column_config={
+                    "Field": st.column_config.TextColumn(disabled=True),
+                    "Value": st.column_config.TextColumn(),
+                },
+                width="stretch",
+                hide_index=True
+            )
+            method = dict(zip(edited_df["Field"], edited_df["Value"]))
+
+            if len(card_sampling_methods["characteristics"]) > 0:
+                if st.button("Remove", key=f"sampling_method_characteristic_remove_{i}"):
+                    log.info(
+                        "[Data Card Editor] Removing sampling method characteristic: %s",
+                        method
+                    )
+                    card_sampling_methods["characteristics"].pop(i)
+                    st.rerun()
+        if st.button(
+            "+ Add Sampling Method Characteristic",
+            key="sampling_method_characteristic_add"
+        ):
+            card_sampling_methods["characteristics"].append(
+                {
+                    "upstream_source":"",
+                    "total_data_sampled":"",
+                    "sample_size":"",
+                    "threshold_applied":"",
+                    "sampling_rate":"",
+                    "sample_mean":"",
+                    "sample_std":"",
+                    "sampling_distribution":"",
+                    "sampling_variation":"",
+                    "sample_statistic":"",
+                    "caption":"",
+                    "notes":""
+                }
+            )
+            st.rerun()
+
+    st.markdown("**Sampling Criteria**")
+
+    with st.container(border=True):
+        st.markdown("Describe the criteria used to sample data from upstream sources.")
+
+        for i, criteria in enumerate(card_sampling_methods["sampling_criteria"]):
+            st.markdown(f"Sampling Criteria {i+1}")
+
+            col1, col2 = st.columns([0.2,0.8])
+
+            with col1:
+                criteria["sampling_method"] = st.text_input(
+                    "Sampling Method",
+                    value=criteria["sampling_method"],
+                    key=f"sampling_criteria_method_{i}"
+                )
+            with col2:
+                criteria["summary"] = st.text_area(
+                    "Summary and notes",
+                    value=criteria["summary"],
+                    key=f"sampling_criteria_summary_{i}"
+                )
+            
+            if len(card_sampling_methods["sampling_criteria"]) > 0:
+                if st.button("Remove", key=f"sampling_criteria_remove_{i}"):
+                    log.info(
+                        "[Data Card Editor] Removing sampling criteria: %s",
+                        criteria
+                    )
+                    card_sampling_methods["sampling_criteria"].pop(i)
+                    st.rerun()
+        if st.button("+ Add Sampling Criteria", key="sampling_criteria_add"):
+            card_sampling_methods["sampling_criteria"].append(
+                {"sampling_method": "", "summary": ""}
+            )
+            st.rerun()
 
 def show_known_applications_benchmarks_tab():
     st.markdown("### Known Applications & Benchmarks")
