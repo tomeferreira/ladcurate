@@ -502,22 +502,65 @@
         }
     },
     "validation_types": {
-        "method_types": [],
-        "validation_details": [
+        "methods": [],
+        "breakdowns":[
             {
-                "method": "",
-                "description": "",
-                "validation_results": "",
+                "validation_type":"",
+                "n_data_points_validated":"",
+                "fields_validated":[
+                    {
+                        "field":"",
+                        "count":""
+                    }
+                ],
+                "caption":""
+            }
+        ],
+        "description":[
+            {
+                "validation_type":"",
+                "method":"",
+                "platforms":[],
+                "validation_results":"",
+                "notes":""
+            }
+        ],
+        "description_of_human_validators":{
+            "characteristics":{
+                "validation_type":"",
+                "unique_validators":"",
+                "n_per_validator":"",
+                "average_cost":"",
+                "training_provided":"",
+                "expertise_required":""
+            },
+            "descriptions":[
+                {
+                    "validation_type":"",
+                    "validator_description":"",
+                    "training_provided":"",
+                    "validator_selection_criteria":"",
+                    "notes":""
+                }
+            ],
+            "languages":{
+                "validation_type": "",
+                "items": [{"name": "", "percentage": 0.0}],
+                "caption": "",
+                "notes": ""
+            },
+            "locations":{
+                "validation_type": "",
+                "items": [{"name": "", "percentage": 0.0}],
+                "caption": "",
+                "notes": ""
+            },
+            "genders":{
+                "validation_type": "",
+                "items": [{"name": "", "percentage": 0.0}],
                 "caption": "",
                 "notes": ""
             }
-        ],
-        "human_validators": {
-            "validator_description": "",
-            "training_provided": "",
-            "validator_selection_criteria": "",
-            "caption": "",
-            "notes": ""
         }
     },
     "sampling_methods": {

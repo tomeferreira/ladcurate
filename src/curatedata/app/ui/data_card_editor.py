@@ -9,7 +9,65 @@ state = st.session_state
 
 ### HELPETS ###
 
+def _show_distribution_section(label, key_prefix, data):
+    """
+    Data structure expected:
+    {
+        "validation_type": "",
+        "items": [{"name": "", "percentage": 0.0}],
+        "caption": "",
+        "notes": ""
+    }
+    """
+    st.markdown(f"**{label}**")
+    with st.container(border=True):
 
+        data["validation_type"] = st.text_input(
+            "Validation Type",
+            value=data["validation_type"],
+            key=f"{key_prefix}_validation_type"
+        )
+
+        st.markdown(f"**{label} Distribution**")
+
+        for i, item in enumerate(data["items"]):
+            col1, col2, col3 = st.columns([0.5, 0.3, 0.2])
+            with col1:
+                item["name"] = st.text_input(
+                    label,
+                    value=item["name"],
+                    key=f"{key_prefix}_item_name_{i}"
+                )
+            with col2:
+                item["percentage"] = st.number_input(
+                    "Percentage (%)",
+                    min_value=0.0,
+                    max_value=100.0,
+                    value=item["percentage"],
+                    key=f"{key_prefix}_item_pct_{i}"
+                )
+            with col3:
+                st.write("")
+                st.write("")
+                if st.button("Remove", key=f"{key_prefix}_remove_{i}"):
+                    data["items"].pop(i)
+                    st.rerun()
+
+        if st.button(f"+ Add {label}", key=f"{key_prefix}_add"):
+            data["items"].append({"name": "", "percentage": 0.0})
+            st.rerun()
+
+        show_caption(
+            data,
+            f"Caption for the {label} distribution table (optional)",
+            f"{key_prefix}_caption_input"
+        )
+        show_notes(
+            data,
+            ("Use additional notes to capture any other relevant "
+             f"information or considerations about the {label} distribution."),
+            f"{key_prefix}_notes_input"
+        )
 
 ### TABS CONTENT ###
 
@@ -1480,7 +1538,258 @@ def show_annotations_labeling_tab():
 
 def show_validation_types_tab():
     st.markdown("### Validation Types")
-    st.markdown("#### NOT YET IMPLEMENTED!")
+
+    st.info("Fill this section if the data in the dataset was validated during "
+            "or after the creation of your dataset.")
+
+    card_validation_types = state.card_json["validation_types"]
+
+    st.markdown("**Method(s)**")
+
+    if "validation_method_options" not in state:
+        state.validation_method_options = [
+            "Data Type Validation",
+            "Range and Constraint Validation",
+            "Code/cross-reference Validation",
+            "Structured Validation",
+            "Consistency Validation",
+            "Not Validated"
+        ]
+
+    card_validation_types["methods"] = st.multiselect(
+        "Select **all applicable**:",
+        options=state.validation_method_options,
+        default=card_validation_types["methods"],
+        key="validation_methods_input"
+    )
+
+    custom = st.text_input(
+        "Add custom validation method",
+        placeholder="Type and press Enter",
+        key="custom_validation_method_input"
+    )
+    if custom and custom not in state.validation_method_options:
+        log.info("[Data Card Editor] Adding custom validation method: %s", custom)
+        state.validation_method_options.append(custom)
+        st.rerun()
+
+    st.markdown("**Breakdown(s)**")
+
+    with st.container(border=True):
+        st.markdown("Provide a description of the fields and data points that were validated.")
+
+        for i, breakdown in enumerate(card_validation_types["breakdowns"]):
+            breakdown["validation_type"] = st.text_input(
+                f"Validation Type for Breakdown {i+1}",
+                value=breakdown["validation_type"],
+                key=f"validation_breakdown_type_{i}"
+            )
+            breakdown["n_data_points_validated"] = st.text_input(
+                f"Number of Data Points Validated for Breakdown {i+1}",
+                value=breakdown["n_data_points_validated"],
+                key=f"validation_breakdown_n_data_points_{i}"
+            )
+            for j, field in enumerate(breakdown["fields_validated"]):
+                col1, col2, col3 = st.columns([0.4, 0.4, 0.2])
+                with col1:
+                    field["field"] = st.text_input(
+                        f"Field {j+1} Validated for Breakdown {i+1}",
+                        value=field["field"],
+                        key=f"validation_breakdown_{i}_field_{j}"
+                    )
+                with col2:
+                    field["count"] = st.text_input(
+                        f"Number of Data Points with Field {j+1} Validated for Breakdown {i+1}",
+                        value=field["count"],
+                        key=f"validation_breakdown_{i}_field_{j}_count"
+                    )
+                with col3:
+                    st.write("")
+                    st.write("")
+                    if len(breakdown["fields_validated"]) > 0:
+                        if st.button(
+                            "Remove",
+                            key=f"validation_breakdown_{i}_field_remove_{j}"
+                        ):
+                            log.info(
+                                "[Data Card Editor] Removing validated field: %s from breakdown: %s",
+                                field, breakdown
+                            )
+                            breakdown["fields_validated"].pop(j)
+                            st.rerun()
+            if st.button(
+                f"+ Add Validated Field for Breakdown {i+1}",
+                key=f"validation_breakdown_{i}_field_add"
+            ):
+                breakdown["fields_validated"].append({"field": "", "count": ""})
+                st.rerun()
+            if len(card_validation_types["breakdowns"]) > 0:
+                if st.button("Remove", key=f"validation_breakdown_remove_{i}"):
+                    log.info(
+                        "[Data Card Editor] Removing validation breakdown: %s",
+                        breakdown
+                    )
+                    card_validation_types["breakdowns"].pop(i)
+                    st.rerun()
+            show_caption(
+                breakdown,
+                ("Use additional notes to capture any other"
+                 "relevant information or considerations."),
+                key=f"validation_breakdown_{i}_notes"
+            )
+        if st.button("+ Add Validation Breakdown", key="validation_breakdown_add"):
+            card_validation_types["breakdowns"].append(
+                {"validation_type": "", "n_data_points_validated": "", "fields_validated": [], "caption": "" }
+            )
+            st.rerun()
+
+    st.markdown("**Description(s)**")
+
+    with st.container(border=True):
+        st.markdown("Provide a description of the methods used to validate the dataset.")
+        for i, description in enumerate(card_validation_types["description"]):
+            st.markdown(f"Validation Description {i+1}")
+            description["validation_type"] = st.text_input(
+                f"Validation Type for Description {i+1}",
+                value=description["validation_type"],
+                key=f"validation_description_type_{i}"
+            )
+            description["method"] = st.text_area(
+                f"Method Description for Description {i+1}",
+                value=description["method"],
+                key=f"validation_description_method_{i}"
+            )
+            for j, platform in enumerate(description["platforms"]):
+                col1, col2 = st.columns([0.8, 0.2])
+                with col1:
+                    platform = st.text_input(
+                        f"Platform {j+1} Used for Description {i+1}",
+                        value=platform,
+                        key=f"validation_description_{i}_platform_{j}"
+                    )
+                with col2:
+                    if len(description["platforms"]) > 0:
+                        if st.button(
+                            "Remove",
+                            key=f"validation_description_{i}_platform_remove_{j}"
+                        ):
+                            log.info(
+                                "[Data Card Editor] Removing validation description platform: %s from description: %s",
+                                platform, description
+                            )
+                            description["platforms"].pop(j)
+                            st.rerun()
+            if st.button(
+                f"+ Add Platform for Description {i+1}",
+                key=f"validation_description_{i}_platform_add"
+            ):
+                description["platforms"].append("")
+                st.rerun()
+            description["validation_results"] = st.text_area(
+                f"Validation Results for Description {i+1}",
+                value=description["validation_results"],
+                key=f"validation_description_results_{i}"
+            )
+            show_notes(
+                description,
+                ("Use additional notes to capture any other"
+                 "relevant information or considerations."),
+                key=f"validation_description_{i}_notes"
+            )
+
+    st.markdown("#### Description of Human Validators")
+
+    card_description_of_human_validators = card_validation_types["description_of_human_validators"]
+
+    st.info("Fill this section if the dataset was validated using human validators")
+
+    st.markdown("**Characteristic(s)**")
+
+    with st.container(border=True):
+        st.markdown("Provide characteristics of the validator pool(s). Use additional "
+                    "notes to capture any other relevant information or considerations.")
+        characteristics = card_description_of_human_validators["characteristics"]
+        characteristics["validation_type"] = st.text_input(
+            "Validation Type for Human Validators",
+            value=characteristics["validation_type"],
+            key="human_validators_characteristics_validation_type_input"
+        )
+        characteristics["unique_validators"] = st.text_input(
+            "Number of Unique Validators",
+            value=characteristics["unique_validators"],
+            key="human_validators_characteristics_unique_validators_input"
+        )
+        characteristics["n_per_validator"] = st.text_input(
+            "Number of Data Points Validated per Validator",
+            value=characteristics["n_per_validator"],
+            key="human_validators_characteristics_n_per_validator_input"
+        )
+        characteristics["average_cost"] = st.text_input(
+            "Average cost/task/validator",
+            value=characteristics["average_cost"],
+            key="human_validators_characteristics_average_cost_input"
+        )
+        characteristics["training_provided"] = st.text_input(
+            "Training provided to human validators (Y/N)",
+            value=characteristics["training_provided"],
+            key="human_validators_characteristics_training_provided_input"
+        )
+        characteristics["expertise_required"] = st.text_input(
+            "Expertise required of human validators (Y/N)",
+            value=characteristics["expertise_required"],
+            key="human_validators_characteristics_expertise_required_input"
+        )
+
+    st.markdown("**Description(s)**")
+
+    with st.container(border=True):
+        st.markdown("Provide a brief description of the validator pool(s). Use additional "
+                    "notes to capture any other relevant information or considerations.")
+
+        for i, description in enumerate(card_description_of_human_validators["descriptions"]):
+            st.markdown(f"Description {i+1}")
+            description["validation_type"] = st.text_input(
+                f"Validation Type for Description {i+1}",
+                value=description["validation_type"],
+                key=f"human_validators_description_validation_type_{i}"
+            )
+            description["validator_description"] = st.text_area(
+                f"Description of Validator Pool for Description {i+1}",
+                value=description["validator_description"],
+                key=f"human_validators_description_validator_description_{i}"
+            )
+            description["training_provided"] = st.text_area(
+                f"Training provided to Validators for Description {i+1}",
+                value=description["training_provided"],
+                key=f"human_validators_description_training_provided_{i}"
+            )
+            description["validator_selection_criteria"] = st.text_area(
+                f"Validator Selection Criteria for Description {i+1}",
+                value=description["validator_selection_criteria"],
+                key=f"human_validators_description_validator_selection_criteria_{i}"
+            )
+            show_notes(
+                description,
+                ("Use additional notes to capture any other "
+                 "relevant information or considerations."),
+                key=f"human_validators_description_{i}_notes"
+            )
+
+    _show_distribution_section(
+        "Language(s)",
+        "lang",
+        card_description_of_human_validators["languages"]
+    )
+    _show_distribution_section(
+        "Location(s)",
+        "loc",
+        card_description_of_human_validators["locations"]
+    )
+    _show_distribution_section(
+        "Gender(s)",
+        "gen",
+        card_description_of_human_validators["genders"]
+    )
 
 def show_sampling_methods_tab():
     st.markdown("### Sampling Methods")
@@ -1592,7 +1901,7 @@ def show_sampling_methods_tab():
                     value=criteria["summary"],
                     key=f"sampling_criteria_summary_{i}"
                 )
-            
+
             if len(card_sampling_methods["sampling_criteria"]) > 0:
                 if st.button("Remove", key=f"sampling_criteria_remove_{i}"):
                     log.info(
