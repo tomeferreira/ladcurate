@@ -527,26 +527,302 @@
     },
     "transformations": {
         "synopsis": {
-            "transformation_types": [],
-            "library_or_tools_used": [],
-            "notes": ""
-        },
-        "transformation_details": [
+            "types_applied": [],
+            "fields_transformed": [
             {
                 "transformation_type": "",
-                "description": "",
-                "methods_employed": "",
-                "tools_or_libraries": "",
-                "results": "",
-                "caption": "",
+                "fields": [
+                {
+                    "name": "",
+                    "source": "",
+                    "target": ""
+                }
+                ],
                 "notes": ""
             }
-        ],
-        "human_review": {
-            "reviewed": null,
-            "reviewer_description": "",
-            "review_criteria": "",
-            "notes": ""
+            ],
+            "libraries_methods": [
+            {
+                "transformation_type": "",
+                "method": "",
+                "platforms": [
+                {
+                    "name": "",
+                    "description": ""
+                }
+                ],
+                "results": "",
+                "notes": ""
+            }
+            ]
+        },
+        "breakdown": {
+            "cleaning_missing_values": {
+            "summary": "",
+            "fields": [
+                {
+                "name": "",
+                "count": ""
+                }
+            ],
+            "methods": {
+                "summary": "",
+                "platforms": [
+                {
+                    "name": "",
+                    "description": ""
+                }
+                ]
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+                ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": [
+                {
+                "type": "",
+                "description": ""
+                }
+            ],
+            "human_oversight": "",
+            "additional_considerations": ""
+            },
+            "cleaning_mismatched_values": {
+            "summary": "",
+            "fields": [
+                {
+                "name": "",
+                "count": ""
+                }
+            ],
+            "methods": {
+                "summary": "",
+                "platforms": [
+                {
+                    "name": "",
+                    "description": ""
+                }
+                ]
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+                ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": [
+                {
+                "type": "",
+                "description": ""
+                }
+            ],
+            "human_oversight": "",
+            "additional_considerations": ""
+            },
+            "anomalies": {
+            "summary": "",
+            "fields": [
+                {
+                "name": "",
+                "count": ""
+                }
+            ],
+            "methods": {
+                "summary": "",
+                "platforms": [
+                {
+                    "name": "",
+                    "description": ""
+                }
+                ]
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+                ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": [
+                {
+                "type": "",
+                "description": ""
+                }
+            ],
+            "human_oversight": "",
+            "additional_considerations": ""
+            },
+            "dimensionality_reduction": {
+            "summary": "",
+            "fields": [
+                {
+                "name": "",
+                "count": ""
+                }
+            ],
+            "methods": {
+                "summary": "",
+                "platforms": [
+                {
+                    "name": "",
+                    "description": ""
+                }
+                ]
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+                ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": [
+                {
+                "type": "",
+                "description": ""
+                }
+            ],
+            "human_oversight": "",
+            "additional_considerations": ""
+            },
+            "joining_input_sources": {
+            "summary": "",
+            "fields": [
+                {
+                "name": "",
+                "count": ""
+                }
+            ],
+            "methods": {
+                "summary": "",
+                "platforms": [
+                {
+                    "name": "",
+                    "description": ""
+                }
+                ]
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+                ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": [
+                {
+                "type": "",
+                "description": ""
+                }
+            ],
+            "human_oversight": "",
+            "additional_considerations": ""
+            },
+            "redaction_anonymization": {
+            "summary": "",
+            "fields": [
+                {
+                "name": "",
+                "count": ""
+                }
+            ],
+            "methods": {
+                "summary": "",
+                "platforms": [
+                {
+                    "name": "",
+                    "description": ""
+                }
+                ]
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+                ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": [
+                {
+                "type": "",
+                "description": ""
+                }
+            ],
+            "human_oversight": "",
+            "additional_considerations": ""
+            },
+            "others": {
+            "summary": "",
+            "fields": [
+                {
+                "name": "",
+                "count": ""
+                }
+            ],
+            "methods": {
+                "summary": "",
+                "platforms": [
+                {
+                    "name": "",
+                    "description": ""
+                }
+                ]
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+                ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": [
+                {
+                "type": "",
+                "description": ""
+                }
+            ],
+            "human_oversight": "",
+            "additional_considerations": ""
+            }
         }
     },
     "annotations_labeling": {

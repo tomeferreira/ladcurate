@@ -1164,7 +1164,7 @@ def _show_use_in_ml_or_ai_systems(data):
 
         for i, key in enumerate(data["distributions"]["table"]):
             data["distributions"]["table"][key] = edited_df.loc[i, "Number of data points"]
-        
+
         show_caption(
             data["distributions"],
             "Provide a caption for the above table or visualization.",
@@ -1237,19 +1237,6 @@ def _show_use_in_ml_or_ai_systems(data):
 
     with st.expander("Split Statistics", expanded=True):
 
-        data["split_statistics"] = {
-                "table": [
-                    {
-                        "statistic": "Count",
-                        "train": "",
-                        "test": "",
-                        "validation": "",
-                        "dev": ""
-                    }
-                ],
-                "caption": ""
-            }
-
         data["split_statistics"]["table"] = st.data_editor(
             pd.DataFrame(data["split_statistics"]["table"]),
             column_config={
@@ -1263,12 +1250,186 @@ def _show_use_in_ml_or_ai_systems(data):
             width='stretch',
             num_rows="dynamic",
             key="split_statistics_table"
-        )
+        ).to_dict(orient="records")
 
         data["split_statistics"]["caption"] = st.text_input(
             "Caption", value=data["split_statistics"]["caption"],
             key="split_statistics_caption"
         )
+
+def _render_breakdown_section(label, key, data):
+    """Renders the repeated breakdown block for each transformation type."""
+
+    with st.expander(label, expanded=False):
+
+        section = data["breakdown"][key]
+
+        with st.expander("Summary", expanded=True):
+            section["summary"] = st.text_area(
+                "Summarize here. Include links where available.",
+                value=section["summary"],
+                key=f"trans_{key}_summary",
+                label_visibility="collapsed"
+            )
+
+        # Fields
+        with st.expander("Fields", expanded=True):
+            for i, field in enumerate(section["fields"]):
+                c1, c2, c3 = st.columns([2, 2, 1])
+                field["name"] = c1.text_input(
+                    "Field Name",
+                    value=field["name"],
+                    key=f"trans_{key}_field_name_{i}"
+                )
+                field["count"] = c2.text_input(
+                    "Count or Description",
+                    value=field["count"],
+                    key=f"trans_{key}_field_count_{i}"
+                )
+                if c3.button("Remove", key=f"trans_{key}_field_remove_{i}"):
+                    section["fields"].pop(i)
+                    st.rerun()
+            if st.button("+ Add Field", key=f"trans_{key}_field_add"):
+                section["fields"].append({"name": "", "count": ""})
+                st.rerun()
+
+        # Methods
+        with st.expander("Method(s) Used", expanded=True):
+            section["methods"]["summary"] = st.text_area(
+                "Methods summary",
+                value=section["methods"]["summary"],
+                key=f"trans_{key}_methods_summary",
+                label_visibility="collapsed"
+            )
+            st.markdown("*Platforms, tools, or libraries*")
+            for i, platform in enumerate(section["methods"]["platforms"]):
+                c1, c2, c3 = st.columns([2, 3, 1])
+                platform["name"] = c1.text_input(
+                    "Name",
+                    value=platform["name"],
+                    key=f"trans_{key}_plat_name_{i}"
+                )
+                platform["description"] = c2.text_input(
+                    "Description",
+                    value=platform["description"],
+                    key=f"trans_{key}_plat_desc_{i}"
+                )
+                if c3.button("Remove", key=f"trans_{key}_plat_remove_{i}"):
+                    section["methods"]["platforms"].pop(i)
+                    st.rerun()
+            if st.button("+ Add Platform", key=f"trans_{key}_plat_add"):
+                section["methods"]["platforms"].append({"name": "", "description": ""})
+                st.rerun()
+
+        # Comparative Summary
+        with st.expander("Comparative Summary", expanded=True):
+            section["comparative"]["summary"] = st.text_area(
+                "Comparative summary",
+                value=section["comparative"]["summary"],
+                key=f"trans_{key}_comp_summary",
+                label_visibility="collapsed"
+            )
+            section["comparative"]["table"] = st.data_editor(
+                pd.DataFrame(section["comparative"]["table"]),
+                column_config={
+                    "field": st.column_config.TextColumn("Field Name"),
+                    "before": st.column_config.TextColumn("Before"),
+                    "after": st.column_config.TextColumn("After"),
+                },
+                hide_index=True,
+                width='stretch',
+                num_rows="dynamic",
+                key=f"trans_{key}_comp_table"
+            ).to_dict(orient="records")
+            show_caption(
+                section["comparative"],
+                "Provide a caption for the above table or visualization.",
+                f"trans_{key}_comp_caption"
+            )
+            show_notes(
+                section["comparative"],
+                "Additional Notes",
+                f"trans_{key}_comp_notes"
+            )
+
+        # Risks
+        with st.expander("Residual & Other Risk(s)", expanded=True):
+            for i, risk in enumerate(section["risks"]):
+                c1, c2, c3 = st.columns([2, 4, 1])
+                risk["type"] = c1.text_input(
+                    "Risk Type",
+                    value=risk["type"],
+                    key=f"trans_{key}_risk_type_{i}"
+                )
+                risk["description"] = c2.text_input(
+                    "Description + Mitigations",
+                    value=risk["description"],
+                    key=f"trans_{key}_risk_desc_{i}"
+                )
+                if c3.button("Remove", key=f"trans_{key}_risk_remove_{i}"):
+                    section["risks"].pop(i)
+                    st.rerun()
+            if st.button("+ Add Risk", key=f"trans_{key}_risk_add"):
+                section["risks"].append({"type": "", "description": ""})
+                st.rerun()
+
+        # Human Oversight
+        with st.expander("Human Oversight Measure(s)", expanded=True):
+            section["human_oversight"] = st.text_area(
+                "Human oversight- Summarize here",
+                value=section["human_oversight"],
+                key=f"trans_{key}_oversight",
+                label_visibility="collapsed"
+            )
+
+        # Additional Considerations
+        with st.expander("Additional Considerations", expanded=True):
+            section["additional_considerations"] = st.text_area(
+                "Additional considerations",
+                value=section["additional_considerations"],
+                key=f"trans_{key}_additional",
+                label_visibility="collapsed"
+            )
+
+def _make_dictionary_for_custom_transformation():
+    return {
+        "summary": "",
+        "fields": [
+            {
+            "name": "",
+            "count": ""
+            }
+        ],
+        "methods": {
+            "summary": "",
+            "platforms": [
+            {
+                "name": "",
+                "description": ""
+            }
+            ]
+        },
+        "comparative": {
+            "summary": "",
+            "table": [
+            {
+                "field": "",
+                "before": "",
+                "after": ""
+            }
+            ],
+            "caption": "",
+            "notes": ""
+        },
+        "risks": [
+            {
+            "type": "",
+            "description": ""
+            }
+        ],
+        "human_oversight": "",
+        "additional_considerations": ""
+    }
 
 ### TABS CONTENT ###
 
@@ -2404,7 +2565,8 @@ def show_motivations_intentions_tab():
 
         card_intended_use["citation_guidelines"]["description"] = (
             st.text_area(
-                "Provide guidelines and steps for citing this dataset in research and/or production.",
+                ("Provide guidelines and steps for citing this dataset "
+                 "in research and/or production."),
                 value=card_intended_use["citation_guidelines"]["description"],
                 key="citation_guidelines_input"
             )
@@ -3058,11 +3220,203 @@ def show_extended_use_tab():
     _show_forking_and_sampling(card_extended_use["forking_and_sampling"])
     _show_use_in_ml_or_ai_systems(card_extended_use["use_in_ml_or_ai_systems"])
 
-    st.markdown("#### NOT YET IMPLEMENTED!")
-
 def show_transformations_tab():
     st.markdown("### Transformations")
-    st.markdown("#### NOT YET IMPLEMENTED!")
+
+    st.info("Fill this section if any transformations were applied in the"
+            "creation of your dataset.")
+
+    card_transformations = state.card_json["transformations"]
+
+    # --- Synopsis ---
+    st.markdown("#### Synopsis")
+
+    # Transformation types applied
+    with st.expander("Transformation(s) Applied", expanded=True):
+        if "transformation_type_options" not in state:
+            state.transformation_type_options = [
+                "Anomaly Detection", "Cleaning Mismatched Values", "Cleaning Missing Values",
+                "Converting Data Types", "Data Aggregation", "Dimensionality Reduction",
+                "Joining Input Sources", "Redaction or Anonymization"
+            ]
+        card_transformations["synopsis"]["types_applied"] = st.multiselect(
+            "Select **all applicable** transformations that were applied to the dataset.",
+            options=state.transformation_type_options,
+            default=card_transformations["synopsis"]["types_applied"],
+            key="trans_types_applied"
+        )
+        custom = st.text_input(
+            "Add custom transformation type",
+            placeholder="Type and press Enter",
+            key="custom_transformation_type_input"
+        )
+        if custom and custom not in state.transformation_type_options:
+            log.info("[Data Card Editor] Adding custom transformation type: %s", custom)
+            state.transformation_type_options.append(custom)
+            st.rerun()
+
+    # Fields Transformed
+    with st.expander("Field(s) Transformed", expanded=True):
+        st.markdown("Provide the fields in the dataset that were transformed.")
+        for i, entry in enumerate(card_transformations["synopsis"]["fields_transformed"]):
+            st.markdown(f"*Entry {i + 1}*")
+            entry["transformation_type"] = st.text_input(
+                "Transformation Type",
+                value=entry["transformation_type"],
+                key=f"trans_ft_type_{i}"
+            )
+            entry["fields"] = st.data_editor(
+                pd.DataFrame(entry["fields"]),
+                column_config={
+                    "name": st.column_config.TextColumn("Field Name"),
+                    "source": st.column_config.TextColumn("Source Field"),
+                    "target": st.column_config.TextColumn("Target Field"),
+                },
+                hide_index=True,
+                width='stretch',
+                num_rows="dynamic",
+                key=f"trans_ft_fields_{i}"
+            ).to_dict(orient="records")
+            show_notes(
+                entry,
+                "Additional Notes",
+                f"trans_ft_notes_{i}"
+            )
+            if st.button("Remove Entry", key=f"trans_ft_remove_{i}"):
+                card_transformations["synopsis"]["fields_transformed"].pop(i)
+                st.rerun()
+            st.divider()
+        if st.button("+ Add Transformation Entry", key="trans_ft_add"):
+            card_transformations["synopsis"]["fields_transformed"].append(
+                {
+                    "transformation_type": "",
+                    "fields": [{"name": "", "source": "", "target": ""}],
+                    "notes": ""
+                }
+            )
+            st.rerun()
+
+    # Libraries and Methods
+    with st.expander("Library(ies) and Method(s) Used", expanded=True):
+        st.markdown("Provide a description of the methods "
+                    "used to transform or process the dataset.")
+
+        for i, entry in enumerate(card_transformations["synopsis"]["libraries_methods"]):
+            st.markdown(f"*Entry {i + 1}*")
+            entry["transformation_type"] = st.text_input(
+                "Transformation Type",
+                value=entry["transformation_type"],
+                key=f"trans_lm_type_{i}"
+            )
+            entry["method"] = st.text_area(
+                "Method description",
+                value=entry["method"],
+                key=f"trans_lm_method_{i}"
+            )
+            st.markdown("*Platforms, tools, or libraries*")
+            for j, platform in enumerate(entry["platforms"]):
+                c1, c2, c3 = st.columns([2, 3, 1])
+                platform["name"] = c1.text_input(
+                    "Name",
+                    value=platform["name"],
+                    key=f"trans_lm_plat_name_{i}_{j}"
+                )
+                platform["description"] = c2.text_input(
+                    "Description",
+                    value=platform["description"],
+                    key=f"trans_lm_plat_desc_{i}_{j}"
+                )
+                if c3.button("Remove", key=f"trans_lm_plat_remove_{i}_{j}"):
+                    entry["platforms"].pop(j)
+                    st.rerun()
+            if st.button("+ Add Platform", key=f"trans_lm_plat_add_{i}"):
+                entry["platforms"].append({"name": "", "description": ""})
+                st.rerun()
+            entry["results"] = st.text_area(
+                "Transformation Results",
+                value=entry["results"],
+                key=f"trans_lm_results_{i}"
+            )
+            show_notes(
+                entry,
+                "Additional Notes",
+                f"trans_lm_notes_{i}"
+            )
+            if st.button("Remove Entry", key=f"trans_lm_remove_{i}"):
+                card_transformations["synopsis"]["libraries_methods"].pop(i)
+                st.rerun()
+            st.divider()
+        if st.button("+ Add Library/Method Entry", key="trans_lm_add"):
+            card_transformations["synopsis"]["libraries_methods"].append(
+                {
+                    "transformation_type": "",
+                    "method": "",
+                    "platforms": [{"name": "", "description": ""}],
+                    "results": "",
+                    "notes": ""
+                }
+            )
+            st.rerun()
+
+    # --- Breakdown ---
+    st.markdown("#### Breakdown of Transformations")
+
+    _render_breakdown_section(
+        "Cleaning Missing Value(s)",
+        "cleaning_missing_values",
+        card_transformations
+    )
+    _render_breakdown_section(
+        "Cleaning Mismatched Value(s)",
+        "cleaning_mismatched_values",
+        card_transformations
+    )
+    _render_breakdown_section(
+        "Anomalies",
+        "anomalies",
+        card_transformations
+    )
+    _render_breakdown_section(
+        "Dimensionality Reduction",
+        "dimensionality_reduction",
+        card_transformations
+    )
+    _render_breakdown_section(
+        "Joining Input Sources",
+        "joining_input_sources",
+        card_transformations
+    )
+    _render_breakdown_section(
+        "Redaction or Anonymization",
+        "redaction_anonymization",
+        card_transformations
+    )
+
+    custom_transformation = st.text_input(
+        "Add custom transformation breakdown",
+        placeholder="Type and press Enter",
+        key="custom_transformation_breakdown_input"
+    )
+
+    if "custom_transformations" not in state:
+        state.custom_transformations = []
+    if custom_transformation and custom_transformation not in state.custom_transformations:
+        log.info(
+            "[Data Card Editor] Adding custom transformation breakdown: %s",
+            custom_transformation
+        )
+        card_transformations["breakdown"][custom_transformation] = (
+            _make_dictionary_for_custom_transformation()
+        )
+        state.custom_transformations.append(custom_transformation)
+        st.rerun()
+
+    for transformation in state.custom_transformations:
+        _render_breakdown_section(
+            transformation,
+            transformation,
+            card_transformations
+        )
 
 def show_annotations_labeling_tab():
     st.markdown("### Annotations & Labeling")
