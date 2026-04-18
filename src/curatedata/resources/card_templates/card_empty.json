@@ -826,63 +826,99 @@
         }
     },
     "annotations_labeling": {
-        "annotation_types": [],
-        "annotation_tasks": [
+        "workforce_types": [],
+        "characteristics": [
             {
                 "annotation_type": "",
-                "task_description": "",
-                "task_instructions": "",
-                "methods_used": "",
-                "platforms_tools_or_libraries": [],
-                "total_human_labels": null,
+                "table": [
+                    {"metric": "Number of unique annotations", "number": null},
+                    {"metric": "Total number of annotations", "number": null},
+                    {"metric": "Average annotations per example", "number": null},
+                    {"metric": "Number of annotators per example", "number": null}
+                ],
+                "caption": "",
+                "notes": ""
+            }
+        ],
+        "descriptions": [
+            {
+                "annotation_type": "",
+                "description": "",
+                "link": "",
+                "platforms": [{"name": "", "description": ""}],
+                "notes": ""
+            }
+        ],
+        "distributions": [
+            {
+                "validation_type": "",
+                "items": [{"name": "", "percentage": 0.0}],
+                "caption": "",
+                "notes": ""
+            }
+        ],
+        "tasks": [
+            {
+                "task_type": "",
+                "description": "",
+                "instructions": "",
+                "methods": "",
+                "adjudication_policy": "",
+                "golden_questions": "",
                 "notes": ""
             }
         ],
         "human_annotators": {
-            "caption": "",
-            "notes": "",
-            "annotator_details": [
+            "descriptions": [
                 {
+                    "annotation_type": "",
                     "task_type": "",
-                    "number_of_unique_annotators": null,
+                    "num_annotators": "",
                     "expertise": "",
                     "description": "",
                     "language_distribution": "",
                     "geographic_distribution": "",
-                    "annotation_instructions_summary": "",
-                    "gold_questions_summary": "",
-                    "annotation_platforms": [],
+                    "annotation_instructions": "",
+                    "gold_questions": "",
+                    "platforms": "",
                     "notes": ""
                 }
-            ]
-        },
-        "machine_annotations": {
-            "caption": "",
-            "notes": "",
-            "annotation_details": [
+            ],
+            "tasks": [
                 {
-                    "task_description": "",
-                    "task_instructions": "",
-                    "methods_used": "",
-                    "platforms_tools_or_libraries": [],
-                    "total_algorithmic_labels": null,
+                    "task_type": "",
+                    "description": "",
+                    "instructions": "",
+                    "methods": "",
+                    "adjudication_policy": "",
+                    "golden_questions": "",
+                    "notes": ""
+                }
+            ],
+            "languages": [
+                {
+                    "validation_type": "",
+                    "items": [{"name": "", "percentage": 0.0}],
+                    "caption": "",
+                    "notes": ""
+                }
+            ],
+            "locations": [
+                {
+                    "validation_type": "",
+                    "items": [{"name": "", "percentage": 0.0}],
+                    "caption": "",
+                    "notes": ""
+                }
+            ],
+            "genders": [
+                {
+                    "validation_type": "",
+                    "items": [{"name": "", "percentage": 0.0}],
+                    "caption": "",
                     "notes": ""
                 }
             ]
-        },
-        "annotation_analysis": {
-            "gold_questions": "",
-            "inter_annotator_agreement": {
-                "caption": "",
-                "notes": "",
-                "entries": [
-                    {
-                        "annotation_task": "",
-                        "agreement_metric": "",
-                        "value": null
-                    }
-                ]
-            }
         }
     },
     "validation_types": {

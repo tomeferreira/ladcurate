@@ -9,6 +9,44 @@ state = st.session_state
 
 ### HELPERS ###
 
+def _render_annotation_task(entry, key_prefix):
+    """Shared layout for annotation tasks and annotator tasks."""
+    entry["task_type"] = st.text_input(
+        "Task Type",
+        value=entry["task_type"],
+        key=f"{key_prefix}_task_type"
+    )
+    entry["description"] = st.text_area(
+        "Task description",
+        value=entry["description"],
+        key=f"{key_prefix}_desc"
+    )
+    entry["instructions"] = st.text_area(
+        "Task instructions",
+        value=entry["instructions"],
+        key=f"{key_prefix}_instr"
+    )
+    entry["methods"] = st.text_area(
+        "Methods used",
+        value=entry["methods"],
+        key=f"{key_prefix}_methods"
+    )
+    entry["adjudication_policy"] = st.text_area(
+        "Inter-rater adjudication policy",
+        value=entry["adjudication_policy"],
+        key=f"{key_prefix}_adj"
+    )
+    entry["golden_questions"] = st.text_area(
+        "Golden questions",
+        value=entry["golden_questions"],
+        key=f"{key_prefix}_golden"
+    )
+    entry["notes"] = st.text_input(
+        "Additional notes",
+        value=entry["notes"],
+        key=f"{key_prefix}_notes"
+    )
+
 def _show_distribution_section(label, key_prefix, data):
     """
     Data structure expected:
@@ -3420,7 +3458,357 @@ def show_transformations_tab():
 
 def show_annotations_labeling_tab():
     st.markdown("### Annotations & Labeling")
-    st.markdown("#### NOT YET IMPLEMENTED!")
+
+    st.info("Fill this section if any human or algorithmic annotation tasks were"
+            "performed in the creation of your dataset.")
+
+    card_annotations_labeling = state.card_json["annotations_labeling"]
+
+    # --- Workforce Type ---
+    with st.expander("Annotation Workforce Type", expanded=True):
+        if "workforce_type_options" not in state:
+            state.workforce_type_options = [
+                "Annotation Target in Data", "Machine-Generated Annotations",
+                "Human Annotations (Expert)", "Human Annotations (Non-Expert)",
+                "Human Annotations (Employees)", "Human Annotations (Contractors)",
+                "Human Annotations (Crowdsourcing)", "Human Annotations (Outsourced / Managed)",
+                "Teams", "Unlabeled"
+            ]
+        card_annotations_labeling["workforce_types"] = st.multiselect(
+            "Select **all applicable** annotation workforce types or methods used",
+            options=state.workforce_type_options,
+            default=card_annotations_labeling["workforce_types"],
+            key="annot_workforce_types"
+        )
+        custom = st.text_input(
+            "Add custom workforce type",
+            placeholder="Type and press Enter",
+            key="custom_workforce_type_input"
+        )
+        if custom and custom not in state.workforce_type_options:
+            log.info("[Data Card Editor] Adding custom workforce type: %s", custom)
+            state.workforce_type_options.append(custom)
+            st.rerun()
+
+    # --- Annotation Characteristics ---
+    with st.expander("Annotation Characteristic(s)", expanded=True):
+        st.markdown("Describe relevant characteristics of annotations "
+                    "as indicated. For quality metrics, consider "
+                    "including accuracy, consensus accuracy, IRR, "
+                    "XRR at the appropriate granularity (e.g. across "
+                    "dataset, by annotator, by annotation, etc.).")
+        entries = card_annotations_labeling["characteristics"]
+        to_remove = None
+        for i, entry in enumerate(entries):
+            with st.container(border=True):
+                st.markdown(f"**Entry {i + 1}**")
+                entry["annotation_type"] = st.text_input(
+                    "Annotation Type", value=entry["annotation_type"], key=f"annot_char_type_{i}"
+                )
+                entry["table"] = st.data_editor(
+                    pd.DataFrame(entry["table"]),
+                    column_config={
+                        "metric": st.column_config.TextColumn("Annotation Type"),
+                        "number": st.column_config.NumberColumn("Number"),
+                    },
+                    hide_index=True,
+                    use_container_width=True,
+                    num_rows="dynamic",
+                    key=f"annot_char_table_{i}"
+                ).to_dict(orient="records")
+                show_caption(entry, "Caption for the table above", f"annot_char_caption_{i}")
+                show_notes(entry, "Additional notes", f"annot_char_notes_{i}")
+                if st.button("Remove Entry", key=f"annot_char_remove_{i}"):
+                    to_remove = i
+        if to_remove is not None:
+            entries.pop(to_remove)
+            st.rerun()
+        if st.button("+ Add Characteristic Entry", key="annot_char_add"):
+            entries.append({
+                "annotation_type": "",
+                "table": [
+                    {"metric": "Number of unique annotations", "number": None},
+                    {"metric": "Total number of annotations", "number": None},
+                    {"metric": "Average annotations per example", "number": None},
+                    {"metric": "Number of annotators per example", "number": None},
+                ],
+                "caption": "", "notes": ""
+            })
+            st.rerun()
+
+    # --- Annotation Descriptions ---
+    with st.expander("Annotation Description(s)", expanded=True):
+        st.markdown("Provide descriptions of the annotations "
+                    "applied to the dataset. Include links "
+                    "and indicate platforms, tools or libraries "
+                    "used wherever possible.")
+
+        entries = card_annotations_labeling["descriptions"]
+        to_remove = None
+        for i, entry in enumerate(entries):
+            with st.container(border=True):
+                st.markdown(f"**Entry {i + 1}**")
+                entry["annotation_type"] = st.text_input(
+                    "Annotation Type",
+                    value=entry["annotation_type"],
+                    key=f"annot_desc_type_{i}"
+                )
+                entry["description"] = st.text_area(
+                    "Description",
+                    value=entry["description"],
+                    key=f"annot_desc_desc_{i}"
+                )
+                entry["link"] = st.text_input(
+                    "Link",
+                    value=entry["link"],
+                    key=f"annot_desc_link_{i}"
+                )
+                st.markdown("*Platforms, tools, or libraries*")
+                plat_to_remove = None
+                for j, platform in enumerate(entry["platforms"]):
+                    c1, c2, c3 = st.columns([2, 3, 1])
+                    platform["name"] = c1.text_input(
+                        "Name",
+                        value=platform["name"],
+                        key=f"annot_desc_plat_name_{i}_{j}"
+                    )
+                    platform["description"] = c2.text_input(
+                        "Description",
+                        value=platform["description"],
+                        key=f"annot_desc_plat_desc_{i}_{j}"
+                    )
+                    if c3.button("Remove", key=f"annot_desc_plat_remove_{i}_{j}"):
+                        plat_to_remove = j
+                if plat_to_remove is not None:
+                    entry["platforms"].pop(plat_to_remove)
+                    st.rerun()
+                if st.button("+ Add Platform", key=f"annot_desc_plat_add_{i}"):
+                    entry["platforms"].append({"name": "", "description": ""})
+                    st.rerun()
+                show_notes(entry, "Additional notes", f"annot_desc_notes_{i}")
+                if st.button("Remove Entry", key=f"annot_desc_remove_{i}"):
+                    to_remove = i
+        if to_remove is not None:
+            entries.pop(to_remove)
+            st.rerun()
+        if st.button("+ Add Description Entry", key="annot_desc_add"):
+            entries.append(
+                {
+                    "annotation_type": "",
+                    "description": "",
+                    "link": "",
+                    "platforms": [{"name": "", "description": ""}],
+                    "notes": ""
+                }
+            )
+            st.rerun()
+
+    # --- Annotation Distributions ---
+    with st.expander("Annotation Distribution(s)", expanded=True):
+        st.markdown("Provide a distribution of annotations for each "
+                    "annotation or class of annotations using the "
+                    "format below.")
+
+        entries = card_annotations_labeling["distributions"]
+        to_remove = None
+        for i, entry in enumerate(entries):
+            with st.container(border=True):
+                st.markdown(f"**Entry {i + 1}**")
+                _show_distribution_section("Annotation", f"annot_dist_{i}", entry)
+                if st.button("Remove Entry", key=f"annot_dist_remove_{i}"):
+                    to_remove = i
+        if to_remove is not None:
+            entries.pop(to_remove)
+            st.rerun()
+        if st.button("+ Add Distribution Entry", key="annot_dist_add"):
+            entries.append(
+                {
+                    "annotation_type": "",
+                    "items": [{"name": "", "percentage": 0.0}],
+                    "caption": "",
+                    "notes": ""
+                }
+            )
+            st.rerun()
+
+    # --- Annotation Tasks ---
+    with st.expander("Annotation Task(s)", expanded=True):
+        st.markdown("Summarize each task type associated "
+                    "with annotations in the dataset.")
+
+        entries = card_annotations_labeling["tasks"]
+        to_remove = None
+        for i, entry in enumerate(entries):
+            with st.container(border=True):
+                st.markdown(f"**Entry {i + 1}**")
+                _render_annotation_task(entry, f"annot_task_{i}")
+                if st.button("Remove Entry", key=f"annot_task_remove_{i}"):
+                    to_remove = i
+        if to_remove is not None:
+            entries.pop(to_remove)
+            st.rerun()
+        if st.button("+ Add Task Entry", key="annot_task_add"):
+            entries.append(
+                {
+                    "task_type": "",
+                    "description": "",
+                    "instructions": "",
+                    "methods": "",
+                    "adjudication_policy": "",
+                    "golden_questions": "",
+                    "notes": ""
+                }
+            )
+            st.rerun()
+
+    # --- Human Annotators ---
+    st.markdown("#### Human Annotators")
+
+    st.info("Fill this section if human annotators were used.")
+
+    # Annotator Descriptions
+    with st.expander("Annotator Description(s)", expanded=True):
+        st.markdown("Provide a brief description for each annotator "
+                    "pool performing the human annotation task.")
+
+        entries = card_annotations_labeling["human_annotators"]["descriptions"]
+        to_remove = None
+        for i, entry in enumerate(entries):
+            with st.container(border=True):
+                st.markdown(f"**Entry {i + 1}**")
+                entry["annotation_type"] = st.text_input(
+                    "Annotation Type",
+                    value=entry["annotation_type"],
+                    key=f"annot_hd_type_{i}"
+                )
+                entry["task_type"] = st.text_input(
+                    "Task type",
+                    value=entry["task_type"],
+                    key=f"annot_hd_task_{i}"
+                )
+                entry["num_annotators"] = st.text_input(
+                    "Number of unique annotators",
+                    value=entry["num_annotators"],
+                    key=f"annot_hd_num_{i}"
+                )
+                entry["expertise"] = st.text_input(
+                    "Expertise of annotators",
+                    value=entry["expertise"],
+                    key=f"annot_hd_expertise_{i}"
+                )
+                entry["description"] = st.text_area(
+                    "Description of annotators",
+                    value=entry["description"],
+                    key=f"annot_hd_desc_{i}"
+                )
+                entry["language_distribution"] = st.text_input(
+                    "Language distribution",
+                    value=entry["language_distribution"],
+                    key=f"annot_hd_lang_{i}"
+                )
+                entry["geographic_distribution"] = st.text_input(
+                    "Geographic distribution",
+                    value=entry["geographic_distribution"],
+                    key=f"annot_hd_geo_{i}"
+                )
+                entry["annotation_instructions"] = st.text_area(
+                    "Summary of annotation instructions",
+                    value=entry["annotation_instructions"],
+                    key=f"annot_hd_instr_{i}"
+                )
+                entry["gold_questions"] = st.text_area(
+                    "Summary of gold questions",
+                    value=entry["gold_questions"],
+                    key=f"annot_hd_gold_{i}"
+                )
+                entry["platforms"] = st.text_input(
+                    "Annotation platforms",
+                    value=entry["platforms"],
+                    key=f"annot_hd_plat_{i}"
+                )
+                show_notes(entry, "Additional notes", f"annot_hd_notes_{i}")
+                if st.button("Remove Entry", key=f"annot_hd_remove_{i}"):
+                    to_remove = i
+        if to_remove is not None:
+            entries.pop(to_remove)
+            st.rerun()
+        if st.button("+ Add Annotator Description", key="annot_hd_add"):
+            entries.append(
+                {
+                    "annotation_type": "",
+                    "task_type": "",
+                    "num_annotators": "",
+                    "expertise": "",
+                    "description": "",
+                    "language_distribution": "",
+                    "geographic_distribution": "",
+                    "annotation_instructions": "",
+                    "gold_questions": "",
+                    "platforms": "",
+                    "notes": ""
+                }
+            )
+            st.rerun()
+
+    # Annotator Tasks
+    with st.expander("Annotator Task(s)", expanded=True):
+        st.markdown("Provide a brief description for each "
+                    "annotator pool performing the human "
+                    "annotation task.")
+
+        entries = card_annotations_labeling["human_annotators"]["tasks"]
+        to_remove = None
+        for i, entry in enumerate(entries):
+            with st.container(border=True):
+                st.markdown(f"**Entry {i + 1}**")
+                _render_annotation_task(entry, f"annot_htask_{i}")
+                if st.button("Remove Entry", key=f"annot_htask_remove_{i}"):
+                    to_remove = i
+        if to_remove is not None:
+            entries.pop(to_remove)
+            st.rerun()
+        if st.button("+ Add Task Entry", key="annot_htask_add"):
+            entries.append(
+                {
+                    "task_type": "",
+                    "description": "",
+                    "instructions": "",
+                    "methods": "",
+                    "adjudication_policy": "",
+                    "golden_questions": "",
+                    "notes": ""
+                }
+            )
+            st.rerun()
+
+    # Languages, Locations, Genders — using your existing _show_distribution_section
+    for label, field in [
+        ("Language", "languages"),
+        ("Location", "locations"),
+        ("Gender", "genders")
+    ]:
+        with st.expander(f"{label}(s)", expanded=True):
+            entries = card_annotations_labeling["human_annotators"][field]
+            to_remove = None
+            for i, entry in enumerate(entries):
+                with st.container(border=True):
+                    st.markdown(f"**Entry {i + 1}**")
+                    _show_distribution_section(label, f"annot_{field}_{i}", entry)
+                    if st.button("Remove Entry", key=f"annot_{field}_remove_{i}"):
+                        to_remove = i
+            if to_remove is not None:
+                entries.pop(to_remove)
+                st.rerun()
+            if st.button(f"+ Add {label} Entry", key=f"annot_{field}_add"):
+                entries.append(
+                    {
+                        "validation_type": "",
+                        "items": [{"name": "", "percentage": 0.0}],
+                        "caption": "",
+                        "notes": ""
+                    }
+                )
+                st.rerun()
 
 def show_validation_types_tab():
     st.markdown("### Validation Types")
