@@ -307,7 +307,7 @@ def _show_collection_section(collection):
 
     # --- Data Integration ---
     with st.expander("Data Integration", expanded=True):
-        st.markdown("List all fields collected from different sources, and specify if"
+        st.markdown("List all fields collected from different sources, and specify if "
                     "they were included or excluded from the dataset.")
         for i, integ in enumerate(collection["data_integrations"]):
             st.markdown(f"**Source {i + 1}**")
@@ -390,7 +390,7 @@ def _show_collection_section(collection):
 
     # --- Data Processing ---
     with st.expander("Data Processing", expanded=True):
-        st.markdown("Summarize how data from different sources or methods aggregated,"
+        st.markdown("Summarize how data from different sources or methods aggregated, "
                     "processed, or connected.")
         for i, proc in enumerate(collection["data_processings"]):
             st.markdown(f"**Processing Entry {i + 1}**")
@@ -513,7 +513,7 @@ def _show_relationship_to_source_section(rel):
     st.subheader("Relationship to Source")
 
     with st.expander("Use & Utility(ies)", expanded=True):
-        st.markdown("Describe how the resulting dataset is aligned with the purposes,"
+        st.markdown("Describe how the resulting dataset is aligned with the purposes, "
                     "motivations, or intended use of the upstream source(s).")
         _show_relationship_subsection(
             "Use & Utility", "prov_use",
@@ -826,7 +826,7 @@ def _show_use_with_other_data(data):
             st.rerun()
 
     with st.expander("Known Safe Dataset(s) or Data Type(s)", expanded=True):
-        st.markdown("List the known datasets or data types and corresponding"
+        st.markdown("List the known datasets or data types and corresponding "
                     "transformations that **are safe to join or aggregate** this dataset with.")
 
         for i, entry in enumerate(data["known_safe_datasets_or_types"]):
@@ -1052,7 +1052,7 @@ def _show_forking_and_sampling(data):
             )
 
         with st.expander("Limitation(s) and Recommendation(s)", expanded=True):
-            st.markdown("Summarize the limitations that the dataset introduces when forking"
+            st.markdown("Summarize the limitations that the dataset introduces when forking "
                         "or sampling the dataset and corresponding recommendations.")
 
             data["limitations_and_recommendations"]["summary"] = st.text_area(
@@ -1216,7 +1216,7 @@ def _show_use_in_ml_or_ai_systems(data):
         )
 
     with st.expander("Known Correlation(s)", expanded=True):
-        st.markdown("Summarize any known correlations with"
+        st.markdown("Summarize any known correlations with "
                     "the indicated features in this dataset.")
 
         for i, correlation in enumerate(
@@ -1237,17 +1237,17 @@ def _show_use_in_ml_or_ai_systems(data):
                     key=f"known_correlation_extended_use_{i}_field_2"
                 )
             correlation["description"] = st.text_area(
-                "Summarize here.",
+                "Description - Summarize here.",
                 value=correlation["description"],
                 key=f"known_correlation_extended_use_{i}_description"
             )
             correlation["impact_on_dataset_use"] = st.text_area(
-                "Summarize here.",
+                "Impact on dataset use - Summarize here.",
                 value=correlation["impact_on_dataset_use"],
                 key=f"known_correlation_extended_use_{i}_impact_on_use"
             )
             correlation["risks_from_correlation"] = st.text_area(
-                "Summarize here. Include recommended mitigative steps if available.",
+                "Risks from correlation - Summarize here. Include recommended mitigative steps if available.",
                 value=correlation["risks_from_correlation"],
                 key=f"known_correlation_extended_use_{i}_risks_from_correlation"
             )
@@ -1274,6 +1274,8 @@ def _show_use_in_ml_or_ai_systems(data):
             st.rerun()
 
     with st.expander("Split Statistics", expanded=True):
+        st.markdown("Provide the sizes of each split. As appropriate, provide any "
+                    "descriptive statistics for features.")
 
         data["split_statistics"]["table"] = st.data_editor(
             pd.DataFrame(data["split_statistics"]["table"]),
@@ -2997,7 +2999,7 @@ def show_human_and_other_sensitive_attributes_tab():
             st.rerun()
 
     with st.expander("Intentionality", expanded=True):
-        st.markdown("List fields in the dataset that contain human attributes, and"
+        st.markdown("List fields in the dataset that contain human attributes, and "
                     "specify if their collection was intentional or unintentional.")
 
         _show_intentionality_section(
@@ -3029,15 +3031,15 @@ def show_human_and_other_sensitive_attributes_tab():
         for i, attribute in enumerate(sources):
             col1, col2, col3 = st.columns([0.45, 0.45, 0.1])
             with col1:
-                sources["attribute"] = st.text_input(
+                attribute["attribute"] = st.text_input(
                     f"Attribute {i+1}",
-                    value=attribute,
+                    value=attribute["attribute"],
                     key=f"sensitive_human_attribute_source_{i}"
                 )
             with col2:
-                sources["source"] = st.text_input(
+                attribute["source"] = st.text_input(
                     f"Source for Attribute {i+1}",
-                    value=sources["source"],
+                    value=attribute["source"],
                     key=f"sensitive_human_attribute_source_source_{i}"
                 )
             with col3:
@@ -3153,12 +3155,12 @@ def show_human_and_other_sensitive_attributes_tab():
                     key=f"known_correlation_{i}_field_2"
                 )
             correlation["description"] = st.text_area(
-                "Summarize here.",
+                "Description - Summarize here.",
                 value=correlation["description"],
                 key=f"known_correlation_{i}_description"
             )
             correlation["impact_on_dataset_use"] = st.text_area(
-                "Summarize here.",
+                "Impact on dataset use - Summarize here.",
                 value=correlation["impact_on_dataset_use"],
                 key=f"known_correlation_{i}_impact_on_use"
             )
@@ -3512,7 +3514,7 @@ def show_annotations_labeling_tab():
                         "number": st.column_config.NumberColumn("Number"),
                     },
                     hide_index=True,
-                    use_container_width=True,
+                    width='stretch',
                     num_rows="dynamic",
                     key=f"annot_char_table_{i}"
                 ).to_dict(orient="records")
@@ -4278,7 +4280,7 @@ def show_known_applications_benchmarks_tab():
     with st.expander("Evaluation Process(es)", expanded=True):
 
         with st.container(border=True):
-            st.markdown("Provide a description of the evaluation process for"
+            st.markdown("Provide a description of the evaluation process for "
                         "the model's overall performance or the determination "
                         "of how the dataset contributes to the model's performance.")
 
@@ -4408,7 +4410,7 @@ def show_known_applications_benchmarks_tab():
     with st.expander("Expected Performance and Known Caveats", expanded=True):
 
         with st.container(border=True):
-            st.markdown("Provide a description of the expected performance"
+            st.markdown("Provide a description of the expected performance "
                         "and known caveats of the models for this dataset.")
 
             for i, performance in enumerate(
@@ -4580,4 +4582,3 @@ def show_data_card_editor():
         show_terms_of_art_tab()
     with reflections_on_data_tab:
         show_reflections_on_data_tab()
-
