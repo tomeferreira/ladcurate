@@ -759,6 +759,517 @@ def _show_distributions_section_human(data):
         )
         st.rerun()
 
+def _show_use_with_other_data(data):
+    st.markdown("#### Use with Other Data")
+
+    with st.expander("Safety Level", expanded=True):
+        if "safety_level_options" not in state:
+            state.safety_level_options = [
+                "Safe to use with other data",
+                "Conditionally safe to use with other data",
+                "Should not be used with other data",
+                "Unknown"
+            ]
+        data["safety_level"] = st.selectbox(
+            "Select **one**",
+            options=state.safety_level_options,
+            index=state.safety_level_options.index(
+                data["safety_level"]
+            ) if data["safety_level"] in state.safety_level_options else 0,
+            key="use_other_safety_level"
+        )
+        custom = st.text_input(
+            "Add custom safety level (optional)",
+            key="use_other_safety_level_custom"
+        )
+        if custom and custom not in state.safety_level_options:
+            state.safety_level_options.append(custom)
+            st.session_state["use_other_safety_level_custom"] = ""
+            st.rerun()
+
+    with st.expander("Known Safe Dataset(s) or Data Type(s)", expanded=True):
+        st.markdown("List the known datasets or data types and corresponding"
+                    "transformations that **are safe to join or aggregate** this dataset with.")
+
+        for i, entry in enumerate(data["known_safe_datasets_or_types"]):
+            with st.container(border=True):
+                col1, col2, col3 = st.columns([0.2, 0.7, 0.1])
+                with col1:
+                    entry["dataset_or_type"] = st.text_input(
+                        "Dataset or Data Type", value=entry["dataset_or_type"],
+                        key=f"use_other_safe_dataset_{i}"
+                    )
+                with col2:
+                    entry["summary"] = st.text_area(
+                        "Summary", value=entry["summary"],
+                        key=f"use_other_safe_summary_{i}"
+                    )
+                with col3:
+                    st.write("")
+                    st.write("")
+                    if st.button("Remove", key=f"use_other_safe_remove_{i}"):
+                        data["known_safe_datasets_or_types"].pop(i)
+                        st.rerun()
+        if st.button("+ Add Known Safe Dataset or Type", key="use_other_safe_add"):
+            data["known_safe_datasets_or_types"].append({"dataset_or_type": "", "summary": ""})
+            st.rerun()
+
+    with st.expander("Best Practices", expanded=True):
+        st.markdown("Summarize best practices for using this dataset with other "
+                    "datasets or data types.")
+        
+        data["best_practices"]["text"] = st.text_area(
+            "Best Practices", value=data["best_practices"]["text"],
+            key="use_other_best_practices"
+        )
+        show_notes(
+            data["best_practices"],
+            ("Use additional notes to capture any other relevant information or "
+             "considerations."),
+            "use_other_best_practices_notes"
+        )
+
+    if data["safety_level"] in (
+        "Conditionally safe to use with other data",
+        "Should not be used with other data"
+    ):
+        with st.expander("Known Unsafe Dataset(s) or Data Type(s)", expanded=True):
+            st.markdown("List the known datasets or data types and corresponding transformations "
+                        "that are **unsafe to join or aggregate** with this dataset.")
+            for i, entry in enumerate(data["known_unsafe_datasets_or_types"]):
+                with st.container(border=True):
+                    col1, col2, col3 = st.columns([0.2, 0.7, 0.1])
+                    with col1:
+                        entry["dataset_or_type"] = st.text_input(
+                            "Dataset or Data Type", value=entry["dataset_or_type"],
+                            key=f"use_other_unsafe_dataset_{i}"
+                        )
+                    with col2:
+                        entry["summary"] = st.text_area(
+                            "Summary", value=entry["summary"],
+                            key=f"use_other_unsafe_summary_{i}"
+                        )
+                    with col3:
+                        st.write("")
+                        st.write("")
+                        if st.button("Remove", key=f"use_other_unsafe_remove_{i}"):
+                            data["known_unsafe_datasets_or_types"].pop(i)
+                            st.rerun()
+            if st.button("+ Add Known Unsafe Dataset or Type", key="use_other_unsafe_add"):
+                data["known_unsafe_datasets_or_types"].append({"dataset_or_type": "", "summary": ""})
+                st.rerun()
+
+        with st.expander("Limitation(s) and Recommendation(s)", expanded=True):
+            st.markdown("Summarize limitations of the dataset that introduce foreseeable risks "
+                        "when the dataset is conjoined with other datasets.")
+
+            data["limitations_and_recommendations"]["summary"] = st.text_area(
+                "Summarize here. Include links and metrics where applicable.",
+                value=data["limitations_and_recommendations"]["summary"],
+                key="use_other_limitation_summary"
+            )
+
+            for i, limitation in enumerate(data["limitations_and_recommendations"]["list"]):
+                col1, col2, col3 = st.columns([0.2, 0.7, 0.1])
+                with col1:
+                    limitation["limitation"] = st.text_input(
+                        "Limitation", value=limitation["limitation"],
+                        key=f"use_other_limitation_{i}"
+                    )
+                with col2:
+                    limitation["summary_recommendation"] = st.text_area(
+                        "Dataset or data type, description and recommendation.",
+                        value=limitation["summary_recommendation"],
+                        key=f"use_other_recommendation_{i}"
+                    )
+                with col3:
+                    st.write("")
+                    st.write("")
+                    if st.button("Remove", key=f"use_other_limitation_remove_{i}"):
+                        data["limitations_and_recommendations"]["list"].pop(i)
+                        st.rerun()
+            if st.button("+ Add Limitation and Recommendation", key="use_other_limitation_add"):
+                data["limitations_and_recommendations"]["list"].append(
+                    {"limitation": "", "summary_recommendation": ""}
+                )
+                st.rerun()
+
+            show_notes(
+                data["limitations_and_recommendations"],
+                ("Use additional notes to capture any other relevant information or "
+                 "considerations."),
+                "use_other_limitation_notes"
+            )
+
+def _show_forking_and_sampling(data):
+    st.markdown("#### Forking & Sampling")
+
+    with st.expander("Safety Level", expanded=True):
+        if "safety_level_forking_options" not in state:
+            state.safety_level_forking_options = [
+                "Safe to form and/or sample",
+                "Conditionally safe to fork and/or sample",
+                "Should not be forked and/or sampled",
+                "Unknown"
+            ]
+        data["safety_level"] = st.selectbox(
+            "Select **one**",
+            options=state.safety_level_forking_options,
+            index=state.safety_level_forking_options.index(
+                data["safety_level"]
+            ) if data["safety_level"] in state.safety_level_forking_options else 0,
+            key="use_other_safety_level_forking"
+        )
+        custom = st.text_input(
+            "Add custom safety level (optional)",
+            key="use_other_safety_level_forking_custom"
+        )
+        if custom and custom not in state.safety_level_forking_options:
+            state.safety_level_forking_options.append(custom)
+            st.session_state["use_other_safety_level_forking_custom"] = ""
+            st.rerun()
+
+    with st.expander("Acceptable Sampling Method(s)", expanded=True):
+        if "acceptable_sampling_methods_options" not in state:
+            state.acceptable_sampling_methods_options = [
+                "Cluster Sampling",
+                "Haphazard Sampling",
+                "Multi-stage sampling",
+                "Random Sampling",
+                "Retrospective Sampling",
+                "Stratified Sampling",
+                "Systematic Sampling",
+                "Weighted Sampling",
+                "Unknown",
+                "Unsampled"
+            ]
+        data["acceptable_sampling_methods"] = st.multiselect(
+            "Select **all applicable** acceptable methods to sample this dataset",
+            options=state.acceptable_sampling_methods_options,
+            default=data["acceptable_sampling_methods"],
+            key="use_other_acceptable_sampling_methods"
+        )
+        custom = st.text_input(
+            "Add custom sampling method (optional)",
+            key="use_other_acceptable_sampling_methods_custom"
+        )
+        if custom and custom not in state.acceptable_sampling_methods_options:
+            state.acceptable_sampling_methods_options.append(custom)
+            st.session_state["use_other_acceptable_sampling_methods_custom"] = ""
+            st.rerun()
+
+    with st.expander("Best Practices", expanded=True):
+        st.markdown("Summarize the best practices for forking or sampling this dataset.")
+
+        data["best_practices"]["text"] = st.text_area(
+            "Best Practices", value=data["best_practices"]["text"],
+            key="use_other_forking_best_practices"
+        )
+        show_notes(
+            data["best_practices"],
+            ("Use additional notes to capture any other relevant information or "
+             "considerations."),
+            "use_other_forking_best_practices_notes"
+        )
+
+    if data["safety_level"] in (
+        "Conditionally safe to fork and/or sample",
+        "Should not be forked and/or sampled"
+    ):
+        with st.expander("Risk(s) and Mitigation(s)", expanded=True):
+            st.markdown("Summarize known or residual risks associated with forking and "
+                        "sampling methods when applied to the dataset.")
+            data["risks_and_mitigations"]["summary"] = st.text_area(
+                "Summarize here. Include links and metrics where applicable.",
+                value=data["risks_and_mitigations"]["summary"],
+                key="use_other_forking_risks_summary"
+            )
+
+            for i, risk in enumerate(data["risks_and_mitigations"]["list"]):
+                col1, col2, col3 = st.columns([0.2, 0.7, 0.1])
+                with col1:
+                    risk["risk"] = st.text_input(
+                        "Risk", value=risk["risk"],
+                        key=f"use_other_forking_risk_{i}"
+                    )
+                with col2:
+                    risk["summary_mitigation"] = st.text_area(
+                        "Summary of risk and mitigation.", value=risk["summary_mitigation"],
+                        key=f"use_other_forking_mitigation_{i}"
+                    )
+                with col3:
+                    st.write("")
+                    st.write("")
+                    if st.button("Remove", key=f"use_other_forking_risk_remove_{i}"):
+                        data["risks_and_mitigations"]["list"].pop(i)
+                        st.rerun()
+            if st.button("+ Add Risk and Mitigation", key="use_other_forking_risk_add"):
+                data["risks_and_mitigations"]["list"].append({"risk": "", "summary_mitigation": ""})
+                st.rerun()
+            show_notes(
+                data["risks_and_mitigations"],
+                ("Use additional notes to capture any other relevant information or "
+                 "considerations."),
+                "use_other_forking_risks_notes"
+            )
+
+        with st.expander("Limitation(s) and Recommendation(s)", expanded=True):
+            st.markdown("Summarize the limitations that the dataset introduces when forking"
+                        "or sampling the dataset and corresponding recommendations.")
+
+            data["limitations_and_recommendations"]["summary"] = st.text_area(
+                "Summarize here. Include links and metrics where applicable.",
+                value=data["limitations_and_recommendations"]["summary"],
+                key="use_other_forking_limitation_summary"
+            )
+
+            for i, limitation in enumerate(data["limitations_and_recommendations"]["list"]):
+                col1, col2, col3 = st.columns([0.2, 0.7, 0.1])
+                with col1:
+                    limitation["limitation"] = st.text_input(
+                        "Limitation", value=limitation["limitation"],
+                        key=f"use_other_forking_limitation_{i}"
+                    )
+                with col2:
+                    limitation["summary_recommendation"] = st.text_area(
+                        "Dataset or data type, description and recommendation.",
+                        value=limitation["summary_recommendation"],
+                        key=f"use_other_forking_recommendation_{i}"
+                    )
+                with col3:
+                    st.write("")
+                    st.write("")
+                    if st.button("Remove", key=f"use_other_forking_limitation_remove_{i}"):
+                        data["limitations_and_recommendations"]["list"].pop(i)
+                        st.rerun()
+            if st.button("+ Add Limitation and Recommendation", key="use_other_forking_limitation_add"):
+                data["limitations_and_recommendations"]["list"].append(
+                    {"limitation": "", "summary_recommendation": ""}
+                )
+                st.rerun()
+
+            show_notes(
+                data["limitations_and_recommendations"],
+                ("Use additional notes to capture any other relevant information or "
+                 "considerations."),
+                "use_other_forking_limitation_notes"
+            )
+
+def _show_use_in_ml_or_ai_systems(data):
+    st.markdown("#### Use in ML or AI Systems")
+
+    with st.expander("Dataset Use(s)", expanded=True):
+        if "ml_ai_use_cases_options" not in state:
+            state.ml_ai_use_cases_options = [
+                "Training",
+                "Testing",
+                "Validation",
+                "Development or Production Use",
+                "Fine Tuning"
+            ]
+        data["dataset_use_cases"] = st.multiselect(
+            "Select **all applicable**",
+            options=state.ml_ai_use_cases_options,
+            default=data["dataset_use_cases"],
+            key="dataset_use_cases"
+        )
+        custom = st.text_input(
+            "Add custom use case (optional)",
+            key="dataset_use_cases_custom"
+        )
+        if custom and custom not in state.ml_ai_use_cases_options:
+            state.ml_ai_use_cases_options.append(custom)
+            st.session_state["dataset_use_cases_custom"] = ""
+            st.rerun()
+
+    with st.expander("Notable Feature(s)", expanded=True):
+        st.markdown("Describe any notable feature distributions or relationships "
+                    "between individual instances made explicit.")
+        st.markdown("Include links to servers where readers can explore the data on their own.")
+
+        data["notable_feature_sets"]["exploration_demo"] = st.text_area(
+            "Link to server or demo.",
+            value=data["notable_feature_sets"]["exploration_demo"],
+            key="ml_ai_exploration_demo"
+        )
+
+        for i, feature in enumerate(data["notable_feature_sets"]["notable_fields"]):
+            with st.container(border=True):
+                feature["name"] = st.text_input(
+                    "Field Name", value=feature["name"],
+                    key=f"ml_ai_field_name_{i}"
+                )
+                feature["description"] = st.text_input(
+                    "Description", value=feature["description"],
+                    key=f"ml_ai_field_desc_{i}"
+                )
+                if st.button("Remove", key=f"ml_ai_field_remove_{i}"):
+                    data["notable_fields"].pop(i)
+                    st.rerun()
+        if st.button("+ Add Notable Field", key="ml_ai_field_add"):
+            data["notable_fields"].append({"name": "", "description": ""})
+            st.rerun()
+        show_caption(
+            data["notable_feature_sets"],
+            "Provide a caption for the above table or visualization.",
+            "ml_ai_notable_fields_caption"
+        )
+        show_notes(
+            data["notable_feature_sets"],
+            ("Use additional notes to capture any other relevant information or "
+             "considerations."),
+            "ml_ai_notable_fields_notes"
+        )
+
+    with st.expander("Usage Guideline(s)", expanded=True):
+        st.markdown("Summarize usage guidelines or policies that consumers should be aware of.")
+
+        data["usage_guidelines"]["guidelines"] = st.text_area(
+            "Usage Guidelines", value=data["usage_guidelines"]["guidelines"],
+            key="ml_ai_usage_guidelines"
+        )
+        data["usage_guidelines"]["approval_steps"] = st.text_area(
+            "Approval Steps", value=data["usage_guidelines"]["approval_steps"],
+            key="ml_ai_usage_approval_steps"
+        )
+        data["usage_guidelines"]["reviewer"] = st.text_input(
+            "Reviewer", value=data["usage_guidelines"]["reviewer"],
+            key="ml_ai_usage_reviewer"
+        )
+        show_notes(
+            data["usage_guidelines"],
+            ("Use additional notes to capture any other relevant information or "
+                "considerations."),
+            "ml_ai_usage_guidelines_notes"
+        )
+
+    with st.expander("Distribution(s)", expanded=True):
+        st.markdown("Describe the recommended splits and corresponding criteria.")
+
+        display_df = pd.DataFrame({
+                "Set": [k.capitalize() for k in data["distributions"]["table"]],
+                "Number of data points": list(data["distributions"]["table"].values())
+            })
+
+        edited_df = st.data_editor(
+            display_df,
+            column_config={
+                "Set": st.column_config.TextColumn("Set", disabled=True),
+                "Number of data points": st.column_config.TextColumn("Number of data points"),
+            },
+            hide_index=True,
+            width='stretch',
+            key="ml_ai_distributions_table"
+        )
+
+        for i, key in enumerate(data["distributions"]["table"]):
+            data["distributions"]["table"][key] = edited_df.loc[i, "Number of data points"]
+        
+        show_caption(
+            data["distributions"],
+            "Provide a caption for the above table or visualization.",
+            "ml_ai_distributions_caption"
+        )
+        show_notes(
+            data["distributions"],
+            ("Use additional notes to capture any other relevant information or "
+             "considerations."),
+            "ml_ai_distributions_notes"
+        )
+
+    with st.expander("Known Correlation(s)", expanded=True):
+        st.markdown("Summarize any known correlations with"
+                    "the indicated features in this dataset.")
+
+        for i, correlation in enumerate(
+            data["known_correlations"]
+        ):
+            st.markdown(f"Known Correlation {i+1}")
+            col1, col2 = st.columns([0.5, 0.5])
+            with col1:
+                correlation["fields"][0] = st.text_input(
+                    f"Field 1 of Known Correlation {i+1}",
+                    value=correlation["fields"][0],
+                    key=f"known_correlation_extended_use_{i}_field_1"
+                )
+            with col2:
+                correlation["fields"][1] = st.text_input(
+                    f"Field 2 of Known Correlation {i+1}",
+                    value=correlation["fields"][1],
+                    key=f"known_correlation_extended_use_{i}_field_2"
+                )
+            correlation["description"] = st.text_area(
+                "Summarize here.",
+                value=correlation["description"],
+                key=f"known_correlation_extended_use_{i}_description"
+            )
+            correlation["impact_on_dataset_use"] = st.text_area(
+                "Summarize here.",
+                value=correlation["impact_on_dataset_use"],
+                key=f"known_correlation_extended_use_{i}_impact_on_use"
+            )
+            correlation["risks_from_correlation"] = st.text_area(
+                "Summarize here. Include recommended mitigative steps if available.",
+                value=correlation["risks_from_correlation"],
+                key=f"known_correlation_extended_use_{i}_risks_from_correlation"
+            )
+            show_notes(
+                correlation,
+                ("Use additional notes to capture any other relevant information or "
+                 "considerations."),
+                key=f"known_correlation_extended_use_{i}_notes"
+            )
+            if st.button(
+                f"Remove Known Correlation {i+1}",
+                key=f"known_correlation_extended_use_remove_{i}"
+            ):
+                log.info(
+                    "[Data Card Editor] Removing known correlation: %s",
+                    correlation
+                )
+                data["known_correlations"].pop(i)
+                st.rerun()
+        if st.button("+ Add Known Correlation", key="known_correlation_extended_use_add"):
+            data["known_correlations"].append(
+                {"fields": ["", ""], "description": "", "impact_on_dataset_use": "", "notes": ""}
+            )
+            st.rerun()
+
+    with st.expander("Split Statistics", expanded=True):
+
+        data["split_statistics"] = {
+                "table": [
+                    {
+                        "statistic": "Count",
+                        "train": "",
+                        "test": "",
+                        "validation": "",
+                        "dev": ""
+                    }
+                ],
+                "caption": ""
+            }
+
+        data["split_statistics"]["table"] = st.data_editor(
+            pd.DataFrame(data["split_statistics"]["table"]),
+            column_config={
+                "statistic": st.column_config.TextColumn("Statistic"),
+                "train": st.column_config.NumberColumn("Train"),
+                "test": st.column_config.NumberColumn("Test"),
+                "validation": st.column_config.NumberColumn("Validation"),
+                "dev": st.column_config.NumberColumn("Dev"),
+            },
+            hide_index=True,
+            width='stretch',
+            num_rows="dynamic",
+            key="split_statistics_table"
+        )
+
+        data["split_statistics"]["caption"] = st.text_input(
+            "Caption", value=data["split_statistics"]["caption"],
+            key="split_statistics_caption"
+        )
+
 ### TABS CONTENT ###
 
 def show_summary_tab():
@@ -2534,12 +3045,19 @@ def show_human_and_other_sensitive_attributes_tab():
             show_notes(
                 risk,
                 ("Use additional notes to capture any other "
-                "relevant information or considerations."),
+                 "relevant information or considerations."),
                 key=f"risk_and_mitigation_{i}_notes"
             )
 
 def show_extended_use_tab():
     st.markdown("### Extended Use")
+
+    card_extended_use = state.card_json["extended_use"]
+
+    _show_use_with_other_data(card_extended_use["use_with_other_data"])
+    _show_forking_and_sampling(card_extended_use["forking_and_sampling"])
+    _show_use_in_ml_or_ai_systems(card_extended_use["use_in_ml_or_ai_systems"])
+
     st.markdown("#### NOT YET IMPLEMENTED!")
 
 def show_transformations_tab():

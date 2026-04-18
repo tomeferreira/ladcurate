@@ -444,33 +444,85 @@
         "use_with_other_data": {
             "safety_level": "",
             "known_safe_datasets_or_types": [],
-            "best_practices": "",
+            "best_practices": {
+                "text":"",
+                "notes":""
+            },
             "known_unsafe_datasets_or_types": [],
-            "notes": ""
+            "limitations_and_recommendations": {
+                "summary": "",
+                "list":[],
+                "notes":""
+            }
         },
         "forking_and_sampling": {
             "safety_level": "",
-            "known_safe_subsets": [],
-            "best_practices": "",
-            "known_unsafe_subsets": [],
-            "notes": ""
+            "acceptable_sampling_methods": [],
+            "best_practices": {
+                "text":"",
+                "notes":""
+            },
+            "risks_and_mitigations": {
+                "summary": "",
+                "list":[],
+                "notes":""
+            },
+            "limitations_and_recommendations": {
+                "summary": "",
+                "list":[],
+                "notes":""
+            }
         },
         "use_in_ml_or_ai_systems": {
             "dataset_use_cases": [],
-            "notable_feature_sets": [],
-            "training_and_evaluation_splits": {
-                "caption": "",
-                "notes": "",
-                "splits": [
+            "notable_feature_sets": {
+                "exploration_demo":"",
+                "notable_fields":[
                     {
-                        "split_name": "",
-                        "size": null,
-                        "num_instances": null,
-                        "descriptive_statistics": {}
+                        "name":"",
+                        "description":""
                     }
-                ]
+                ],
+                "caption":"",
+                "notes":""
             },
-            "notes": ""
+            "usage_guidelines":{
+                "guidelines":"",
+                "approval_steps":"",
+                "reviewer":"",
+                "notes":""
+            },
+            "distributions":{
+                "table": {
+                    "train":"",
+                    "test":"",
+                    "validation":"",
+                    "dev":"" 
+                },
+                "caption":"",
+                "notes":""
+            },
+            "known_correlations":[
+                {
+                    "fields": ["",""],
+                    "description": "",
+                    "impact_on_dataset_use": "",
+                    "risks_from_correlation": "",
+                    "notes": ""
+                }
+            ],
+            "split_statistics":{
+                "table": [
+                    {
+                        "statistic": "Count",
+                        "train": "",
+                        "test": "",
+                        "validation": "",
+                        "dev": ""
+                    }
+                ],
+                "caption": ""
+            }
         }
     },
     "transformations": {
