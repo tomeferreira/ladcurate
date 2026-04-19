@@ -747,6 +747,136 @@ class DataCard():
         parts = []
         parts.append("## Access, Retention, & Wipeout\n\n")
 
+        parts.append("### Access\n\n")
+        parts.append("#### Access Type\n")
+        parts.append("<!-- scope: telescope -->\n")
+        parts.append(f"- {access_retention_and_wipeout_info['access']['access_type']}\n\n")
+
+        parts.append("#### Documentation Link(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        parts.append(f"- {access_retention_and_wipeout_info['access']['documentation_links']}\n\n")
+
+        parts.append("#### Prerequisite(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if access_retention_and_wipeout_info['access']['prerequisites'] == "":
+            parts.append("N/A\n\n")
+        else:
+            parts.append(f"{access_retention_and_wipeout_info['access']['prerequisites']}\n\n")
+
+        parts.append("#### Policy Link(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if access_retention_and_wipeout_info['access']['policy_links'] == "":
+            parts.append("N/A\n\n")
+        else:
+            parts.append(f"{access_retention_and_wipeout_info['access']['policy_links']}\n\n")
+
+        parts.append("#### Access Control List(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(access_retention_and_wipeout_info['access']['access_control_lists']['lists']) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for acl in access_retention_and_wipeout_info['access']['access_control_lists']['lists']:
+                parts.append(f"- **{acl['name']}**: {acl['description']}\n")
+            parts.append("\n\n")
+        if access_retention_and_wipeout_info['access']['access_control_lists']['notes'] != "":
+            parts.append(f"**Additional Notes:** {access_retention_and_wipeout_info['access']['access_control_lists']['notes']}\n\n")
+
+        parts.append("### Retention\n\n")
+        parts.append("#### Duration\n")
+        parts.append("<!-- scope: periscope -->\n")
+        parts.append(f"{access_retention_and_wipeout_info['retention']['duration']}\n\n")
+
+        parts.append("#### Policy Summary\n")
+        parts.append("<!-- scope: microscope -->\n")
+        parts.append(f"**Retention Plan ID:** {access_retention_and_wipeout_info['retention']['policy_summary']['retention_plan_id']}\n\n")
+        parts.append(f"**Summary:** {access_retention_and_wipeout_info['retention']['policy_summary']['summary']}\n\n")
+
+        parts.append("#### Process Guide\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if access_retention_and_wipeout_info['retention']['process_guide']["text"] == "":
+            parts.append("N/A\n\n")
+        else:
+            parts.append(f"{access_retention_and_wipeout_info['retention']['process_guide']['text']}\n\n")
+        if access_retention_and_wipeout_info['retention']['process_guide']["notes"] != "":
+            parts.append(f"**Additional Notes:** {access_retention_and_wipeout_info['retention']['process_guide']['notes']}\n\n")
+
+        parts.append("#### Exception(s) and Exemption(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(access_retention_and_wipeout_info['retention']['exceptions_and_exemptions']['exemptions']) == 0:
+            parts.append("N/A\n\n")
+        elif len(access_retention_and_wipeout_info['retention']['exceptions_and_exemptions']['exemptions']) == 1 \
+            and access_retention_and_wipeout_info['retention']['exceptions_and_exemptions']['exemptions'][0] == "":
+            parts.append("N/A\n\n")
+        else:
+            for exemption in access_retention_and_wipeout_info['retention']['exceptions_and_exemptions']['exemptions']:
+                parts.append(f"**Exemption Code:** {exemption["exemption_code"]}\n")
+                parts.append(f"**Summary:** {exemption['summary']}\n\n")
+            parts.append("\n\n")
+        if access_retention_and_wipeout_info['retention']['exceptions_and_exemptions']['notes'] != "":
+            parts.append(f"**Additional Notes:** {access_retention_and_wipeout_info['retention']['exceptions_and_exemptions']['notes']}\n\n")
+
+        parts.append("### Wipeout and Deletion\n\n")
+        parts.append("#### Duration\n")
+        parts.append("<!-- scope: periscope -->\n")
+        parts.append(f"{access_retention_and_wipeout_info['wipeout_and_deletion']['duration']}\n\n")
+
+        parts.append("#### Deletion Event Summary\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(access_retention_and_wipeout_info['wipeout_and_deletion']['deletion_event_summary']['sequence_of_events']) == 0:
+            parts.append("N/A\n\n")
+        else:
+            parts.append("**Sequence of deletion and processing events:**\n")
+            for event in access_retention_and_wipeout_info['wipeout_and_deletion']['deletion_event_summary']['sequence_of_events']:
+                parts.append(f"- {event}\n")
+        if access_retention_and_wipeout_info['wipeout_and_deletion']['deletion_event_summary']['notes'] != "":
+            parts.append(f"**Additional Notes:** {access_retention_and_wipeout_info['wipeout_and_deletion']['deletion_event_summary']['notes']}\n\n")
+
+        parts.append("#### Acceptable Means of Deletion\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(access_retention_and_wipeout_info['wipeout_and_deletion']['acceptable_means_of_deletion']) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for means in access_retention_and_wipeout_info['wipeout_and_deletion']['acceptable_means_of_deletion']:
+                parts.append(f"- {means}\n")
+            parts.append("\n\n")
+        
+        parts.append("#### Post-Deletion Obligations\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(access_retention_and_wipeout_info['wipeout_and_deletion']['post_deletion_obligations']['sequence_of_obligations']) == 0:
+            parts.append("N/A\n\n")
+        else:
+            parts.append("**Sequence of post-deletion obligations:**\n")
+            for obligation in access_retention_and_wipeout_info['wipeout_and_deletion']['post_deletion_obligations']['sequence_of_obligations']:
+                parts.append(f"- {obligation}\n")
+            parts.append("\n\n")
+        if access_retention_and_wipeout_info['wipeout_and_deletion']['post_deletion_obligations']['notes'] != "":
+            parts.append(f"**Additional Notes:** {access_retention_and_wipeout_info['wipeout_and_deletion']['post_deletion_obligations']['notes']}\n\n")
+        
+        parts.append("#### Operational Requirement(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(access_retention_and_wipeout_info['wipeout_and_deletion']['operational_requirements']) == 0:
+            parts.append("N/A\n\n")
+        else:
+            parts.append("**Wipeout Integration Operational Requirements:**\n")
+            for requirement in access_retention_and_wipeout_info['wipeout_and_deletion']['operational_requirements']:
+                parts.append(f"- {requirement}\n")
+            parts.append("\n\n")
+        
+        parts.append("#### Exceptions and Exemptions\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(access_retention_and_wipeout_info['wipeout_and_deletion']['exceptions_and_exemptions']['exemptions']) == 0:
+            parts.append("N/A\n\n")
+        elif len(access_retention_and_wipeout_info['wipeout_and_deletion']['exceptions_and_exemptions']['exemptions']) == 1 and \
+            access_retention_and_wipeout_info['wipeout_and_deletion']['exceptions_and_exemptions']['exemptions'][0]['policy_exception_bug'] == "":
+            parts.append("N/A\n\n")
+        else:
+            for exemption in access_retention_and_wipeout_info['wipeout_and_deletion']['exceptions_and_exemptions']['exemptions']:
+                parts.append(f"**Policy Exception Bug:** {exemption['policy_exception_bug']}\n")
+                parts.append(f"**Summary:** {exemption['summary']}\n\n")
+            parts.append("\n\n")
+        if access_retention_and_wipeout_info['wipeout_and_deletion']['exceptions_and_exemptions']['notes'] != "":
+            parts.append(f"**Additional Notes:** {access_retention_and_wipeout_info['wipeout_and_deletion']['exceptions_and_exemptions']['notes']}\n\n")
+
         self.markdown["access_retention_wipeout"] = "".join(parts)
 
     def update_provenance(
