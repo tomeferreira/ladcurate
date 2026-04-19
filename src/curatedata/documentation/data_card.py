@@ -291,8 +291,7 @@ class DataCard():
                 "in creating the Data Card.) -->\n"
                 "<!-- width: half -->\n"
             )
-            if summary_info["datacard_authors"][0]["name"] == "" \
-                and summary_info["datacard_authors"][0]["team"] == "":
+            if len(summary_info["datacard_authors"]) == 0:
                 parts.append("N/A")
             else:
                 parts.append(self._format_data_card_authors(summary_info["datacard_authors"]))
@@ -361,9 +360,6 @@ class DataCard():
                          "<!-- info: Provide the details of all authors "
                          "associated with the dataset: -->\n")
             if len(authorship_info["dataset_owners"]["authors"]) == 0:
-                parts.append("N/A\n")
-            elif len(authorship_info["dataset_owners"]["authors"]) == 1 \
-                and authorship_info["dataset_owners"]["authors"][0]["name"] == "":
                 parts.append("N/A\n")
             else:
                 for author in authorship_info["dataset_owners"]["authors"]:
@@ -508,9 +504,6 @@ class DataCard():
             parts.append("**Intentional Collected Sensitive Data**\n\n")
             if len(dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["intentionally_collected"]) == 0:
                 parts.append("N/A\n\n")
-            if len(dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["intentionally_collected"]) == 1 \
-                and dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["intentionally_collected"][0]["field_name"] == "":
-                parts.append("N/A\n\n")
             else:
                 parts.append("Field Name | Description\n--- | ---\n")
                 for field in dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["intentionally_collected"]:
@@ -518,9 +511,6 @@ class DataCard():
                 parts.append("\n\n")
             parts.append("**Unintentionally Collected Sensitive Data**\n\n")
             if len(dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["unintentionally_collected"]) == 0:
-                parts.append("N/A\n\n")
-            if len(dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["unintentionally_collected"]) == 1 \
-                and dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["unintentionally_collected"][0]["field_name"] == "":
                 parts.append("N/A\n\n")
             else:
                 parts.append("Field Name | Description\n--- | ---\n")
@@ -553,9 +543,6 @@ class DataCard():
             parts.append("<!-- scope: periscope -->\n")
             if len(dataset_overview_info["sensitivity_of_data"]["supplemental_links"]) == 0:
                 parts.append("N/A\n\n")
-            if len(dataset_overview_info["sensitivity_of_data"]["supplemental_links"]) == 1 \
-                and dataset_overview_info["sensitivity_of_data"]["supplemental_links"][0]["name"] == "":
-                parts.append("N/A\n\n")
             else:
                 for link in dataset_overview_info["sensitivity_of_data"]["supplemental_links"]:
                     parts.append(f"- **{link['name']}**: {link['link']}\n")
@@ -565,9 +552,6 @@ class DataCard():
             parts.append("<!-- scope: microscope -->\n")
             parts.append(f"{dataset_overview_info['sensitivity_of_data']['risks_and_mitigations']['summary']}\n\n")
             if len(dataset_overview_info["sensitivity_of_data"]["risks_and_mitigations"]["risk_entries"]) == 0:
-                parts.append("N/A\n\n")
-            if len(dataset_overview_info["sensitivity_of_data"]["risks_and_mitigations"]["risk_entries"]) == 1 \
-                and dataset_overview_info["sensitivity_of_data"]["risks_and_mitigations"]["risk_entries"][0]["risk"] == "":
                 parts.append("N/A\n\n")
             else:
                 for risk_entry in dataset_overview_info["sensitivity_of_data"]["risks_and_mitigations"]["risk_entries"]:
@@ -635,9 +619,6 @@ class DataCard():
         parts.append("#### Data Fields")
         parts.append("<!-- scope: microscope -->\n")
         if len(example_data_points_info["data_fields"]["fields"]) == 0:
-            parts.append("N/A\n\n")
-        if len(example_data_points_info["data_fields"]["fields"]) == 1 \
-            and example_data_points_info["data_fields"]["fields"][0]["field_name"] == "":
             parts.append("N/A\n\n")
         else:
             parts.append("Field Name | Field Value | Description\n--- | --- | ---\n")
@@ -804,9 +785,6 @@ class DataCard():
         parts.append("<!-- scope: microscope -->\n")
         if len(access_retention_and_wipeout_info['retention']['exceptions_and_exemptions']['exemptions']) == 0:
             parts.append("N/A\n\n")
-        elif len(access_retention_and_wipeout_info['retention']['exceptions_and_exemptions']['exemptions']) == 1 \
-            and access_retention_and_wipeout_info['retention']['exceptions_and_exemptions']['exemptions'][0] == "":
-            parts.append("N/A\n\n")
         else:
             for exemption in access_retention_and_wipeout_info['retention']['exceptions_and_exemptions']['exemptions']:
                 parts.append(f"**Exemption Code:** {exemption["exemption_code"]}\n")
@@ -866,9 +844,6 @@ class DataCard():
         parts.append("<!-- scope: microscope -->\n")
         if len(access_retention_and_wipeout_info['wipeout_and_deletion']['exceptions_and_exemptions']['exemptions']) == 0:
             parts.append("N/A\n\n")
-        elif len(access_retention_and_wipeout_info['wipeout_and_deletion']['exceptions_and_exemptions']['exemptions']) == 1 and \
-            access_retention_and_wipeout_info['wipeout_and_deletion']['exceptions_and_exemptions']['exemptions'][0]['policy_exception_bug'] == "":
-            parts.append("N/A\n\n")
         else:
             for exemption in access_retention_and_wipeout_info['wipeout_and_deletion']['exceptions_and_exemptions']['exemptions']:
                 parts.append(f"**Policy Exception Bug:** {exemption['policy_exception_bug']}\n")
@@ -885,6 +860,211 @@ class DataCard():
         ) -> None:
         parts = []
         parts.append("## Provenance\n\n")
+
+        parts.append("### Collection\n")
+
+        parts.append("#### Method(s) Used\n")
+        parts.append("<!-- scope: telescope -->\n")
+        if len(provenance_info["collection"]["methods_used"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for method in provenance_info["collection"]["methods_used"]:
+                parts.append(f"- {method}\n")
+            parts.append("\n\n")
+
+        parts.append("#### Methodology Detail(s)")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(provenance_info["collection"]["methodologies"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for detail in provenance_info["collection"]["methodologies"]:
+                parts.append(f"**{detail['collection_type']}**\n\n")
+                parts.append(f"**Source:** {detail['source']}\n\n")
+                parts.append(f"**Platform:** {detail['platform']}\n\n")
+                parts.append(f"**Is this source considered sensitive or high-risk?** {detail['is_sensitive']}\n\n")
+                parts.append(f"**Dates of Collection:** {detail['dates_of_collection']}\n\n")
+                parts.append(f"**Primary modality of collection data:** {detail['primary_modality']}\n\n")
+                if detail['primary_modality'] in ("Multimodal (please specify)", "Others (please specify)"):
+                    parts.append(f"**Additional Modality Information:** {detail['primary_modality_other']}\n\n")
+                parts.append(f"**Update Frequency for collected data:** {detail['update_frequency']}\n\n")
+                if detail['update_frequency'] == "Others (please specify)":
+                    parts.append(f"**Additional Update Frequency Information:** {detail['update_frequency_other']}\n\n")
+                parts.append("**Additional Links for this collection:**\n")
+                if detail['additional_links'] == []:
+                    parts.append("N/A\n\n")
+                if detail['additional_links']['access_policy'] != "":
+                    parts.append(f"- **Access Policy:** {detail['additional_links']['access_policy']}\n")
+                if detail['additional_links']['wipeout_policy'] != "":
+                    parts.append(f"- **Wipeout Policy:** {detail['additional_links']['wipeout_policy']}\n")
+                if detail['additional_links']['retention_policy'] != "":
+                    parts.append(f"- **Retention Policy:** {detail['additional_links']['retention_policy']}\n")
+                if detail['notes'] != "":
+                    parts.append(f"**Additional Notes:** {detail['notes']}\n\n")
+            parts.append("\n\n")
+
+        parts.append("#### Source Description(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(provenance_info["collection"]["source_descriptions"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for description in provenance_info["collection"]["source_descriptions"]:
+                parts.append(f"- **Source** {description['source']}\n")
+                parts.append(f"**Additional Notes:** {description['notes']}\n\n")
+            parts.append("\n\n")
+
+        parts.append("#### Collection Cadence\n")
+        parts.append("<!-- scope: telescope -->\n")
+        if len(provenance_info["collection"]["cadence"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for cadence in provenance_info["collection"]["cadence"]:
+                parts.append(f"- {cadence}\n")
+            parts.append("\n\n")
+
+        parts.append("#### Data Integration\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(provenance_info["collection"]["data_integrations"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for integration in provenance_info["collection"]["data_integrations"]:
+                parts.append(f"**Source - {integration['source']}**\n")
+                parts.append("**Included Fields**\n")
+                parts.append("Data fields that were collected and are included in the dataset.\n")
+                parts.append("Field Name | Description\n--- | ---\n")
+                for field in integration["included_fields"]:
+                    parts.append(f"{field['name']} | {field['description']}\n")
+                if integration['included_notes'] != "":
+                    parts.append(f"**Additional Notes:** {integration['included_notes']}\n\n")
+                parts.append("\n\n")
+                parts.append("**Excluded Fields**\n")
+                parts.append("Data fields that were collected but are excluded from the dataset.\n")
+                parts.append("Field Name | Description\n--- | ---\n")
+                for field in integration["excluded_fields"]:
+                    parts.append(f"{field['name']} | {field['description']}\n")
+                if integration['excluded_notes'] != "":
+                    parts.append(f"**Additional Notes:** {integration['excluded_notes']}\n\n")
+                parts.append("\n\n")
+            parts.append("\n\n")
+        
+        parts.append("#### Data Processing\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(provenance_info["collection"]["data_processings"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for processing in provenance_info["collection"]["data_processings"]:
+                parts.append(f"**Collection Method or Source - {processing['collection_method_or_source']}**")
+                parts.append(f"**Description:** {processing['description']}\n\n")
+                parts.append(f"**Methods employed:** {processing['methods']}\n\n")
+                parts.append(f"**Tools or libraries:** {processing['tools']}\n\n")
+                if processing['notes'] != "":
+                    parts.append(f"**Additional Notes:** {processing['notes']}\n\n")
+
+        parts.append("### Collection Criteria\n")
+        parts.append("#### Data Selection\n")
+        parts.append("<!-- scope: telescope -->\n")
+        if len(provenance_info["collection_criteria"]["data_selection"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for criteria in provenance_info["collection_criteria"]["data_selection"]:
+                parts.append(f"- **{criteria['method_or_source']}** {criteria['summary']}\n")
+            parts.append("\n\n")
+        if provenance_info["collection_criteria"]["data_selection_notes"] != "":
+            parts.append(f"**Additional Notes:** {provenance_info['collection_criteria']['data_selection_notes']}\n\n")
+
+        parts.append("#### Data Inclusion\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(provenance_info["collection_criteria"]["data_inclusion"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for criteria in provenance_info["collection_criteria"]["data_inclusion"]:
+                parts.append(f"- **{criteria['method_or_source']}** {criteria['summary']}\n")
+            parts.append("\n\n")
+        if provenance_info["collection_criteria"]["data_inclusion_notes"] != "":
+            parts.append(f"**Additional Notes:** {provenance_info['collection_criteria']['data_inclusion_notes']}\n\n")
+
+        parts.append("#### Data Exclusion\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(provenance_info["collection_criteria"]["data_exclusion"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for criteria in provenance_info["collection_criteria"]["data_exclusion"]:
+                parts.append(f"- **{criteria['method_or_source']}** {criteria['summary']}\n")
+            parts.append("\n\n")
+        if provenance_info["collection_criteria"]["data_exclusion_notes"] != "":
+            parts.append(f"**Additional Notes:** {provenance_info['collection_criteria']['data_exclusion_notes']}\n\n")
+
+        parts.append("### Relationship to Source\n")
+        parts.append("#### Use & Utility(ies)\n")
+        parts.append("<!-- scope: telescope -->\n")
+        if len(provenance_info["relationship_to_source"]["use_utilities"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for relationship in provenance_info["relationship_to_source"]["use_utilities"]:
+                parts.append(f"- **{relationship['source_type']}** {relationship['summary']}\n")
+            parts.append("\n\n")
+        if provenance_info["relationship_to_source"]["use_notes"] != "":
+            parts.append(f"**Additional Notes:** {provenance_info['relationship_to_source']['use_notes']}\n\n")
+        
+        parts.append("#### Benefit and Value(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(provenance_info["relationship_to_source"]["benefits"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for relationship in provenance_info["relationship_to_source"]["benefits"]:
+                parts.append(f"- **{relationship['source_type']}** {relationship['summary']}\n")
+            parts.append("\n\n")
+        if provenance_info["relationship_to_source"]["benefits_notes"] != "":
+            parts.append(f"**Additional Notes:** {provenance_info['relationship_to_source']['benefits_notes']}\n\n")
+        
+        parts.append("#### Limitation(s) and Trade-Off(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(provenance_info["relationship_to_source"]["limitations"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for relationship in provenance_info["relationship_to_source"]["limitations"]:
+                parts.append(f"- **{relationship['source_type']}** {relationship['summary']}\n")
+            parts.append("\n\n")
+        
+        parts.append("### Version and Maintenance\n")
+        parts.append("#### First Version\n")
+        parts.append("<!-- scope: periscope -->\n")
+        parts.append(f"- **Release date:** {provenance_info['version_maintenance']['first_version']['release_date']}\n\n")
+        parts.append(f"- **Link to dataset:** {provenance_info['version_maintenance']['first_version']['link']}\n\n")
+        parts.append(f"- **Status:** {provenance_info['version_maintenance']['first_version']['status']}\n\n")
+        parts.append(f"- **Size of Dataset:** {provenance_info['version_maintenance']['first_version']['size']}\n\n")
+        parts.append(f"- **Number of Instances:** {provenance_info['version_maintenance']['first_version']['num_instances']}\n\n")
+
+        parts.append("#### Note(s) and Caveat(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        parts.append(f"{provenance_info['version_maintenance']['notes_and_caveats']['text']}\n\n")
+        if provenance_info['version_maintenance']['notes_and_caveats']['notes'] != "":
+            parts.append(f"**Additional Notes:** {provenance_info['version_maintenance']['notes_and_caveats']['notes']}\n\n")
+        
+        parts.append("#### Cadence\n")
+        parts.append("<!-- scope: telescope -->\n")
+        parts.append(f"{provenance_info['version_maintenance']['cadence']}\n\n")
+        if provenance_info['version_maintenance']['cadence_other'] != "":
+            parts.append(f"**Additional Cadence Information:** {provenance_info['version_maintenance']['cadence_other']}\n\n")
+        
+        parts.append("#### Last and Next Update(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        parts.append(f"- **Date of last update:** {provenance_info['version_maintenance']['last_update']}\n\n")
+        parts.append(f"- **Total data points affected:** {provenance_info['version_maintenance']['total_affected']}\n\n")
+        parts.append(f"- **Data points updated:** {provenance_info['version_maintenance']['points_updated']}\n\n")
+        parts.append(f"- **Data points added:** {provenance_info['version_maintenance']['points_added']}\n\n")
+        parts.append(f"- **Data points removed:** {provenance_info['version_maintenance']['points_removed']}\n\n")
+        parts.append(f"- **Date of next update:** {provenance_info['version_maintenance']['next_update']}\n\n")
+
+        parts.append("#### Changes on Update(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(provenance_info["version_maintenance"]["changes_on_update"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for change in provenance_info["version_maintenance"]["changes_on_update"]:
+                parts.append(f"- **{change['source_type']}** {change['summary']}\n")
+            parts.append("\n\n")
+        if provenance_info["version_maintenance"]["changes_notes"] != "":
+            parts.append(f"**Additional Notes:** {provenance_info['version_maintenance']['changes_notes']}\n\n")
 
         self.markdown["provenance"] = "".join(parts)
 

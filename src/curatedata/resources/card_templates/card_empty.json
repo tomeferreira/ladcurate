@@ -3,13 +3,7 @@
         "dataset_name": "",
         "dataset_description": "",
         "dataset_link": "",
-        "datacard_authors": [
-            {
-                "name": "",
-                "team": "",
-                "role": "Owner"
-            }
-        ]
+        "datacard_authors": []
     },
     "authorship": {
 		"publishers": {
@@ -32,14 +26,7 @@
 				"group_email": "",
 				"website": ""
 			},
-			"authors": [
-                {
-                    "name": "",
-                    "title": "",
-                    "affiliation": "",
-                    "year": 2026
-                }
-            ]
+			"authors": []
 		},
 		"funding_sources": {
 			"institutions": [],
@@ -74,18 +61,8 @@
         "sensitivity_of_data": {
             "sensitivity_types": [],
             "fields_with_sensitive_data": {
-                "intentionally_collected": [
-                    {
-                        "field_name": "",
-                        "description": ""
-                    }
-                ],
-                "unintentionally_collected": [
-                    {
-                        "field_name": "",
-                        "description": ""
-                    }
-                ],
+                "intentionally_collected": [],
+                "unintentionally_collected": [],
                 "notes": ""
             },
             "security_and_privacy_handling": {
@@ -93,20 +70,10 @@
                 "notes": ""
             },
             "risk_types": [],
-            "supplemental_links": [
-                {
-                    "name":"",
-                    "link":""
-                }
-            ],
+            "supplemental_links": [],
             "risks_and_mitigations": {
                 "summary": "",
-                "risk_entries": [
-                    {
-                        "risk":"",
-                        "mitigation":""
-                    }
-                ],
+                "risk_entries": [],
                 "notes": ""
             }
         },
@@ -149,13 +116,7 @@
         "data_fields": {
             "caption": "",
             "notes": "",
-            "fields": [
-                {
-                    "field_name": "",
-                    "field_type": "",
-                    "field_description": ""
-                }
-            ]
+            "fields": []
         },
         "typical_data_point": {
             "summary": "",
@@ -213,12 +174,7 @@
                 "notes": ""
             },
             "exceptions_and_exemptions": {
-                "exemptions":[
-                    {
-                        "exemption_code": "",
-                        "summary": ""
-                    }
-                ],
+                "exemptions":[],
                 "notes": ""
             }
         },
@@ -235,12 +191,7 @@
             },
             "operational_requirements": [],
             "exceptions_and_exemptions": {
-                "exemptions":[
-                    {
-                        "policy_exception_bug": "",
-                        "summary": ""
-                    }
-                ],
+                "exemptions":[],
                 "notes": ""
             }
         }
@@ -248,105 +199,26 @@
     "provenance": {
         "collection": {
             "methods_used": [],
-            "methodologies": [
-                {
-                    "collection_type": "",
-                    "source": "",
-                    "platform": "",
-                    "is_sensitive": "No",
-                    "dates_of_collection": "",
-                    "primary_modality": "",
-                    "primary_modality_other": "",
-                    "update_frequency": "",
-                    "update_frequency_other": "",
-                    "links": {
-                        "access_policy": "",
-                        "wipeout_policy": "",
-                        "retention_policy": ""
-                    },
-                    "notes": ""
-                }
-            ],
-            "source_descriptions": [
-                {
-                    "source": "",
-                    "notes": ""
-                }
-            ],
+            "methodologies": [],
+            "source_descriptions": [],
             "cadence": [],
-            "data_integrations": [
-                {
-                    "source": "",
-                    "included_fields": [
-                        {
-                            "name": "",
-                            "description": ""
-                        }
-                    ],
-                    "included_notes": "",
-                    "excluded_fields": [
-                        {
-                            "name": "",
-                            "description": ""
-                        }
-                    ],
-                    "excluded_notes": ""
-                }
-            ],
-            "data_processings": [
-                {
-                    "collection_method_or_source": "",
-                    "description": "",
-                    "methods": "",
-                    "tools": "",
-                    "notes": ""
-                }
-            ]
+            "data_integrations": [],
+            "data_processings": []
         },
         "collection_criteria": {
-            "data_selection": [
-                {
-                    "method_or_source": "",
-                    "summary": ""
-                }
-            ],
+            "data_selection": [],
             "data_selection_notes": "",
-            "data_inclusion": [
-                {
-                    "method_or_source": "",
-                    "summary": ""
-                }
-            ],
+            "data_inclusion": [],
             "data_inclusion_notes": "",
-            "data_exclusion": [
-                {
-                    "method_or_source": "",
-                    "summary": ""
-                }
-            ],
+            "data_exclusion": [],
             "data_exclusion_notes": ""
         },
         "relationship_to_source": {
-            "use_utilities": [
-                {
-                    "source_type": "",
-                    "summary": ""
-                }
-            ],
+            "use_utilities": [],
             "use_notes": "",
-            "benefits": [
-                {
-                    "source_type": "",
-                    "summary": ""
-                }
-            ],
+            "benefits": [],
             "benefits_notes": "",
-            "limitations": [
-                {
-                    "source_type": "",
-                    "summary": ""
-                }
-            ]
+            "limitations": []
         },
         "version_maintenance": {
             "first_version": {
@@ -356,8 +228,6 @@
                 "size": "",
                 "num_instances": ""
             },
-            "first_version_notes": "",
-            "first_version_additional_notes": "",
             "notes_and_caveats": {
                 "text":"",
                 "notes":""

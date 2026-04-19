@@ -277,15 +277,16 @@ def _show_collection_section(collection):
                     "Source description (include links, examples, metrics, visualizations)",
                     value=src["source"], key=f"prov_src_desc_{i}"
                 )
+                if src["notes"] != "":
+                        show_notes(
+                            src,
+                            "Additional Notes",
+                            f"prov_src_notes_{i}"
+                        )
                 if st.button("Remove", key=f"prov_src_remove_{i}"):
                     collection["source_descriptions"].pop(i)
                     st.rerun()
 
-        collection["source_descriptions"][-1]["notes"] = st.text_area(
-            "Additional Notes", 
-            value=collection["source_descriptions"][-1].get("notes", ""),
-            key="prov_src_notes"
-        )
         if st.button("+ Add Source", key="prov_src_add"):
             collection["source_descriptions"].append({"source": "", "notes": ""})
             st.rerun()
@@ -568,14 +569,6 @@ def _show_version_maintenance_section(vm):
             options=state.status_options,
             index=state.status_options.index(fv["status"]),
             key="prov_vm_status"
-        )
-        vm["first_version_notes"] = st.text_area(
-            "Notes and Caveats", value=vm["first_version_notes"],
-            key="prov_vm_fv_notes"
-        )
-        vm["first_version_additional_notes"] = st.text_area(
-            "Additional Notes", value=vm["first_version_additional_notes"],
-            key="prov_vm_fv_add_notes"
         )
 
     with st.expander("Note(s) and Caveat(s)", expanded=True):
