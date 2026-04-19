@@ -390,7 +390,6 @@ class DataCard():
                 parts.append(f"**Additional Notes:** {authorship_info['funding_sources']['notes']}\n\n")
 
         self.markdown["authorship"] = "".join(parts)
-        pass
 
     def update_dataset_overview(
             self,
@@ -671,7 +670,6 @@ class DataCard():
             parts.append("N/A\n\n")
 
         self.markdown["example_of_data_points"] = "".join(parts)
-        pass
 
     def update_motivations_and_intentions(
             self,
@@ -741,7 +739,6 @@ class DataCard():
             parts.append(f"**Additional Notes:** {motivations_and_intentions_info['intended_use']['citation_guidelines']['notes']}\n\n")
 
         self.markdown["motivations_intentions"] = "".join(parts)
-        pass
 
     def update_access_retention_and_wipeout(
             self,
@@ -751,7 +748,6 @@ class DataCard():
         parts.append("## Access, Retention, & Wipeout\n\n")
 
         self.markdown["access_retention_wipeout"] = "".join(parts)
-        pass
 
     def update_provenance(
             self,
@@ -761,7 +757,6 @@ class DataCard():
         parts.append("## Provenance\n\n")
 
         self.markdown["provenance"] = "".join(parts)
-        pass
 
     def update_human_and_other_sensitive_attributes(
             self,
@@ -771,7 +766,6 @@ class DataCard():
         parts.append("## Human and Other Sensitive Attributes\n\n")
 
         self.markdown["human_and_other_sensitive_attributes"] = "".join(parts)
-        pass
 
     def update_extended_use(
             self,
@@ -781,7 +775,6 @@ class DataCard():
         parts.append("## Extended Use\n\n")
 
         self.markdown["extended_use"] = "".join(parts)
-        pass
 
     def update_transformations(
             self,
@@ -791,7 +784,6 @@ class DataCard():
         parts.append("## Transformations\n\n")
 
         self.markdown["transformations"] = "".join(parts)
-        pass
 
     def update_annotations_and_labeling(
             self,
@@ -801,7 +793,6 @@ class DataCard():
         parts.append("## Annotations & Labeling\n\n")
 
         self.markdown["annotations_labeling"] = "".join(parts)
-        pass
 
     def update_validation_types(
             self,
@@ -811,7 +802,6 @@ class DataCard():
         parts.append("## Validation Types\n\n")
 
         self.markdown["validation_types"] = "".join(parts)
-        pass
 
     def update_sampling_methods(
             self,
@@ -821,7 +811,6 @@ class DataCard():
         parts.append("## Sampling Methods\n\n")
 
         self.markdown["sampling_methods"] = "".join(parts)
-        pass
 
     def update_known_applications_and_benchmarks(
             self,
@@ -831,7 +820,6 @@ class DataCard():
         parts.append("## Known Applications & Benchmarks\n\n")
 
         self.markdown["known_applications_benchmarks"] = "".join(parts)
-        pass
 
     def update_terms_of_art(
             self,
@@ -861,7 +849,6 @@ class DataCard():
                 parts.append(f"Interpretation: {term_dict['interpretation']}\n\n")
 
         self.markdown["terms_of_art"] = "".join(parts)
-        pass
 
     def update_reflections_on_data(
             self,
@@ -870,8 +857,12 @@ class DataCard():
         parts = []
         parts.append("## Reflections on Data\n\n")
 
+        for reflection in reflections_on_data_info:
+            if reflection["title"] != "" and reflection["notes"] != "":
+                parts.append(f"### {reflection["title"]}\n")
+                parts.append(f"{reflection["notes"]}\n\n")
+
         self.markdown["reflections_on_data"] = "".join(parts)
-        pass
 
     ############################
     #       JSON to MD         #
