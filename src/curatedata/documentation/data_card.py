@@ -386,7 +386,8 @@ class DataCard():
                          "<!-- info: Provide a short summary of programs or projects that may have funded"
                          "the creation, collection, or curation of the dataset. -->\n")
             parts.append(f"{authorship_info['funding_sources']['funding_or_grant_summaries']}\n\n")
-            parts.append(f"**Additional Notes:** {authorship_info['funding_sources']['notes']}\n\n")
+            if authorship_info['funding_sources']['notes'] != "":
+                parts.append(f"**Additional Notes:** {authorship_info['funding_sources']['notes']}\n\n")
 
         self.markdown["authorship"] = "".join(parts)
         pass
@@ -527,14 +528,16 @@ class DataCard():
                 for field in dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["unintentionally_collected"]:
                     parts.append(f"{field['field_name']} | {field['description']}\n")
                 parts.append("\n\n")
-            parts.append(f"**Additional Notes:** {dataset_overview_info['sensitivity_of_data']['fields_with_sensitive_data']['notes']}\n\n")
+            if dataset_overview_info['sensitivity_of_data']['fields_with_sensitive_data']['notes'] != "":
+                parts.append(f"**Additional Notes:** {dataset_overview_info['sensitivity_of_data']['fields_with_sensitive_data']['notes']}\n\n")
 
             parts.append("#### Security and Privacy Handling\n")
             parts.append("<!-- scope: microscope -->\n"
                          "<!-- info: Summarize the measures or steps to handle "
                          "sensitive data in this dataset.\n\n")
             parts.append(f"{dataset_overview_info['sensitivity_of_data']['security_and_privacy_handling']['summary_methods']}\n\n")
-            parts.append(f"**Additional Notes:** {dataset_overview_info['sensitivity_of_data']['security_and_privacy_handling']['notes']}\n\n")
+            if dataset_overview_info['sensitivity_of_data']['security_and_privacy_handling']['notes'] != "":
+                parts.append(f"**Additional Notes:** {dataset_overview_info['sensitivity_of_data']['security_and_privacy_handling']['notes']}\n\n")
 
             parts.append("#### Risk Type(s)\n")
             parts.append("<!-- scope: telescope -->\n"
@@ -571,7 +574,8 @@ class DataCard():
                 for risk_entry in dataset_overview_info["sensitivity_of_data"]["risks_and_mitigations"]["risk_entries"]:
                     parts.append(f"- **{risk_entry['risk']}:** {risk_entry['mitigation']}\n")
                 parts.append("\n\n")
-            parts.append(f"**Additional Notes:** {dataset_overview_info['sensitivity_of_data']['risks_and_mitigations']['notes']}\n\n")
+            if dataset_overview_info['sensitivity_of_data']['risks_and_mitigations']['notes'] != "":
+                parts.append(f"**Additional Notes:** {dataset_overview_info['sensitivity_of_data']['risks_and_mitigations']['notes']}\n\n")
 
         if "dataset_version_and_maintenance" in dataset_overview_info:
             parts.append("### Dataset Version and Maintenance\n\n")
@@ -592,7 +596,8 @@ class DataCard():
             parts.append(f"**Updates:** {dataset_overview_info['dataset_version_and_maintenance']['maintenance_plan']['updates']}\n\n")
             parts.append(f"**Errors:** {dataset_overview_info['dataset_version_and_maintenance']['maintenance_plan']['errors']}\n\n")
             parts.append(f"**Feedback:** {dataset_overview_info['dataset_version_and_maintenance']['maintenance_plan']['feedback']}\n\n")
-            parts.append(f"**Additional Notes:** {dataset_overview_info['dataset_version_and_maintenance']['maintenance_plan']['notes']}\n\n")
+            if dataset_overview_info['dataset_version_and_maintenance']['maintenance_plan']['notes'] != "":
+                parts.append(f"**Additional Notes:** {dataset_overview_info['dataset_version_and_maintenance']['maintenance_plan']['notes']}\n\n")
 
             parts.append("#### Next Planned Update(s)\n")
             parts.append("<!-- scope: periscope -->\n")
@@ -605,7 +610,8 @@ class DataCard():
             parts.append("<!-- scope: microscope -->\n")
             parts.append(f"**Updates to Data:** {dataset_overview_info['dataset_version_and_maintenance']['expected_changes']['updates_to_data']}\n\n")
             parts.append(f"**Updates to Dataset:** {dataset_overview_info['dataset_version_and_maintenance']['expected_changes']['updates_to_dataset']}\n\n")
-            parts.append(f"**Additional Notes:** {dataset_overview_info['dataset_version_and_maintenance']['expected_changes']['notes']}\n\n")
+            if dataset_overview_info['dataset_version_and_maintenance']['expected_changes']['notes'] != "":
+                parts.append(f"**Additional Notes:** {dataset_overview_info['dataset_version_and_maintenance']['expected_changes']['notes']}\n\n")
 
         self.markdown["dataset_overview"] = "".join(parts)
 
@@ -639,15 +645,18 @@ class DataCard():
             for field in example_data_points_info["data_fields"]["fields"]:
                 parts.append(f"{field['field_name']} | {field['field_type']} | {field['field_description']}\n")
             parts.append("\n\n")
-            parts.append(f"**Above:** {example_data_points_info['data_fields']['caption']}\n\n")
-            parts.append(f"**Additional Notes:** {example_data_points_info['data_fields']['notes']}\n\n")
+            if example_data_points_info['data_fields']['caption'] != "":
+                parts.append(f"**Above:** {example_data_points_info['data_fields']['caption']}\n\n")
+            if example_data_points_info['data_fields']['notes'] != "":
+                parts.append(f"**Additional Notes:** {example_data_points_info['data_fields']['notes']}\n\n")
 
         parts.append("#### Typical Data Point\n")
         parts.append("<!-- width: half -->\n")
         if example_data_points_info["typical_data_point"]["example"] != {}:
             parts.append(f"{example_data_points_info['typical_data_point']['summary']}\n\n")
             parts.append(f"{example_data_points_info['typical_data_point']['example']}\n\n")
-            parts.append(f"**Additional Notes:** {example_data_points_info['typical_data_point']['notes']}\n\n")
+            if example_data_points_info['typical_data_point']['notes'] != "":
+                parts.append(f"**Additional Notes:** {example_data_points_info['typical_data_point']['notes']}\n\n")
         else:
             parts.append("N/A\n\n")
 
@@ -656,7 +665,8 @@ class DataCard():
         if example_data_points_info["atypical_data_point"]["example"] != {}:
             parts.append(f"{example_data_points_info['atypical_data_point']['summary']}\n\n")
             parts.append(f"{example_data_points_info['atypical_data_point']['example']}\n\n")
-            parts.append(f"**Additional Notes:** {example_data_points_info['atypical_data_point']['notes']}\n\n")
+            if example_data_points_info['atypical_data_point']['notes'] != "":
+                parts.append(f"**Additional Notes:** {example_data_points_info['atypical_data_point']['notes']}\n\n")
         else:
             parts.append("N/A\n\n")
 
@@ -669,6 +679,66 @@ class DataCard():
         ) -> None:
         parts = []
         parts.append("## Motivations & Intentions\n\n")
+
+        parts.append("### Motivations\n")
+        parts.append("#### Purpose(s)\n")
+        parts.append("<!-- scope: telescope -->\n")
+        parts.append(f"- {motivations_and_intentions_info['motivations']['purposes']}\n\n")
+
+        parts.append("#### Domain(s) of Application\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(motivations_and_intentions_info["motivations"]["domains_of_application"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for i, domain in enumerate(motivations_and_intentions_info["motivations"]["domains_of_application"]):
+                parts.append(f"`{domain}`, " if i < len(motivations_and_intentions_info["motivations"]["domains_of_application"])-1 else f"`{domain}`\n\n")
+            parts.append("\n\n")
+
+        parts.append("#### Motivating Factor(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(motivations_and_intentions_info["motivations"]["motivating_factors"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for factor in motivations_and_intentions_info["motivations"]["motivating_factors"]:
+                parts.append(f"- {factor}\n")
+            parts.append("\n\n")
+
+        parts.append("### Intended Use\n")
+        parts.append("#### Dataset Use(s)\n")
+        parts.append("<!-- scope: telescope -->\n")
+        parts.append(f"{motivations_and_intentions_info['intended_use']['dataset_uses']}\n\n")
+
+        parts.append("#### Suitable Use Case(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(motivations_and_intentions_info["intended_use"]["suitable_use_cases"]["cases"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for use_case in motivations_and_intentions_info["intended_use"]["suitable_use_cases"]["cases"]:
+                parts.append(f"- **{use_case["name"]}:** {use_case["summary"]}\n")
+            parts.append("\n\n")
+        if motivations_and_intentions_info['intended_use']['suitable_use_cases']['notes'] != "":
+            parts.append(f"**Additional Notes:** {motivations_and_intentions_info['intended_use']['suitable_use_cases']['notes']}\n\n")
+
+        parts.append("#### Unsuitable Use Case(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(motivations_and_intentions_info["intended_use"]["unsuitable_use_cases"]["cases"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for use_case in motivations_and_intentions_info["intended_use"]["unsuitable_use_cases"]["cases"]:
+                parts.append(f"- **{use_case['name']}:** {use_case['summary']}\n")
+            parts.append("\n\n")
+        if motivations_and_intentions_info['intended_use']['unsuitable_use_cases']['notes'] != "":
+            parts.append(f"**Additional Notes:** {motivations_and_intentions_info['intended_use']['unsuitable_use_cases']['notes']}\n\n")
+        
+        parts.append("#### Research and Problem Space(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        parts.append(f"{motivations_and_intentions_info['intended_use']['research_and_problem_spaces']}\n\n")
+
+        parts.append("#### Citation Guidelines\n")
+        parts.append("<!-- scope: microscope -->\n")
+        parts.append(f"{motivations_and_intentions_info['intended_use']['citation_guidelines']['description']}\n\n")
+        if motivations_and_intentions_info['intended_use']['citation_guidelines']['notes'] != "":
+            parts.append(f"**Additional Notes:** {motivations_and_intentions_info['intended_use']['citation_guidelines']['notes']}\n\n")
 
         self.markdown["motivations_intentions"] = "".join(parts)
         pass
