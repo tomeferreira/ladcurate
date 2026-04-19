@@ -1,7 +1,6 @@
 """
 Module to define the DataCard class for dataset documentation.
 """
-
 import os
 import json
 import subprocess
@@ -156,30 +155,6 @@ class DataCard():
                          ![Performance Comparison]({performance_path})\n"""
         return comparison
 
-    # @typechecked
-    # def _format_patterns(self, patterns: list) -> str:
-    #     context_str = ""
-    #     for i, pattern in enumerate(patterns):
-    #         context_str_aux = f"**Pattern {i+1}:** {pattern["description"]}\n\n"
-    #         context_str_aux += "Features:\n"
-    #         for feature in pattern["features"]:
-    #             context_str_aux += f"- {feature}\n"
-    #             if isinstance(pattern["features"][feature], dict) \
-    #                     and "min" in pattern["features"][feature] \
-    #                     and "max" in pattern["features"][feature]:
-    #                 context_str_aux += (
-    #                     f"  - Range: {pattern['features'][feature]['min']} "
-    #                     f"- {pattern['features'][feature]['max']}\n\n"
-    #                 )
-    #             elif isinstance(pattern["features"][feature], list):
-    #                 context_str_aux += f"  - Values: {', '.join(pattern['features'][feature])}\n\n"
-    #             else:
-    #                 context_str_aux += f"  - Value: {pattern['features'][feature]}\n\n"
-    #         context_str_aux += f"Occurrence: {pattern['occurrence']}\n\n"
-    #         context_str += context_str_aux + "\n\n"
-
-    #     return context_str
-
     @typechecked
     def _format_patterns(self, patterns: list) -> str:
         occurrence_order = {"COMMON": 0, "UNCOMMON": 1, "RARE": 2}
@@ -330,6 +305,88 @@ class DataCard():
         ) -> None:
         parts = []
         parts.append("## Authorship\n\n")
+
+        if "publishers" in authorship_info:
+            parts.append("### Publishers\n\n")
+            parts.append("#### Publishing Organization(s)\n")
+            parts.append("<!-- scope: telescope -->\n"
+                         "<!-- info: Provide the names of the institution or organization "
+                         "responsible for publishing the dataset: -->\n")
+            parts.append(",".join(authorship_info["publishers"]["publishing_organizations"])
+                         if len(authorship_info["publishers"]["publishing_organizations"]) > 0
+                         else "N/A")
+            parts.append("\n\n")
+            parts.append("#### Industry Type(s)\n")
+            parts.append("<!-- scope: periscope -->\n"
+                         "<!-- info: Select **all applicable** industry types to which the "
+                         "publishing organizations belong: -->\n")
+            if len(authorship_info["publishers"]["industry_types"].keys()) == 0:
+                parts.append("N/A\n\n")
+            else:
+                for industry_type, details in authorship_info["publishers"]["industry_types"].items():
+                    if details != "":
+                        parts.append(f"- {industry_type}: {details}\n")
+                    else:
+                        parts.append(f"- {industry_type}\n")
+            parts.append("\n\n")
+            parts.append("#### Contact Detail(s)\n")
+            parts.append("<!-- scope: microscope -->\n"
+                         "<!-- info: Provide publisher contact details: -->\n")
+            parts.append(f"- **Publishing POC:** {authorship_info['publishers']['contact_details']['publishing_poc']}\n"
+                         f"- **Affiliation:** {authorship_info['publishers']['contact_details']['affiliation']}\n"
+                         f"- **Contact:** {authorship_info['publishers']['contact_details']['contact']}\n"
+                         f"- **Mailing List:** {authorship_info['publishers']['contact_details']['mailing_list']}\n"
+                         f"- **Website:** {authorship_info['publishers']['contact_details']['website']}\n")
+        if "dataset_owners" in authorship_info:
+            parts.append("### Dataset Owner(s)\n\n")
+            parts.append("#### Team(s)\n")
+            parts.append("<!-- scope: telescope -->\n"
+                         "<!-- info: Provide the names of the groups or "
+                         "team(s) that own the dataset: -->\n")
+            parts.append(",".join(authorship_info["dataset_owners"]["teams"])
+                         if len(authorship_info["dataset_owners"]["teams"]) > 0
+                         else "N/A")
+            parts.append("\n\n")
+            parts.append("#### Contact Detail(s)\n")
+            parts.append("<!-- scope: periscope -->\n"
+                         "<!-- info: Provide pathways to contact dataset owners: -->\n")
+            parts.append(f"- **Dataset Owner(s):** {",".join(authorship_info['dataset_owners']['contact_details']['dataset_owners'])}\n"
+                         f"- **Affiliation:** {authorship_info['dataset_owners']['contact_details']['affiliation']}\n"
+                         f"- **Contact:** {authorship_info['dataset_owners']['contact_details']['contact']}\n"
+                         f"- **Group Email:** {authorship_info['dataset_owners']['contact_details']['group_email']}\n"
+                         f"- **Website:** {authorship_info['dataset_owners']['contact_details']['website']}\n")
+            parts.append("\n\n")
+            parts.append("#### Author(s)\n")
+            parts.append("<!-- scope: microscope -->\n"
+                         "<!-- info: Provide the details of all authors "
+                         "associated with the dataset: -->\n")
+            if len(authorship_info["dataset_owners"]["authors"]) == 0:
+                parts.append("N/A\n")
+            elif len(authorship_info["dataset_owners"]["authors"]) == 1 \
+                and authorship_info["dataset_owners"]["authors"][0]["name"] == "":
+                parts.append("N/A\n")
+            else:
+                for author in authorship_info["dataset_owners"]["authors"]:
+                    parts.append(f"- {author['name']}, {author['title']}, "
+                                 f"{author['affiliation']}, {author['year']}\n")
+            parts.append("\n\n")
+        if "funding_sources" in authorship_info:
+            parts.append("### Funding Source(s)\n\n")
+            parts.append("#### Institution(s)\n")
+            parts.append("<!-- scope: telescope -->\n"
+                         "<!-- info: Provide the names of the funding institution(s): -->\n")
+            if len(authorship_info["funding_sources"]["institutions"]) == 0:
+                parts.append("N/A\n")
+            else:
+                for institution in authorship_info["funding_sources"]["institutions"]:
+                    parts.append(f"- {institution}\n")
+            parts.append("\n\n")
+            parts.append("#### Funding or Grant Summary(ies)\n")
+            parts.append("<!-- scope: periscope -->\n"
+                         "<!-- info: Provide a short summary of programs or projects that may have funded"
+                         "the creation, collection, or curation of the dataset. -->\n")
+            parts.append(f"{authorship_info['funding_sources']['funding_or_grant_summaries']}\n\n")
+            parts.append(f"**Additional Notes:** {authorship_info['funding_sources']['notes']}\n\n")
 
         self.markdown["authorship"] = "".join(parts)
         pass
