@@ -4105,6 +4105,12 @@ def show_sampling_methods_tab():
             for i, method in enumerate(card_sampling_methods["characteristics"]):
                 st.markdown(f"Sampling Method {i+1}")
 
+                method["sampling_type"] = st.text_input(
+                    "Sampling Type",
+                    value=method["sampling_type"],
+                    key=f"sampling_method_characteristic_method_{i}"
+                )
+
                 df = pd.DataFrame(list(method.items()), columns=["Field", "Value"])
 
                 edited_df = st.data_editor(
@@ -4132,6 +4138,7 @@ def show_sampling_methods_tab():
             ):
                 card_sampling_methods["characteristics"].append(
                     {
+                        "sampling_method":"",
                         "upstream_source":"",
                         "total_data_sampled":"",
                         "sample_size":"",

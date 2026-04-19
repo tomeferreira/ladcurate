@@ -1120,6 +1120,47 @@ class DataCard():
         parts = []
         parts.append("## Sampling Methods\n\n")
 
+        parts.append("#### Method(s) Used\n")
+        parts.append("<!-- scope: telescope -->\n")
+        if len(sampling_methods_info["method_used"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for method in sampling_methods_info["method_used"]:
+                parts.append(f"- {method}\n")
+            parts.append("\n\n")
+
+        parts.append("#### Characteristic(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(sampling_methods_info["characteristics"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for characteristic in sampling_methods_info["characteristics"]:
+                parts.append(f"{characteristic['sampling_type']} | **Number**\n--- | ---\n")
+                parts.append(f"Upstream Source | {characteristic['upstream_source']}\n")
+                parts.append(f"Total data sampled | {characteristic['total_data_sampled']}\n")
+                parts.append(f"Sample size | {characteristic['sample_size']}\n")
+                parts.append(f"Threshold applied | {characteristic['threshold_applied']}\n")
+                parts.append(f"Sampling rate | {characteristic['sampling_rate']}\n")
+                parts.append(f"Sample mean | {characteristic['sample_mean']}\n")
+                parts.append(f"Sample std. dev | {characteristic['sample_std']}\n")
+                parts.append(f"Sampling distribution | {characteristic['sampling_distribution']}\n")
+                parts.append(f"Sampling variation | {characteristic['sampling_variation']}\n")
+                parts.append(f"Sample statistic | {characteristic['sample_statistic']}\n\n")
+                if characteristic['caption'] != "":
+                    parts.append(f"**Above:** {characteristic['caption']}\n\n")
+                if characteristic['notes'] != "":
+                    parts.append(f"**Additional Notes:** {characteristic['notes']}\n\n")
+            parts.append("\n\n")
+
+        parts.append("#### Sampling Criteria\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(sampling_methods_info["sampling_criteria"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for criteria in sampling_methods_info["sampling_criteria"]:
+                parts.append(f"- **{criteria['sampling_method']}** {criteria['summary']}\n")
+            parts.append("\n\n")
+
         self.markdown["sampling_methods"] = "".join(parts)
 
     def update_known_applications_and_benchmarks(
@@ -1135,7 +1176,7 @@ class DataCard():
             self,
             terms_of_art_info: list
         ) -> None:
-        if terms_of_art_info[0]["term"]=="":
+        if terms_of_art_info == []:
             return
         parts = []
         parts.append("## Terms of Art\n\n")
@@ -1164,6 +1205,8 @@ class DataCard():
             self,
             reflections_on_data_info: dict
         ) -> None:
+        if reflections_on_data_info == []:
+            return
         parts = []
         parts.append("## Reflections on Data\n\n")
 

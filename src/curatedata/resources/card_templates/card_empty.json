@@ -855,28 +855,8 @@
     },
     "sampling_methods": {
         "method_used": [],
-        "characteristics": [
-            {
-                "upstream_source":"",
-                "total_data_sampled":"",
-                "sample_size":"",
-                "threshold_applied":"",
-                "sampling_rate":"",
-                "sample_mean":"",
-                "sample_std":"",
-                "sampling_distribution":"",
-                "sampling_variation":"",
-                "sample_statistic":"",
-                "caption":"",
-                "notes":""
-            }
-        ],
-        "sampling_criteria": [
-            {
-                "sampling_method": "",
-                "summary": ""
-            }
-        ]
+        "characteristics": [],
+        "sampling_criteria": []
     },
     "known_applications_benchmarks": {
         "ml_applications": [],
@@ -917,18 +897,6 @@
             }
         ]
     },
-    "terms_of_art": [
-        {
-            "term": "",
-            "definition": "",
-            "source": "",
-            "interpretation": ""
-        }
-    ],
-    "reflections_on_data": [
-        {
-            "title": "",
-            "notes": ""
-        }
-    ]
+    "terms_of_art": [],
+    "reflections_on_data": []
 }
