@@ -152,8 +152,8 @@
             "fields": [
                 {
                     "field_name": "",
-                    "field_value": "",
-                    "description": ""
+                    "field_type": "",
+                    "field_description": ""
                 }
             ]
         },

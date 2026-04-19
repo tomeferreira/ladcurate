@@ -616,6 +616,50 @@ class DataCard():
         parts = []
         parts.append("## Example of Data Points\n\n")
 
+        parts.append("#### Primary Data Modality\n")
+        parts.append("<!-- scope: telescope -->\n")
+        parts.append(f"{example_data_points_info['primary_data_modality']}\n\n")
+
+        parts.append("#### Sampling of Data Points\n")
+        parts.append("<!-- scope: periscope -->\n")
+        for link in example_data_points_info["sampling_of_data_points"]:
+            if link["label"] != "" and link["url"] != "":
+                parts.append(f"- **{link['label']}**: {link['url']}\n")
+        parts.append("\n\n")
+
+        parts.append("#### Data Fields")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(example_data_points_info["data_fields"]["fields"]) == 0:
+            parts.append("N/A\n\n")
+        if len(example_data_points_info["data_fields"]["fields"]) == 1 \
+            and example_data_points_info["data_fields"]["fields"][0]["field_name"] == "":
+            parts.append("N/A\n\n")
+        else:
+            parts.append("Field Name | Field Value | Description\n--- | --- | ---\n")
+            for field in example_data_points_info["data_fields"]["fields"]:
+                parts.append(f"{field['field_name']} | {field['field_type']} | {field['field_description']}\n")
+            parts.append("\n\n")
+            parts.append(f"**Above:** {example_data_points_info['data_fields']['caption']}\n\n")
+            parts.append(f"**Additional Notes:** {example_data_points_info['data_fields']['notes']}\n\n")
+
+        parts.append("#### Typical Data Point\n")
+        parts.append("<!-- width: half -->\n")
+        if example_data_points_info["typical_data_point"]["example"] != {}:
+            parts.append(f"{example_data_points_info['typical_data_point']['summary']}\n\n")
+            parts.append(f"{example_data_points_info['typical_data_point']['example']}\n\n")
+            parts.append(f"**Additional Notes:** {example_data_points_info['typical_data_point']['notes']}\n\n")
+        else:
+            parts.append("N/A\n\n")
+
+        parts.append("#### Atypical Data Point\n")
+        parts.append("<!-- width: half -->\n")
+        if example_data_points_info["atypical_data_point"]["example"] != {}:
+            parts.append(f"{example_data_points_info['atypical_data_point']['summary']}\n\n")
+            parts.append(f"{example_data_points_info['atypical_data_point']['example']}\n\n")
+            parts.append(f"**Additional Notes:** {example_data_points_info['atypical_data_point']['notes']}\n\n")
+        else:
+            parts.append("N/A\n\n")
+
         self.markdown["example_of_data_points"] = "".join(parts)
         pass
 
