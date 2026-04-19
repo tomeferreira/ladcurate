@@ -395,12 +395,6 @@ class DataCard():
             self,
             dataset_overview_info: dict
         ) -> None:
-        """
-        Update the Dataset Overview section of the data card with the provided information.
-
-                                NOT COMPLETE
-
-        """
         parts = []
 
         parts.append("## Dataset Overview\n\n")
@@ -493,6 +487,125 @@ class DataCard():
                     "**Additional Notes:** "
                     f"{dataset_overview_info['description_statistics']['notes']} \n\n"
                 )
+
+        if "sensitivity_of_data" in dataset_overview_info:
+            parts.append("### Sensitivity of Data\n\n")
+            parts.append("#### Sensitivity Type(s)\n")
+            parts.append("<!-- scope: telescope -->\n"
+                         "<!-- info: Select ***all applicable*** data "
+                         "types present in the dataset: -->\n")
+
+            if len(dataset_overview_info["sensitivity_of_data"]["sensitivity_types"]) == 0:
+                parts.append("N/A\n\n")
+            else:
+                for sensitivity_type in dataset_overview_info["sensitivity_of_data"]["sensitivity_types"]:
+                    parts.append(f"- {sensitivity_type}\n")
+                parts.append("\n\n")
+            parts.append("#### Field(s) with Sensitive Data\n")
+            parts.append("<!-- scope: periscope -->\n"
+                         "<!-- info: List fields in the dataset that contain S/PII, "
+                         "and specify if their collection was intentional or unintentional. -->\n")
+            parts.append("**Intentional Collected Sensitive Data**\n\n")
+            if len(dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["intentionally_collected"]) == 0:
+                parts.append("N/A\n\n")
+            if len(dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["intentionally_collected"]) == 1 \
+                and dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["intentionally_collected"][0]["field_name"] == "":
+                parts.append("N/A\n\n")
+            else:
+                parts.append("Field Name | Description\n--- | ---\n")
+                for field in dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["intentionally_collected"]:
+                    parts.append(f"{field['field_name']} | {field['description']}\n")
+                parts.append("\n\n")
+            parts.append("**Unintentionally Collected Sensitive Data**\n\n")
+            if len(dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["unintentionally_collected"]) == 0:
+                parts.append("N/A\n\n")
+            if len(dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["unintentionally_collected"]) == 1 \
+                and dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["unintentionally_collected"][0]["field_name"] == "":
+                parts.append("N/A\n\n")
+            else:
+                parts.append("Field Name | Description\n--- | ---\n")
+                for field in dataset_overview_info["sensitivity_of_data"]["fields_with_sensitive_data"]["unintentionally_collected"]:
+                    parts.append(f"{field['field_name']} | {field['description']}\n")
+                parts.append("\n\n")
+            parts.append(f"**Additional Notes:** {dataset_overview_info['sensitivity_of_data']['fields_with_sensitive_data']['notes']}\n\n")
+
+            parts.append("#### Security and Privacy Handling\n")
+            parts.append("<!-- scope: microscope -->\n"
+                         "<!-- info: Summarize the measures or steps to handle "
+                         "sensitive data in this dataset.\n\n")
+            parts.append(f"{dataset_overview_info['sensitivity_of_data']['security_and_privacy_handling']['summary_methods']}\n\n")
+            parts.append(f"**Additional Notes:** {dataset_overview_info['sensitivity_of_data']['security_and_privacy_handling']['notes']}\n\n")
+
+            parts.append("#### Risk Type(s)\n")
+            parts.append("<!-- scope: telescope -->\n"
+                         "<!-- info: Select **all applicable** risk types "
+                         "presenting from the dataset: -->\n")
+            if len(dataset_overview_info["sensitivity_of_data"]["risk_types"]) == 0:
+                parts.append("N/A\n\n")
+            else:
+                for risk_type in dataset_overview_info["sensitivity_of_data"]["risk_types"]:
+                    parts.append(f"- {risk_type}\n")
+                parts.append("\n\n")
+            
+            parts.append("#### Supplemental Link(s)\n")
+            parts.append("<!-- scope: periscope -->\n")
+            if len(dataset_overview_info["sensitivity_of_data"]["supplemental_links"]) == 0:
+                parts.append("N/A\n\n")
+            if len(dataset_overview_info["sensitivity_of_data"]["supplemental_links"]) == 1 \
+                and dataset_overview_info["sensitivity_of_data"]["supplemental_links"][0]["name"] == "":
+                parts.append("N/A\n\n")
+            else:
+                for link in dataset_overview_info["sensitivity_of_data"]["supplemental_links"]:
+                    parts.append(f"- **{link['name']}**: {link['link']}\n")
+                parts.append("\n\n")
+            
+            parts.append("#### Risk(s) and Mitigation(s)\n")
+            parts.append("<!-- scope: microscope -->\n")
+            parts.append(f"{dataset_overview_info['sensitivity_of_data']['risks_and_mitigations']['summary']}\n\n")
+            if len(dataset_overview_info["sensitivity_of_data"]["risks_and_mitigations"]["risk_entries"]) == 0:
+                parts.append("N/A\n\n")
+            if len(dataset_overview_info["sensitivity_of_data"]["risks_and_mitigations"]["risk_entries"]) == 1 \
+                and dataset_overview_info["sensitivity_of_data"]["risks_and_mitigations"]["risk_entries"][0]["risk"] == "":
+                parts.append("N/A\n\n")
+            else:
+                for risk_entry in dataset_overview_info["sensitivity_of_data"]["risks_and_mitigations"]["risk_entries"]:
+                    parts.append(f"- **{risk_entry['risk']}:** {risk_entry['mitigation']}\n")
+                parts.append("\n\n")
+            parts.append(f"**Additional Notes:** {dataset_overview_info['sensitivity_of_data']['risks_and_mitigations']['notes']}\n\n")
+
+        if "dataset_version_and_maintenance" in dataset_overview_info:
+            parts.append("### Dataset Version and Maintenance\n\n")
+            parts.append("#### Maintenance Status\n")
+            parts.append("<!-- scope: telescope -->\n")
+            parts.append(f"{dataset_overview_info['dataset_version_and_maintenance']['maintenance_status']}\n\n")
+            
+            parts.append("#### Version Details\n")
+            parts.append("<!-- scope: periscope -->\n")
+            parts.append(f"**Current Version:** {dataset_overview_info['dataset_version_and_maintenance']['version_details']['current_version']}\n\n")
+            parts.append(f"**Last Updated:** {dataset_overview_info['dataset_version_and_maintenance']['version_details']['last_updated']}\n\n")
+            parts.append(f"**Release Date:** {dataset_overview_info['dataset_version_and_maintenance']['version_details']['release_date']}\n\n")
+
+            parts.append("#### Maintenance Plan\n")
+            parts.append("<!-- scope: microscope -->\n")
+            parts.append(f"{dataset_overview_info['dataset_version_and_maintenance']['maintenance_plan']['summary']}\n\n")
+            parts.append(f"**Versioning:** {dataset_overview_info['dataset_version_and_maintenance']['maintenance_plan']['versioning']}\n\n")
+            parts.append(f"**Updates:** {dataset_overview_info['dataset_version_and_maintenance']['maintenance_plan']['updates']}\n\n")
+            parts.append(f"**Errors:** {dataset_overview_info['dataset_version_and_maintenance']['maintenance_plan']['errors']}\n\n")
+            parts.append(f"**Feedback:** {dataset_overview_info['dataset_version_and_maintenance']['maintenance_plan']['feedback']}\n\n")
+            parts.append(f"**Additional Notes:** {dataset_overview_info['dataset_version_and_maintenance']['maintenance_plan']['notes']}\n\n")
+
+            parts.append("#### Next Planned Update(s)\n")
+            parts.append("<!-- scope: periscope -->\n")
+            parts.append(f"**Version affected:** {dataset_overview_info['dataset_version_and_maintenance']['next_planned_updates']['version_affected']}\n\n")
+            parts.append(f"**Next data update:** {dataset_overview_info['dataset_version_and_maintenance']['next_planned_updates']['next_data_update']}\n\n")
+            parts.append(f"**Next version:** {dataset_overview_info['dataset_version_and_maintenance']['next_planned_updates']['next_version']}\n\n")
+            parts.append(f"**Next version update:** {dataset_overview_info['dataset_version_and_maintenance']['next_planned_updates']['next_version_update']}\n\n")
+
+            parts.append("#### Expected Change(s)\n")
+            parts.append("<!-- scope: microscope -->\n")
+            parts.append(f"**Updates to Data:** {dataset_overview_info['dataset_version_and_maintenance']['expected_changes']['updates_to_data']}\n\n")
+            parts.append(f"**Updates to Dataset:** {dataset_overview_info['dataset_version_and_maintenance']['expected_changes']['updates_to_dataset']}\n\n")
+            parts.append(f"**Additional Notes:** {dataset_overview_info['dataset_version_and_maintenance']['expected_changes']['notes']}\n\n")
 
         self.markdown["dataset_overview"] = "".join(parts)
 
