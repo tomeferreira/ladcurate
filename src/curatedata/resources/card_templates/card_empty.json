@@ -304,12 +304,7 @@
             "dataset_use_cases": [],
             "notable_feature_sets": {
                 "exploration_demo":"",
-                "notable_fields":[
-                    {
-                        "name":"",
-                        "description":""
-                    }
-                ],
+                "notable_fields":[],
                 "caption":"",
                 "notes":""
             },
@@ -329,15 +324,7 @@
                 "caption":"",
                 "notes":""
             },
-            "known_correlations":[
-                {
-                    "fields": ["",""],
-                    "description": "",
-                    "impact_on_dataset_use": "",
-                    "risks_from_correlation": "",
-                    "notes": ""
-                }
-            ],
+            "known_correlations":[],
             "split_statistics":{
                 "table": [
                     {

@@ -1169,7 +1169,7 @@ class DataCard():
             parts.append("N/A\n\n")
         else:
             for correlation in human_and_other_sensitive_attributes_info["known_correlations"]:
-                parts.append(f"[{correlation['fields'][0]}, {correlation['fields'][1]}]\n\n")
+                parts.append(f"[`{correlation['fields'][0]}`, `{correlation['fields'][1]}`]\n\n")
                 parts.append(f"**Description:** {correlation['description']}\n\n")
                 parts.append(f"Impact on dataset use:** {correlation['impact_on_dataset_use']}\n\n")
                 if correlation['notes'] != "":
@@ -1197,6 +1197,142 @@ class DataCard():
         ) -> None:
         parts = []
         parts.append("## Extended Use\n\n")
+
+        parts.append("### Use with Other Data\n")
+
+        parts.append("#### Safety Level\n")
+        parts.append("<!-- scope: telescope -->\n")
+        parts.append(f"{extended_use_info['use_with_other_data']['safety_level']}\n\n")
+
+        parts.append("#### Known Safe Dataset(s) or Data Type(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(extended_use_info['use_with_other_data']['known_safe_datasets_or_types']) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for item in extended_use_info['use_with_other_data']['known_safe_datasets_or_types']:
+                parts.append(f"**{item['dataset_or_type']}:** {item['summary']}\n")
+            parts.append("\n\n")
+        
+        parts.append("#### Best Practices\n")
+        parts.append("<!-- scope: microscope -->\n")
+        parts.append(f"{extended_use_info['use_with_other_data']['best_practices']['text']}\n")
+        if extended_use_info['use_with_other_data']['best_practices']['notes'] != "":
+            parts.append(f"**Additional Notes:** {extended_use_info['use_with_other_data']['best_practices']['notes']}\n\n")
+
+        parts.append("#### Known Unsafe Dataset(s) or Data Type(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(extended_use_info['use_with_other_data']['known_unsafe_datasets_or_types']) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for item in extended_use_info['use_with_other_data']['known_unsafe_datasets_or_types']:
+                parts.append(f"**{item['dataset_or_type']}:** {item['summary']}\n")
+            parts.append("\n\n")
+        
+        parts.append("#### Limitation(s) and Recommendation(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        parts.append(f"{extended_use_info['use_with_other_data']['limitations_and_recommendations']['summary']}\n")
+        for item in extended_use_info['use_with_other_data']['limitations_and_recommendations']['list']:
+            parts.append(f"**{item['limitation']}**: {item['summary_recommendation']}\n\n")
+        if extended_use_info['use_with_other_data']['limitations_and_recommendations']['notes'] != "":
+            parts.append(f"**Additional Notes:** {extended_use_info['use_with_other_data']['limitations_and_recommendations']['notes']}\n\n")
+        
+        parts.append("### Forking & Sampling\n")
+
+        parts.append("#### Safety Level\n")
+        parts.append("<!-- scope: telescope -->\n")
+        parts.append(f"{extended_use_info['forking_and_sampling']['safety_level']}\n\n")
+
+        parts.append("#### Acceptable Sampling Method(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(extended_use_info['forking_and_sampling']['acceptable_sampling_methods']) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for method in extended_use_info['forking_and_sampling']['acceptable_sampling_methods']:
+                parts.append(f"- {method}\n")
+            parts.append("\n\n")
+        
+        parts.append("#### Best Practice(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        parts.append(f"{extended_use_info['forking_and_sampling']['best_practices']['text']}\n")
+        if extended_use_info['forking_and_sampling']['best_practices']['notes'] != "":
+            parts.append(f"**Additional Notes:** {extended_use_info['forking_and_sampling']['best_practices']['notes']}\n\n")
+
+        parts.append("#### Risk(s) and Mitigation(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        parts.append(f"{extended_use_info['forking_and_sampling']['risks_and_mitigations']['summary']}\n")
+        for item in extended_use_info['forking_and_sampling']['risks_and_mitigations']['list']:
+            parts.append(f"**{item['risk']}**: {item['summary_mitigation']}\n\n")
+        if extended_use_info['forking_and_sampling']['risks_and_mitigations']['notes'] != "":
+            parts.append(f"**Additional Notes:** {extended_use_info['forking_and_sampling']['risks_and_mitigations']['notes']}\n\n")
+        
+        parts.append("#### Limitation(s) and Recommendation(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        parts.append(f"{extended_use_info['forking_and_sampling']['limitations_and_recommendations']['summary']}\n")
+        for item in extended_use_info['forking_and_sampling']['limitations_and_recommendations']['list']:
+            parts.append(f"**{item['limitation']}**: {item['summary_recommendation']}\n\n")
+
+        parts.append("### Use in ML or AI Systems\n")
+
+        parts.append("#### Dataset Use(s)\n")
+        parts.append("<!-- scope: telescope -->\n")
+        for use_case in extended_use_info['use_in_ml_or_ai_systems']['dataset_use_cases']:
+            parts.append(f"- {use_case}\n")
+        parts.append("\n\n")
+
+        parts.append("#### Notable Feature(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        parts.append(f"**Exploration Demo:** {extended_use_info['use_in_ml_or_ai_systems']['notable_feature_sets']['exploration_demo']}\n\n")
+        for field in extended_use_info['use_in_ml_or_ai_systems']['notable_feature_sets']['notable_fields']:
+            parts.append(f"- **{field['name']}**: {field['description']}\n")
+        parts.append("\n\n")
+        if extended_use_info['use_in_ml_or_ai_systems']['notable_feature_sets']['caption'] != "":
+            parts.append(f"**Above:** {extended_use_info['use_in_ml_or_ai_systems']['notable_feature_sets']['caption']}\n\n")
+        if extended_use_info['use_in_ml_or_ai_systems']['notable_feature_sets']['notes'] != "":
+            parts.append(f"**Additional Notes:** {extended_use_info['use_in_ml_or_ai_systems']['notable_feature_sets']['notes']}\n\n")
+
+        parts.append("#### Usage Guideline(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        parts.append(f"**Usage Guidelines:** {extended_use_info['use_in_ml_or_ai_systems']['usage_guidelines']['guidelines']}\n\n")
+        parts.append(f"**Approval Steps:** {extended_use_info['use_in_ml_or_ai_systems']['usage_guidelines']['approval_steps']}\n\n")
+        parts.append(f"**Reviewer:** {extended_use_info['use_in_ml_or_ai_systems']['usage_guidelines']['reviewer']}\n\n")
+        if extended_use_info['use_in_ml_or_ai_systems']['usage_guidelines']['notes'] != "":
+            parts.append(f"**Additional Notes:** {extended_use_info['use_in_ml_or_ai_systems']['usage_guidelines']['notes']}\n\n")
+        
+        parts.append("#### Distribution(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        parts.append("Set | Number of data points\n--- | ---\n")
+        parts.append(f"Train | {extended_use_info['use_in_ml_or_ai_systems']['distributions']['table']['train']}\n")
+        parts.append(f"Test | {extended_use_info['use_in_ml_or_ai_systems']['distributions']['table']['test']}\n")
+        parts.append(f"Validation | {extended_use_info['use_in_ml_or_ai_systems']['distributions']['table']['validation']}\n\n")
+        parts.append(f"Dev | {extended_use_info['use_in_ml_or_ai_systems']['distributions']['table']['dev']}\n\n")
+        if extended_use_info['use_in_ml_or_ai_systems']['distributions']['caption'] != "":
+            parts.append(f"**Above:** {extended_use_info['use_in_ml_or_ai_systems']['distributions']['caption']}\n\n")
+        if extended_use_info['use_in_ml_or_ai_systems']['distributions']['notes'] != "":
+            parts.append(f"**Additional Notes:** {extended_use_info['use_in_ml_or_ai_systems']['distributions']['notes']}\n\n")
+
+        parts.append("#### Known Correlation(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(extended_use_info['use_in_ml_or_ai_systems']['known_correlations']) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for correlation in extended_use_info['use_in_ml_or_ai_systems']['known_correlations']:
+                parts.append(f"[`{correlation['fields'][0]}`, `{correlation['fields'][1]}`]\n\n")
+                parts.append(f"**Description:** {correlation['description']}\n\n")
+                parts.append(f"**Impact on dataset use:** {correlation['impact_on_dataset_use']}\n\n")
+                parts.append(f"**Risks from correlation:** {correlation['risks_from_correlation']}\n\n")
+                if correlation['notes'] != "":
+                    parts.append(f"**Additional Notes:** {correlation['notes']}\n\n")
+
+        parts.append("#### Split Statistics\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(extended_use_info['use_in_ml_or_ai_systems']['split_statistics']['table']) == 0:
+            parts.append("N/A\n\n")
+        else:
+            parts.append("Statistic | Train | Test | Valid | Dev\n--- | --- | --- | --- | ---\n")
+            for stat in extended_use_info['use_in_ml_or_ai_systems']['split_statistics']['table']:
+                parts.append(f"{stat['statistic']} | {stat['train']} | {stat['test']} | {stat['validation']} | {stat['dev']}\n")
+        if extended_use_info['use_in_ml_or_ai_systems']['split_statistics']['caption'] != "":
+            parts.append(f"**Above:** {extended_use_info['use_in_ml_or_ai_systems']['split_statistics']['notes']}\n\n")
 
         self.markdown["extended_use"] = "".join(parts)
 
