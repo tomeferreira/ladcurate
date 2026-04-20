@@ -1111,6 +1111,93 @@ class DataCard():
         parts = []
         parts.append("## Validation Types\n\n")
 
+        parts.append("#### Method(s)\n")
+        parts.append("<!-- scope: telescope -->\n")
+        if len(validation_types_info["methods"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for method in validation_types_info["methods"]:
+                parts.append(f"- {method}\n")
+            parts.append("\n\n")
+
+        parts.append("#### Breakdown(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(validation_types_info["breakdowns"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for breakdown in validation_types_info["breakdowns"]:
+                parts.append(f"**{breakdown['validation_type']}**\n\n")
+                parts.append(f"**Number of Data Points Validated:** {breakdown['n_data_points_validated']}\n\n")
+                parts.append("**Fields Validated**\nField | Count (if available)\n--- | ---\n")
+                for field in breakdown["fields_validated"]:
+                    parts.append(f"{field['field']} | {field['count'] if field['count'] is not "" else 'N/A'}\n")
+                if breakdown['caption'] != "":
+                    parts.append(f"**Above:** {breakdown['caption']}\n\n")
+
+        parts.append("#### Description(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(validation_types_info["description"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for description in validation_types_info["description"]:
+                parts.append(f"**{description['validation_type']}**\n\n")
+                parts.append(f"**Method:** {description['method']}\n\n")
+                parts.append("**Platforms, tools, or libraries:**\n\n")
+                if description['platforms'] == []:
+                    parts.append("N/A\n\n")
+                else:
+                    for item in description['platforms']:
+                        parts.append(f"- {item}\n")
+                    parts.append("\n\n")
+                parts.append(f"**Validation Results:** {description['validation_results']}\n\n")
+                if description['notes'] != "":
+                    parts.append(f"**Additional Notes:** {description['notes']}\n\n")
+            parts.append("\n\n")
+
+        parts.append("### Description of Human Validators\n\n")
+
+        parts.append("#### Characteristic(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        parts.append(f"**{validation_types_info['description_of_human_validators']['characteristics']['validation_type']}**\n\n")
+        parts.append(f"- Unique validators: {validation_types_info['description_of_human_validators']['characteristics']['unique_validators']}\n")
+        parts.append(f"- Number of examples per validator: {validation_types_info['description_of_human_validators']['characteristics']['n_per_validator']}\n")
+        parts.append(f"- Average cost/task/validator: {validation_types_info['description_of_human_validators']['characteristics']['average_cost']}\n")
+        parts.append(f"- Training provided: {validation_types_info['description_of_human_validators']['characteristics']['training_provided']}\n")
+        parts.append(f"- Expertise required: {validation_types_info['description_of_human_validators']['characteristics']['expertise_required']}\n")
+
+        parts.append("#### Description(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(validation_types_info["description_of_human_validators"]["descriptions"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for description in validation_types_info["description_of_human_validators"]["descriptions"]:
+                parts.append(f"**{description['validation_type']}**\n\n")
+                parts.append(f"**Validator description:** {description['validator_description']}\n\n")
+                parts.append(f"**Training provided:** {description['training_provided']}\n\n")
+                parts.append(f"**Validator selection criteria:** {description['validator_selection_criteria']}\n\n")
+                if description['notes'] != "":
+                    parts.append(f"**Additional Notes:** {description['notes']}\n\n")
+
+        for name in ["Language(s)", "Location(s)", "Gender(s)"]:
+            parts.append(f"#### {name}\n")
+            key = ""
+            if name == "Language(s)":
+                parts.append("<!-- scope: telescope -->\n")
+                key = "languages"
+            elif name == "Location(s)":
+                parts.append("<!-- scope: periscope -->\n")
+                key = "locations"
+            elif name == "Gender(s)":
+                parts.append("<!-- scope: microscope -->\n")
+                key = "genders"
+            parts.append(f"**{validation_types_info["description_of_human_validators"][key]['validation_type']}**\n\n")
+            for sub_item in validation_types_info["description_of_human_validators"][key]["items"]:
+                parts.append(f"- {sub_item['name']} [{sub_item['percentage']}]\n")
+            if validation_types_info["description_of_human_validators"][key]['caption'] != "":
+                parts.append(f"**Above:** {validation_types_info['description_of_human_validators'][key]['caption']}\n\n")
+            if validation_types_info["description_of_human_validators"][key]['notes'] != "":
+                parts.append(f"**Additional Notes:** {validation_types_info['description_of_human_validators'][key]['notes']}\n\n")
+    
         self.markdown["validation_types"] = "".join(parts)
 
     def update_sampling_methods(

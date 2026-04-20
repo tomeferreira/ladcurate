@@ -797,12 +797,7 @@
             {
                 "validation_type":"",
                 "n_data_points_validated":"",
-                "fields_validated":[
-                    {
-                        "field":"",
-                        "count":""
-                    }
-                ],
+                "fields_validated":[],
                 "caption":""
             }
         ],
@@ -824,30 +819,22 @@
                 "training_provided":"",
                 "expertise_required":""
             },
-            "descriptions":[
-                {
-                    "validation_type":"",
-                    "validator_description":"",
-                    "training_provided":"",
-                    "validator_selection_criteria":"",
-                    "notes":""
-                }
-            ],
+            "descriptions":[],
             "languages":{
                 "validation_type": "",
-                "items": [{"name": "", "percentage": 0.0}],
+                "items": [],
                 "caption": "",
                 "notes": ""
             },
             "locations":{
                 "validation_type": "",
-                "items": [{"name": "", "percentage": 0.0}],
+                "items": [],
                 "caption": "",
                 "notes": ""
             },
             "genders":{
                 "validation_type": "",
-                "items": [{"name": "", "percentage": 0.0}],
+                "items": [],
                 "caption": "",
                 "notes": ""
             }
