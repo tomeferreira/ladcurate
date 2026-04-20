@@ -1170,6 +1170,76 @@ class DataCard():
         parts = []
         parts.append("## Known Applications & Benchmarks\n\n")
 
+        parts.append("#### ML Application(s)\n")
+        parts.append("<!-- scope: telescope -->\n")
+        if len(known_applications_and_benchmarks_info["ml_applications"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for i, application in enumerate(known_applications_and_benchmarks_info["ml_applications"]):
+                if i != len(known_applications_and_benchmarks_info["ml_applications"])-1:
+                    parts.append(f"`{application}`, ")
+                else:
+                    parts.append(f"`{application}`\n\n")
+            parts.append("\n\n")
+
+        parts.append("#### Evaluation Result(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(known_applications_and_benchmarks_info["evaluation_results"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for result in known_applications_and_benchmarks_info["evaluation_results"]:
+                parts.append(f"**{result['model_name']}**\n\n")
+                parts.append(f"**Model Card:** {result['model_card_link']}\n\n")
+                parts.append("Evaluation Results:\n")
+                parts.append(f"{result['evaluation_results']}\n\n")
+                if result['caption'] != "":
+                    parts.append(f"**Above:** {result['caption']}\n\n")
+                if result['notes'] != "":
+                    parts.append(f"**Additional Notes:** {result['notes']}\n\n")
+            parts.append("\n\n")
+
+        parts.append("#### Evaluation Process(es)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(known_applications_and_benchmarks_info["evaluation_processes"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for result in known_applications_and_benchmarks_info["evaluation_processes"]:
+                parts.append(f"**{result['model_name']}**\n\n")
+                parts.append(f"{result['method_used']}\n")
+                parts.append(f"- **Process:** {result['process']}\n")
+                parts.append(f"- **Factors:** {result['factors']}\n")
+                parts.append(f"- **Considerations:** {result['considerations']}\n")
+                parts.append(f"- **Results:** {result['results']}\n\n")
+                if result['notes'] != "":
+                    parts.append(f"**Additional Notes:** {result['notes']}\n\n")
+            parts.append("\n\n")
+
+        parts.append("#### Description(s) and Statistic(s)")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(known_applications_and_benchmarks_info["descriptions_and_statistics"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for description in known_applications_and_benchmarks_info["descriptions_and_statistics"]:
+                parts.append(f"**{description['model_name']}**\n\n")
+                parts.append(f"**Model Card:** {description['model_card_link']}\n\n")
+                parts.append(f"**Model Description:** {description['model_description']}\n\n")
+                if description['notes'] != "":
+                    parts.append(f"**Additional Notes:** {description['notes']}\n\n")
+            parts.append("\n\n")
+        
+        parts.append("#### Expected Performance and Known Caveats\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(known_applications_and_benchmarks_info["expected_performance_and_caveats"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for performance in known_applications_and_benchmarks_info["expected_performance_and_caveats"]:
+                parts.append(f"**{performance['model_name']}**\n\n")
+                parts.append(f"**Expected Performance:** {performance['excepected_performance']}\n\n")
+                parts.append(f"**Known Caveats:** {performance['known_caveats']}\n\n")
+                if performance['notes'] != "":
+                    parts.append(f"**Additional Notes:** {performance['notes']}\n\n")
+            parts.append("\n\n")
+
         self.markdown["known_applications_benchmarks"] = "".join(parts)
 
     def update_terms_of_art(
