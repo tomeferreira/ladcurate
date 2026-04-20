@@ -252,19 +252,9 @@
     "human_and_other_sensitive_attributes": {
         "sensitive_human_attributes": [],
         "intentionality": {
-            "intentionally_collected": [
-                {
-                    "field_name": "",
-                    "description": ""
-                }
-            ],
+            "intentionally_collected": [],
             "intentional_notes": "",
-            "unintentionally_collected": [
-                {
-                    "field_name": "",
-                    "description": ""
-                }
-            ],
+            "unintentionally_collected": [],
             "unintentional_notes": ""
         },
         "rationale": "",
@@ -272,43 +262,10 @@
             "list" : [],
             "notes":""
         },
-        "methodology_details": [
-            {
-                "human_attribute": "",
-                "collection_method": "",
-                "collection_task": "",
-                "platforms_tools_or_libraries": [],
-                "notes": ""
-            }
-        ],
-        "distributions": [
-            {
-                "human_attribute": "",
-                "labels": [""],
-                "statistics": [
-                    {"name": "Count", "values": [""]}
-                ],
-                "caption": "",
-                "notes": ""
-            }
-        ],
-        "known_correlations": [
-            {
-                "fields": ["",""],
-                "description": "",
-                "impact_on_dataset_use": "",
-                "notes": ""
-            }
-        ],
-        "risks_and_mitigations": [
-            {
-                "human_attribute": "",
-                "summary": "",
-                "risk_entries": [],
-                "tradeoffs_caveats_and_considerations": "",
-                "notes": ""
-            }
-        ]
+        "methodology_details": [],
+        "distributions": [],
+        "known_correlations": [],
+        "risks_and_mitigations": []
     },
     "extended_use": {
         "use_with_other_data": {

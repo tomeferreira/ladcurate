@@ -1075,6 +1075,120 @@ class DataCard():
         parts = []
         parts.append("## Human and Other Sensitive Attributes\n\n")
 
+        parts.append("#### Sensitive Human Attribute(s)\n")
+        parts.append("<!-- scope: telescope -->\n")
+        if len(human_and_other_sensitive_attributes_info["sensitive_human_attributes"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for attribute in human_and_other_sensitive_attributes_info["sensitive_human_attributes"]:
+                parts.append(f"- {attribute}\n")
+            parts.append("\n\n")
+
+        parts.append("#### Intentionality\n")
+        parts.append("<!-- scope: periscope -->\n")
+
+        parts.append("**Intentionally Collected Attributes**\n")
+        parts.append("Human attributes were labeled or collected as "
+                     "a part of the dataset creation process.\n\n")
+        if len(human_and_other_sensitive_attributes_info["intentionality"]["intentionally_collected"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            parts.append("Field Name | Description\n--- | ---\n")
+            for attribute in human_and_other_sensitive_attributes_info["intentionality"]["intentionally_collected"]:
+                parts.append(f"{attribute['field_name']} | {attribute['description']}\n")
+            parts.append("\n\n")
+        if human_and_other_sensitive_attributes_info["intentionality"]["intentional_notes"] != "":
+            parts.append(f"**Additional Notes:** {human_and_other_sensitive_attributes_info['intentionality']['intentional_notes']}\n\n")
+
+        parts.append("**Unintentionally Collected Attributes**\n")
+        parts.append("Human attributes were not explicitly collected "
+                     "as a part of the dataset creation process but can "
+                     "be inferred using additional methods.")
+        if len(human_and_other_sensitive_attributes_info["intentionality"]["unintentionally_collected"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            parts.append("Field Name | Description\n--- | ---\n")
+            for attribute in human_and_other_sensitive_attributes_info["intentionality"]["unintentionally_collected"]:
+                parts.append(f"{attribute['field_name']} | {attribute['description']}\n")
+            parts.append("\n\n")
+        if human_and_other_sensitive_attributes_info["intentionality"]["unintentional_notes"] != "":
+            parts.append(f"**Additional Notes:** {human_and_other_sensitive_attributes_info['intentionality']['unintentional_notes']}\n\n")
+
+        parts.append("#### Rationale\n")
+        parts.append("<!-- scope: microscope -->\n")
+        parts.append(f"{human_and_other_sensitive_attributes_info['rationale']}\n\n")
+
+        parts.append("#### Source(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(human_and_other_sensitive_attributes_info["sources"]["list"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for source in human_and_other_sensitive_attributes_info["sources"]["list"]:
+                parts.append(f"- **{source['attribute']}** {source['source']}\n")
+            parts.append("\n\n")
+        if human_and_other_sensitive_attributes_info["sources"]["notes"] != "":
+            parts.append(f"**Additional Notes:** {human_and_other_sensitive_attributes_info["sources"]["notes"]}\n\n")
+
+        parts.append("#### Methodology Detail(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(human_and_other_sensitive_attributes_info["methodology_details"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for detail in human_and_other_sensitive_attributes_info["methodology_details"]:
+                parts.append(f"**Attribute - {detail['human_attribute']}**\n\n")
+                parts.append(f"**Human Attribute Method:** {detail['collection_method']}\n\n")
+                parts.append(f"**Collection task:** {detail['collection_task']}\n\n")
+                parts.append("**Platforms, tools, or libraries:**\n")
+                if len(detail['platforms_tools_or_libraries']) == 0:
+                    parts.append("N/A\n\n")
+                else:
+                    for item in detail['platforms_tools_or_libraries']:
+                        parts.append(f"- [{item['name']}]: {item['description']}\n")
+                    parts.append("\n\n")
+                if detail['notes'] != "":
+                    parts.append(f"**Additional Notes:** {detail['notes']}\n\n")
+            parts.append("\n\n")
+
+        parts.append("#### Distribution(s)\n")
+        parts.append("<!-- width: full -->\n")
+        if len(human_and_other_sensitive_attributes_info["distributions"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for distribution in human_and_other_sensitive_attributes_info["distributions"]:
+                parts.append(f"{distribution['human_attribute']} | " + "| ".join(distribution['labels']) + "\n" + "--- | " * len(distribution['labels']) + "---\n")
+                for statistic in distribution['statistics']:
+                    parts.append(f"{statistic['name']} | " + " | ".join(statistic['values']) + "\n")
+                if distribution['caption'] != "":
+                    parts.append(f"**Above:** {distribution['caption']}\n\n")
+                if distribution['notes'] != "":
+                    parts.append(f"**Additional Notes:** {distribution['notes']}\n\n")
+
+        parts.append("#### Known Correlations\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(human_and_other_sensitive_attributes_info["known_correlations"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for correlation in human_and_other_sensitive_attributes_info["known_correlations"]:
+                parts.append(f"[{correlation['fields'][0]}, {correlation['fields'][1]}]\n\n")
+                parts.append(f"**Description:** {correlation['description']}\n\n")
+                parts.append(f"Impact on dataset use:** {correlation['impact_on_dataset_use']}\n\n")
+                if correlation['notes'] != "":
+                    parts.append(f"**Additional Notes:** {correlation['notes']}\n\n")
+        
+        parts.append("#### Risk(s) and Mitigation(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(human_and_other_sensitive_attributes_info["risks_and_mitigations"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for item in human_and_other_sensitive_attributes_info["risks_and_mitigations"]:
+                parts.append(f"**{item['human_attribute']}**\n\n")
+                parts.append(f"{item['summary']}\n\n")
+                for risk in item['risk_entries']:
+                    parts.append(f"**{risk['type']}:** {risk['description_mitigations']}\n\n")
+                parts.append(f"**Trade-offs, caveats, & other considerations:** {item['tradeoffs_caveats_and_considerations']}\n\n")
+                if item['notes'] != "":
+                    parts.append(f"**Additional Notes:** {item['notes']}\n\n")
+
         self.markdown["human_and_other_sensitive_attributes"] = "".join(parts)
 
     def update_extended_use(
@@ -1130,7 +1244,7 @@ class DataCard():
                 parts.append(f"**Number of Data Points Validated:** {breakdown['n_data_points_validated']}\n\n")
                 parts.append("**Fields Validated**\nField | Count (if available)\n--- | ---\n")
                 for field in breakdown["fields_validated"]:
-                    parts.append(f"{field['field']} | {field['count'] if field['count'] is not "" else 'N/A'}\n")
+                    parts.append(f"{field['field']} | {field['count'] if field['count'] != "" else 'N/A'}\n")
                 if breakdown['caption'] != "":
                     parts.append(f"**Above:** {breakdown['caption']}\n\n")
 

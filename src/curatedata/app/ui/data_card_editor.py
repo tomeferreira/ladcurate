@@ -3119,6 +3119,19 @@ def show_human_and_other_sensitive_attributes_tab():
                  "information or considerations."),
                 key=f"methodology_detail_{i}_notes"
             )
+        if st.button(
+            "+ Add Methodology Detail",
+            key="methodology_detail_add"
+        ):
+            card_human_and_other_sensitive_attributes["methodology_details"].append(
+                {
+                    "human_attribute": "",
+                    "collection_method": "",
+                    "collection_task": "",
+                    "platforms_tools_or_libraries": [],
+                    "notes": ""
+                }
+            )
 
     with st.expander("Distribution(s)", expanded=True):
         st.markdown("Provide basic descriptive statistics for each human attribute, "
