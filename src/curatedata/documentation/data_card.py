@@ -1343,6 +1343,112 @@ class DataCard():
         parts = []
         parts.append("## Transformations\n\n")
 
+        parts.append("### Synopsis\n")
+
+        parts.append("#### Transformation(s) Applied\n")
+        parts.append("<!-- scope: telescope -->\n")
+        if len(transformations_info["synopsis"]["types_applied"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for transformation in transformations_info["synopsis"]["types_applied"]:
+                parts.append(f"- {transformation}\n")
+            parts.append("\n\n")
+
+        parts.append("#### Field(s) Transformed\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(transformations_info["synopsis"]["fields_transformed"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for fields in transformations_info["synopsis"]["fields_transformed"]:
+                parts.append(f"**{fields['transformation_type']}**\n\n")
+                parts.append("Field Name | Source & Target\n--- | ---\n")
+                for field in fields["fields"]:
+                    parts.append(f"{field['name']} | {field['source']}: {field['target']}\n")
+                if fields['notes'] != "":
+                    parts.append(f"**Additional Notes:** {fields['notes']}\n\n")
+
+        parts.append("#### Library(ies) and Method(s) Used\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(transformations_info["synopsis"]["libraries_methods"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for item in transformations_info["synopsis"]["libraries_methods"]:
+                parts.append(f"**{item['transformation_type']}**\n\n")
+                parts.append(f"**Method** {item['method']}\n\n")
+                parts.append("**Platforms, tools, or libraries:**\n")
+                if len(item['platforms']) == 0:
+                    parts.append("N/A\n\n")
+                else:
+                    for platform in item['platforms']:
+                        parts.append(f"- {platform['name']}: {platform['description']}\n")
+                    parts.append("\n\n")
+                parts.append(f"**Transformation Results:** {item['results']}\n\n")
+                if item['notes'] != "":
+                    parts.append(f"**Additional Notes:** {item['notes']}\n\n")
+
+        parts.append("### Breakdown of Transformations\n")
+        for transformation, info in transformations_info["breakdown"].items():
+            if transformation == 'cleaning_missing_values':
+                transformation = "Cleaning Missing Value(s)"
+            elif transformation == 'cleaning_mismatched_values':
+                transformation = "Cleaning Mismatched Value(s)"
+            elif transformation == 'anomalies':
+                transformation = "Anomalies"
+            elif transformation == 'dimensionality_reduction':
+                transformation = "Dimensionality Reduction"
+            elif transformation == 'joining_input_sources':
+                transformation = "Joining Input Sources"
+            elif transformation == 'redaction_anonymization':
+                transformation = "Redaction or Anonymization"
+            parts.append(f"#### {transformation}\n")
+            parts.append("<!-- scope: telescope -->\n")
+            parts.append(f"{info['summary']}\n\n")
+            if len(info['fields']) == 0:
+                parts.append("N/A\n\n")
+            else:
+                for field in info['fields']:
+                    parts.append(f"**{field['name']}:** {field['count']}\n")
+
+            parts.append("#### Method(s) Used\n")
+            parts.append("<!-- scope: periscope -->\n")
+            parts.append(f"{info['methods']['summary']}\n\n")
+            parts.append("**Platforms, tools, or libraries:**\n")
+            if len(info['methods']['platforms']) == 0:
+                parts.append("N/A\n\n")
+            else:
+                for platform in info['methods']['platforms']:
+                    parts.append(f"- {platform['name']}: {platform['description']}\n")
+                parts.append("\n\n")
+
+            parts.append("#### Comparative Summary\n")
+            parts.append("<!-- scope: microscope -->\n")
+            parts.append(f"{info['comparative']['summary']}\n\n")
+            parts.append("**Field Name** | **Diff**\n--- | ---\n")
+            for field in info['comparative']['table']:
+                parts.append(f"{field['field']} | {field['before']}:{field['after']}\n")
+            if info['comparative']['caption'] != "":
+                parts.append(f"**Above:** {info['comparative']['caption']}\n\n")
+            if info['comparative']['notes'] != "":
+                parts.append(f"**Additional Notes:** {info['comparative']['notes']}\n\n")
+            parts.append("\n\n")
+
+            parts.append("#### Residual & Other Risk(s)\n")
+            parts.append("<!-- scope: telescope -->\n")
+            parts.append(f"{info['risks']['summary']}\n\n")
+            if len(info['risks']['list']) == 0:
+                parts.append("N/A\n\n")
+            else:
+                for risk in info['risks']['list']:
+                    parts.append(f"**{risk['type']}**: {risk['description']}\n\n")
+
+            parts.append("#### Human Oversight Measure(s)\n")
+            parts.append("<!-- scope: periscope -->\n")
+            parts.append(f"{info['human_oversight']}\n\n")
+
+            parts.append("#### Additional Considerations\n")
+            parts.append("<!-- scope: microscope -->\n")
+            parts.append(f"{info['additional_considerations']}\n\n")
+
         self.markdown["transformations"] = "".join(parts)
 
     def update_annotations_and_labeling(

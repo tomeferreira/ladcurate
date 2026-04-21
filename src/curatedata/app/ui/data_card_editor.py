@@ -1387,7 +1387,12 @@ def _render_breakdown_section(label, key, data):
 
         # Risks
         with st.expander("Residual & Other Risk(s)", expanded=True):
-            for i, risk in enumerate(section["risks"]):
+            section["risks"]["summary"] = st.text_area(
+                "Summarize here. Include links and metrics where applicable.",
+                value=section["risks"]["summary"],
+                key=f"trans_{key}_risk_summary"
+            )
+            for i, risk in enumerate(section["risks"]["list"]):
                 c1, c2, c3 = st.columns([2, 4, 1])
                 risk["type"] = c1.text_input(
                     "Risk Type",
@@ -1400,10 +1405,10 @@ def _render_breakdown_section(label, key, data):
                     key=f"trans_{key}_risk_desc_{i}"
                 )
                 if c3.button("Remove", key=f"trans_{key}_risk_remove_{i}"):
-                    section["risks"].pop(i)
+                    section["risks"]["list"].pop(i)
                     st.rerun()
             if st.button("+ Add Risk", key=f"trans_{key}_risk_add"):
-                section["risks"].append({"type": "", "description": ""})
+                section["risks"]["list"].append({"type": "", "description": ""})
                 st.rerun()
 
         # Human Oversight
@@ -1454,12 +1459,15 @@ def _make_dictionary_for_custom_transformation():
             "caption": "",
             "notes": ""
         },
-        "risks": [
-            {
-            "type": "",
-            "description": ""
-            }
-        ],
+        "risks": {
+            "summary":"",
+            "list": [
+                {
+                "type": "",
+                "description": ""
+                }
+            ]
+        },
         "human_oversight": "",
         "additional_considerations": ""
     }
