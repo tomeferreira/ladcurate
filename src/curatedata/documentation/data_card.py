@@ -523,7 +523,7 @@ class DataCard():
             parts.append("#### Security and Privacy Handling\n")
             parts.append("<!-- scope: microscope -->\n"
                          "<!-- info: Summarize the measures or steps to handle "
-                         "sensitive data in this dataset.\n\n")
+                         "sensitive data in this dataset.-->\n\n")
             parts.append(f"{dataset_overview_info['sensitivity_of_data']['security_and_privacy_handling']['summary_methods']}\n\n")
             if dataset_overview_info['sensitivity_of_data']['security_and_privacy_handling']['notes'] != "":
                 parts.append(f"**Additional Notes:** {dataset_overview_info['sensitivity_of_data']['security_and_privacy_handling']['notes']}\n\n")
@@ -735,7 +735,10 @@ class DataCard():
 
         parts.append("#### Documentation Link(s)\n")
         parts.append("<!-- scope: periscope -->\n")
-        parts.append(f"- {access_retention_and_wipeout_info['access']['documentation_links']}\n\n")
+        if access_retention_and_wipeout_info['access']['documentation_links'] == "":
+            parts.append("N/A\n\n")
+        else:
+            parts.append(f"- {access_retention_and_wipeout_info['access']['documentation_links']}\n\n")
 
         parts.append("#### Prerequisite(s)\n")
         parts.append("<!-- scope: microscope -->\n")
@@ -806,6 +809,7 @@ class DataCard():
             parts.append("**Sequence of deletion and processing events:**\n")
             for event in access_retention_and_wipeout_info['wipeout_and_deletion']['deletion_event_summary']['sequence_of_events']:
                 parts.append(f"- {event}\n")
+            parts.append("\n\n")
         if access_retention_and_wipeout_info['wipeout_and_deletion']['deletion_event_summary']['notes'] != "":
             parts.append(f"**Additional Notes:** {access_retention_and_wipeout_info['wipeout_and_deletion']['deletion_event_summary']['notes']}\n\n")
 
@@ -872,7 +876,7 @@ class DataCard():
                 parts.append(f"- {method}\n")
             parts.append("\n\n")
 
-        parts.append("#### Methodology Detail(s)")
+        parts.append("#### Methodology Detail(s)\n")
         parts.append("<!-- scope: periscope -->\n")
         if len(provenance_info["collection"]["methodologies"]) == 0:
             parts.append("N/A\n\n")
@@ -890,14 +894,14 @@ class DataCard():
                 if detail['update_frequency'] == "Others (please specify)":
                     parts.append(f"**Additional Update Frequency Information:** {detail['update_frequency_other']}\n\n")
                 parts.append("**Additional Links for this collection:**\n")
-                if detail['additional_links'] == []:
+                if detail['links'] == []:
                     parts.append("N/A\n\n")
-                if detail['additional_links']['access_policy'] != "":
-                    parts.append(f"- **Access Policy:** {detail['additional_links']['access_policy']}\n")
-                if detail['additional_links']['wipeout_policy'] != "":
-                    parts.append(f"- **Wipeout Policy:** {detail['additional_links']['wipeout_policy']}\n")
-                if detail['additional_links']['retention_policy'] != "":
-                    parts.append(f"- **Retention Policy:** {detail['additional_links']['retention_policy']}\n")
+                if detail['links']['access_policy'] != "":
+                    parts.append(f"- **Access Policy:** {detail['links']['access_policy']}\n")
+                if detail['links']['wipeout_policy'] != "":
+                    parts.append(f"- **Wipeout Policy:** {detail['links']['wipeout_policy']}\n")
+                if detail['links']['retention_policy'] != "":
+                    parts.append(f"- **Retention Policy:** {detail['links']['retention_policy']}\n")
                 if detail['notes'] != "":
                     parts.append(f"**Additional Notes:** {detail['notes']}\n\n")
             parts.append("\n\n")
@@ -908,8 +912,9 @@ class DataCard():
             parts.append("N/A\n\n")
         else:
             for description in provenance_info["collection"]["source_descriptions"]:
-                parts.append(f"- **Source** {description['source']}\n")
-                parts.append(f"**Additional Notes:** {description['notes']}\n\n")
+                parts.append(f"- **{description["name"]}** {description['source']}\n")
+                if description["notes"] != "":
+                    parts.append(f"**Additional Notes:** {description['notes']}\n\n")
             parts.append("\n\n")
 
         parts.append("#### Collection Cadence\n")
@@ -922,17 +927,18 @@ class DataCard():
             parts.append("\n\n")
 
         parts.append("#### Data Integration\n")
-        parts.append("<!-- scope: periscope -->\n")
+        parts.append("<!-- scope: periscope -->\n\n")
         if len(provenance_info["collection"]["data_integrations"]) == 0:
             parts.append("N/A\n\n")
         else:
             for integration in provenance_info["collection"]["data_integrations"]:
-                parts.append(f"**Source - {integration['source']}**\n")
-                parts.append("**Included Fields**\n")
-                parts.append("Data fields that were collected and are included in the dataset.\n")
+                parts.append(f"**Source - {integration['source']}**\n\n")
+                parts.append("**Included Fields**\n\n")
+                parts.append("Data fields that were collected and are included in the dataset.\n\n")
                 parts.append("Field Name | Description\n--- | ---\n")
                 for field in integration["included_fields"]:
                     parts.append(f"{field['name']} | {field['description']}\n")
+                parts.append("\n\n")
                 if integration['included_notes'] != "":
                     parts.append(f"**Additional Notes:** {integration['included_notes']}\n\n")
                 parts.append("\n\n")
@@ -941,6 +947,7 @@ class DataCard():
                 parts.append("Field Name | Description\n--- | ---\n")
                 for field in integration["excluded_fields"]:
                     parts.append(f"{field['name']} | {field['description']}\n")
+                parts.append("\n\n")
                 if integration['excluded_notes'] != "":
                     parts.append(f"**Additional Notes:** {integration['excluded_notes']}\n\n")
                 parts.append("\n\n")
@@ -952,7 +959,7 @@ class DataCard():
             parts.append("N/A\n\n")
         else:
             for processing in provenance_info["collection"]["data_processings"]:
-                parts.append(f"**Collection Method or Source - {processing['collection_method_or_source']}**")
+                parts.append(f"**Collection Method or Source - {processing['collection_method_or_source']}**\n\n")
                 parts.append(f"**Description:** {processing['description']}\n\n")
                 parts.append(f"**Methods employed:** {processing['methods']}\n\n")
                 parts.append(f"**Tools or libraries:** {processing['tools']}\n\n")
@@ -1103,7 +1110,7 @@ class DataCard():
         parts.append("**Unintentionally Collected Attributes**\n")
         parts.append("Human attributes were not explicitly collected "
                      "as a part of the dataset creation process but can "
-                     "be inferred using additional methods.")
+                     "be inferred using additional methods.\n\n")
         if len(human_and_other_sensitive_attributes_info["intentionality"]["unintentionally_collected"]) == 0:
             parts.append("N/A\n\n")
         else:
@@ -1143,7 +1150,7 @@ class DataCard():
                     parts.append("N/A\n\n")
                 else:
                     for item in detail['platforms_tools_or_libraries']:
-                        parts.append(f"- [{item['name']}]: {item['description']}\n")
+                        parts.append(f"- {item['name']}: {item['description']}\n")
                     parts.append("\n\n")
                 if detail['notes'] != "":
                     parts.append(f"**Additional Notes:** {detail['notes']}\n\n")
@@ -1158,6 +1165,7 @@ class DataCard():
                 parts.append(f"{distribution['human_attribute']} | " + "| ".join(distribution['labels']) + "\n" + "--- | " * len(distribution['labels']) + "---\n")
                 for statistic in distribution['statistics']:
                     parts.append(f"{statistic['name']} | " + " | ".join(statistic['values']) + "\n")
+                parts.append("\n\n")
                 if distribution['caption'] != "":
                     parts.append(f"**Above:** {distribution['caption']}\n\n")
                 if distribution['notes'] != "":
@@ -1171,7 +1179,7 @@ class DataCard():
             for correlation in human_and_other_sensitive_attributes_info["known_correlations"]:
                 parts.append(f"[`{correlation['fields'][0]}`, `{correlation['fields'][1]}`]\n\n")
                 parts.append(f"**Description:** {correlation['description']}\n\n")
-                parts.append(f"Impact on dataset use:** {correlation['impact_on_dataset_use']}\n\n")
+                parts.append(f"**Impact on dataset use:** {correlation['impact_on_dataset_use']}\n\n")
                 if correlation['notes'] != "":
                     parts.append(f"**Additional Notes:** {correlation['notes']}\n\n")
         
@@ -1219,22 +1227,26 @@ class DataCard():
         if extended_use_info['use_with_other_data']['best_practices']['notes'] != "":
             parts.append(f"**Additional Notes:** {extended_use_info['use_with_other_data']['best_practices']['notes']}\n\n")
 
-        parts.append("#### Known Unsafe Dataset(s) or Data Type(s)\n")
-        parts.append("<!-- scope: periscope -->\n")
-        if len(extended_use_info['use_with_other_data']['known_unsafe_datasets_or_types']) == 0:
-            parts.append("N/A\n\n")
-        else:
-            for item in extended_use_info['use_with_other_data']['known_unsafe_datasets_or_types']:
-                parts.append(f"**{item['dataset_or_type']}:** {item['summary']}\n")
-            parts.append("\n\n")
+        if extended_use_info['use_with_other_data']['safety_level'] in (
+            "Conditionally safe to use with other data",
+            "Should not be used with other data"
+        ):
+            parts.append("#### Known Unsafe Dataset(s) or Data Type(s)\n")
+            parts.append("<!-- scope: periscope -->\n")
+            if len(extended_use_info['use_with_other_data']['known_unsafe_datasets_or_types']) == 0:
+                parts.append("N/A\n\n")
+            else:
+                for item in extended_use_info['use_with_other_data']['known_unsafe_datasets_or_types']:
+                    parts.append(f"**{item['dataset_or_type']}:** {item['summary']}\n")
+                parts.append("\n\n")
 
-        parts.append("#### Limitation(s) and Recommendation(s)\n")
-        parts.append("<!-- scope: microscope -->\n")
-        parts.append(f"{extended_use_info['use_with_other_data']['limitations_and_recommendations']['summary']}\n")
-        for item in extended_use_info['use_with_other_data']['limitations_and_recommendations']['list']:
-            parts.append(f"**{item['limitation']}**: {item['summary_recommendation']}\n\n")
-        if extended_use_info['use_with_other_data']['limitations_and_recommendations']['notes'] != "":
-            parts.append(f"**Additional Notes:** {extended_use_info['use_with_other_data']['limitations_and_recommendations']['notes']}\n\n")
+            parts.append("#### Limitation(s) and Recommendation(s)\n")
+            parts.append("<!-- scope: microscope -->\n")
+            parts.append(f"{extended_use_info['use_with_other_data']['limitations_and_recommendations']['summary']}\n")
+            for item in extended_use_info['use_with_other_data']['limitations_and_recommendations']['list']:
+                parts.append(f"**{item['limitation']}**: {item['summary_recommendation']}\n\n")
+            if extended_use_info['use_with_other_data']['limitations_and_recommendations']['notes'] != "":
+                parts.append(f"**Additional Notes:** {extended_use_info['use_with_other_data']['limitations_and_recommendations']['notes']}\n\n")
 
         parts.append("### Forking & Sampling\n")
 
@@ -1257,19 +1269,23 @@ class DataCard():
         if extended_use_info['forking_and_sampling']['best_practices']['notes'] != "":
             parts.append(f"**Additional Notes:** {extended_use_info['forking_and_sampling']['best_practices']['notes']}\n\n")
 
-        parts.append("#### Risk(s) and Mitigation(s)\n")
-        parts.append("<!-- scope: periscope -->\n")
-        parts.append(f"{extended_use_info['forking_and_sampling']['risks_and_mitigations']['summary']}\n")
-        for item in extended_use_info['forking_and_sampling']['risks_and_mitigations']['list']:
-            parts.append(f"**{item['risk']}**: {item['summary_mitigation']}\n\n")
-        if extended_use_info['forking_and_sampling']['risks_and_mitigations']['notes'] != "":
-            parts.append(f"**Additional Notes:** {extended_use_info['forking_and_sampling']['risks_and_mitigations']['notes']}\n\n")
+        if extended_use_info['forking_and_sampling']['safety_level'] in (
+            "Conditionally safe to fork and/or sample",
+            "Should not be forked and/or sampled"
+        ):
+            parts.append("#### Risk(s) and Mitigation(s)\n")
+            parts.append("<!-- scope: periscope -->\n")
+            parts.append(f"{extended_use_info['forking_and_sampling']['risks_and_mitigations']['summary']}\n")
+            for item in extended_use_info['forking_and_sampling']['risks_and_mitigations']['list']:
+                parts.append(f"**{item['risk']}**: {item['summary_mitigation']}\n\n")
+            if extended_use_info['forking_and_sampling']['risks_and_mitigations']['notes'] != "":
+                parts.append(f"**Additional Notes:** {extended_use_info['forking_and_sampling']['risks_and_mitigations']['notes']}\n\n")
 
-        parts.append("#### Limitation(s) and Recommendation(s)\n")
-        parts.append("<!-- scope: microscope -->\n")
-        parts.append(f"{extended_use_info['forking_and_sampling']['limitations_and_recommendations']['summary']}\n")
-        for item in extended_use_info['forking_and_sampling']['limitations_and_recommendations']['list']:
-            parts.append(f"**{item['limitation']}**: {item['summary_recommendation']}\n\n")
+            parts.append("#### Limitation(s) and Recommendation(s)\n")
+            parts.append("<!-- scope: microscope -->\n")
+            parts.append(f"{extended_use_info['forking_and_sampling']['limitations_and_recommendations']['summary']}\n")
+            for item in extended_use_info['forking_and_sampling']['limitations_and_recommendations']['list']:
+                parts.append(f"**{item['limitation']}**: {item['summary_recommendation']}\n\n")
 
         parts.append("### Use in ML or AI Systems\n")
 
@@ -1303,7 +1319,7 @@ class DataCard():
         parts.append("Set | Number of data points\n--- | ---\n")
         parts.append(f"Train | {extended_use_info['use_in_ml_or_ai_systems']['distributions']['table']['train']}\n")
         parts.append(f"Test | {extended_use_info['use_in_ml_or_ai_systems']['distributions']['table']['test']}\n")
-        parts.append(f"Validation | {extended_use_info['use_in_ml_or_ai_systems']['distributions']['table']['validation']}\n\n")
+        parts.append(f"Validation | {extended_use_info['use_in_ml_or_ai_systems']['distributions']['table']['validation']}\n")
         parts.append(f"Dev | {extended_use_info['use_in_ml_or_ai_systems']['distributions']['table']['dev']}\n\n")
         if extended_use_info['use_in_ml_or_ai_systems']['distributions']['caption'] != "":
             parts.append(f"**Above:** {extended_use_info['use_in_ml_or_ai_systems']['distributions']['caption']}\n\n")
@@ -1331,8 +1347,9 @@ class DataCard():
             parts.append("Statistic | Train | Test | Valid | Dev\n--- | --- | --- | --- | ---\n")
             for stat in extended_use_info['use_in_ml_or_ai_systems']['split_statistics']['table']:
                 parts.append(f"{stat['statistic']} | {stat['train']} | {stat['test']} | {stat['validation']} | {stat['dev']}\n")
+            parts.append("\n\n")
         if extended_use_info['use_in_ml_or_ai_systems']['split_statistics']['caption'] != "":
-            parts.append(f"**Above:** {extended_use_info['use_in_ml_or_ai_systems']['split_statistics']['notes']}\n\n")
+            parts.append(f"**Above:** {extended_use_info['use_in_ml_or_ai_systems']['split_statistics']['caption']}\n\n")
 
         self.markdown["extended_use"] = "".join(parts)
 
@@ -1364,6 +1381,7 @@ class DataCard():
                 parts.append("Field Name | Source & Target\n--- | ---\n")
                 for field in fields["fields"]:
                     parts.append(f"{field['name']} | {field['source']}: {field['target']}\n")
+                parts.append("\n\n")
                 if fields['notes'] != "":
                     parts.append(f"**Additional Notes:** {fields['notes']}\n\n")
 
@@ -1426,6 +1444,7 @@ class DataCard():
             parts.append("**Field Name** | **Diff**\n--- | ---\n")
             for field in info['comparative']['table']:
                 parts.append(f"{field['field']} | {field['before']}:{field['after']}\n")
+            parts.append("\n\n")
             if info['comparative']['caption'] != "":
                 parts.append(f"**Above:** {info['comparative']['caption']}\n\n")
             if info['comparative']['notes'] != "":
@@ -1476,6 +1495,7 @@ class DataCard():
                 parts.append(f"**{characteristic['annotation_type']}** | **Number**\n--- | ---\n")
                 for item in characteristic["table"]:
                     parts.append(f"{item['metric']} | {item['number']}\n")
+                parts.append("\n\n")
                 if characteristic['caption'] != "":
                     parts.append(f"**Above:** {characteristic['caption']}\n\n")
                 if characteristic['notes'] != "":
@@ -1505,9 +1525,10 @@ class DataCard():
             parts.append("N/A\n\n")
         else:
             for distribution in annotations_and_labeling_info["distributions"]:
-                parts.append(f"**{distribution['validation_type']}** | **Number**\n--- | ---\n")
+                parts.append(f"**{distribution['annotation_type']}** | **Number**\n--- | ---\n")
                 for item in distribution['items']:
                     parts.append(f"{item['annotations']} | {item['number']} ({item['percentage']})\n")
+                parts.append("\n\n")
                 if distribution['caption'] != "":
                     parts.append(f"**Above:** {distribution['caption']}\n\n")
                 if distribution['notes'] != "":
@@ -1616,6 +1637,7 @@ class DataCard():
                 parts.append("**Fields Validated**\nField | Count (if available)\n--- | ---\n")
                 for field in breakdown["fields_validated"]:
                     parts.append(f"{field['field']} | {field['count'] if field['count'] != "" else 'N/A'}\n")
+                parts.append("\n\n")
                 if breakdown['caption'] != "":
                     parts.append(f"**Above:** {breakdown['caption']}\n\n")
 
@@ -1643,12 +1665,17 @@ class DataCard():
 
         parts.append("#### Characteristic(s)\n")
         parts.append("<!-- scope: periscope -->\n")
-        parts.append(f"**{validation_types_info['description_of_human_validators']['characteristics']['validation_type']}**\n\n")
-        parts.append(f"- Unique validators: {validation_types_info['description_of_human_validators']['characteristics']['unique_validators']}\n")
-        parts.append(f"- Number of examples per validator: {validation_types_info['description_of_human_validators']['characteristics']['n_per_validator']}\n")
-        parts.append(f"- Average cost/task/validator: {validation_types_info['description_of_human_validators']['characteristics']['average_cost']}\n")
-        parts.append(f"- Training provided: {validation_types_info['description_of_human_validators']['characteristics']['training_provided']}\n")
-        parts.append(f"- Expertise required: {validation_types_info['description_of_human_validators']['characteristics']['expertise_required']}\n")
+        if len(validation_types_info["description_of_human_validators"]["characteristics"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for characteristic in validation_types_info["description_of_human_validators"]["characteristics"]:
+                parts.append(f"**{characteristic['validation_type']}**\n\n")
+                parts.append(f"- Unique validators: {characteristic['unique_validators']}\n")
+                parts.append(f"- Number of examples per validator: {characteristic['n_per_validator']}\n")
+                parts.append(f"- Average cost/task/validator: {characteristic['average_cost']}\n")
+                parts.append(f"- Training provided: {characteristic['training_provided']}\n")
+                parts.append(f"- Expertise required: {characteristic['expertise_required']}\n")
+                parts.append("\n\n")
 
         parts.append("#### Description(s)\n")
         parts.append("<!-- scope: microscope -->\n")
@@ -1675,13 +1702,17 @@ class DataCard():
             elif name == "Gender(s)":
                 parts.append("<!-- scope: microscope -->\n")
                 key = "genders"
-            parts.append(f"**{validation_types_info["description_of_human_validators"][key]['validation_type']}**\n\n")
-            for sub_item in validation_types_info["description_of_human_validators"][key]["items"]:
-                parts.append(f"- {sub_item['name']} [{sub_item['percentage']}]\n")
-            if validation_types_info["description_of_human_validators"][key]['caption'] != "":
-                parts.append(f"**Above:** {validation_types_info['description_of_human_validators'][key]['caption']}\n\n")
-            if validation_types_info["description_of_human_validators"][key]['notes'] != "":
-                parts.append(f"**Additional Notes:** {validation_types_info['description_of_human_validators'][key]['notes']}\n\n")
+            if len(validation_types_info["description_of_human_validators"][key]) == 0:
+                parts.append("N/A\n\n")
+            else:
+                for item in validation_types_info["description_of_human_validators"][key]:
+                    parts.append(f"**{item['validation_type']}**\n\n")
+                    for sub_item in item["items"]:
+                        parts.append(f"- {sub_item['name']} [{sub_item['percentage']}]\n")
+                    if item['caption'] != "":
+                        parts.append(f"**Above:** {item['caption']}\n\n")
+                    if item['notes'] != "":
+                        parts.append(f"**Additional Notes:** {item['notes']}\n\n")
     
         self.markdown["validation_types"] = "".join(parts)
 
@@ -1786,8 +1817,8 @@ class DataCard():
                     parts.append(f"**Additional Notes:** {result['notes']}\n\n")
             parts.append("\n\n")
 
-        parts.append("#### Description(s) and Statistic(s)")
-        parts.append("<!-- scope: periscope -->\n")
+        parts.append("#### Description(s) and Statistic(s)\n")
+        parts.append("<!-- scope: periscope -->\n\n")
         if len(known_applications_and_benchmarks_info["descriptions_and_statistics"]) == 0:
             parts.append("N/A\n\n")
         else:
@@ -1822,18 +1853,10 @@ class DataCard():
             return
         parts = []
         parts.append("## Terms of Art\n\n")
-        parts.append(
-            "### Concepts and Definitions referenced in this Data Card"
-            "<!-- info: Use this space to include the expansions and definitions of any"
-            "acronyms, concepts, or terms of art used across the Data Card."
-            "Use standard definitions where possible. Include the source of the definition"
-            "where indicated. If you are using an interpretation,"
-            "adaptation, or modification of the standard definition for the purposes of your"
-            "Data Card or dataset, include your interpretation as well. -->\n"
-        )
+        parts.append("### Concepts and Definitions referenced in this Data Card\n\n")
 
         for term_dict in terms_of_art_info:
-            parts.append(f"### {term_dict["term"]}\n\n")
+            parts.append(f"#### {term_dict["term"]}\n\n")
             if "definition" in term_dict:
                 parts.append(f"Definition: {term_dict['definition']}\n\n")
             if "source" in term_dict:

@@ -240,12 +240,7 @@
             "points_added": "",
             "points_removed": "",
             "next_update": "",
-            "changes_on_update": [
-                {
-                    "source_type": "",
-                    "summary": ""
-                }
-            ],
+            "changes_on_update": [],
             "changes_notes": ""
         }
     },
@@ -504,51 +499,14 @@
     },
     "validation_types": {
         "methods": [],
-        "breakdowns":[
-            {
-                "validation_type":"",
-                "n_data_points_validated":"",
-                "fields_validated":[],
-                "caption":""
-            }
-        ],
-        "description":[
-            {
-                "validation_type":"",
-                "method":"",
-                "platforms":[],
-                "validation_results":"",
-                "notes":""
-            }
-        ],
+        "breakdowns":[],
+        "description":[],
         "description_of_human_validators":{
-            "characteristics":{
-                "validation_type":"",
-                "unique_validators":"",
-                "n_per_validator":"",
-                "average_cost":"",
-                "training_provided":"",
-                "expertise_required":""
-            },
+            "characteristics":[],
             "descriptions":[],
-            "languages":{
-                "validation_type": "",
-                "items": [],
-                "caption": "",
-                "notes": ""
-            },
-            "locations":{
-                "validation_type": "",
-                "items": [],
-                "caption": "",
-                "notes": ""
-            },
-            "genders":{
-                "validation_type": "",
-                "items": [],
-                "caption": "",
-                "notes": ""
-            }
+            "languages":[],
+            "locations":[],
+            "genders":[]
         }
     },
     "sampling_methods": {
