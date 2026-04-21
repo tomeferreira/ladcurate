@@ -15,6 +15,17 @@ def auto_fill_card_json():
     state.card_json["dataset_overview"]["description_statistics"]["features"] = get_description_statistics(state)
     state.card_json["example_of_data_points"]["data_fields"]["fields"] = get_data_fields(state)
 
+def handle_card_json_upload():
+    log.info("[Data Card JSON Upload] Handling uploaded JSON for data card.")
+    try:
+        auto_fill_card_json()
+        log.info("[Data Card JSON Upload] State updated with uploaded JSON. Rerunning app.")
+        st.rerun()
+    except Exception as e:
+        log.error("[Data Card JSON Upload] Error processing uploaded JSON: %s", str(e))
+        st.error("There was an error processing the uploaded JSON. Please ensure it "
+                 "is in the correct format and try again.")
+
 def handle_dataset_rollback(version_num: int):
     log.info("[Dataset Rollback] Rolling back to previous dataset version.")
     state = st.session_state

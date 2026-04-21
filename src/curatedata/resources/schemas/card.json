@@ -1,0 +1,2239 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "description": "",
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "object",
+      "properties": {
+        "dataset_name": {
+          "type": "string"
+        },
+        "dataset_description": {
+          "type": "string"
+        },
+        "dataset_link": {
+          "type": "string"
+        },
+        "datacard_authors": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "dataset_name",
+        "dataset_description",
+        "dataset_link",
+        "datacard_authors"
+      ]
+    },
+    "authorship": {
+      "type": "object",
+      "properties": {
+        "publishers": {
+          "type": "object",
+          "properties": {
+            "publishing_organizations": {
+              "type": "array"
+            },
+            "industry_types": {
+              "type": "object"
+            },
+            "contact_details": {
+              "type": "object",
+              "properties": {
+                "publishing_poc": {
+                  "type": "string"
+                },
+                "affiliation": {
+                  "type": "string"
+                },
+                "contact": {
+                  "type": "string"
+                },
+                "mailing_list": {
+                  "type": "string"
+                },
+                "website": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "publishing_poc",
+                "affiliation",
+                "contact",
+                "mailing_list",
+                "website"
+              ]
+            }
+          },
+          "required": [
+            "publishing_organizations",
+            "industry_types",
+            "contact_details"
+          ]
+        },
+        "dataset_owners": {
+          "type": "object",
+          "properties": {
+            "teams": {
+              "type": "array"
+            },
+            "contact_details": {
+              "type": "object",
+              "properties": {
+                "dataset_owners": {
+                  "type": "array"
+                },
+                "affiliation": {
+                  "type": "string"
+                },
+                "contact": {
+                  "type": "string"
+                },
+                "group_email": {
+                  "type": "string"
+                },
+                "website": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "dataset_owners",
+                "affiliation",
+                "contact",
+                "group_email",
+                "website"
+              ]
+            },
+            "authors": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "teams",
+            "contact_details",
+            "authors"
+          ]
+        },
+        "funding_sources": {
+          "type": "object",
+          "properties": {
+            "institutions": {
+              "type": "array"
+            },
+            "funding_or_grant_summaries": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "institutions",
+            "funding_or_grant_summaries",
+            "notes"
+          ]
+        }
+      },
+      "required": [
+        "publishers",
+        "dataset_owners",
+        "funding_sources"
+      ]
+    },
+    "dataset_overview": {
+      "type": "object",
+      "properties": {
+        "data_subjects": {
+          "type": "array"
+        },
+        "dataset_snapshot": {
+          "type": "object",
+          "properties": {
+            "size_of_dataset": {
+              "type": "string"
+            },
+            "number_of_rows": {
+              "type": "string"
+            },
+            "number_of_features": {
+              "type": "string"
+            },
+            "number_of_classes": {
+              "type": "string"
+            },
+            "missing_values_count": {
+              "type": "string"
+            },
+            "missing_values_percentage": {
+              "type": "string"
+            },
+            "duplicate_rows_count": {
+              "type": "string"
+            },
+            "duplicate_rows_percentage": {
+              "type": "string"
+            },
+            "caption": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "size_of_dataset",
+            "number_of_rows",
+            "number_of_features",
+            "number_of_classes",
+            "missing_values_count",
+            "missing_values_percentage",
+            "duplicate_rows_count",
+            "duplicate_rows_percentage",
+            "caption",
+            "notes"
+          ]
+        },
+        "content_description": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "description",
+            "notes"
+          ]
+        },
+        "patterns": {
+          "type": "array"
+        },
+        "description_statistics": {
+          "type": "object",
+          "properties": {
+            "features": {
+              "type": "object"
+            },
+            "caption": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "features",
+            "caption",
+            "notes"
+          ]
+        },
+        "sensitivity_of_data": {
+          "type": "object",
+          "properties": {
+            "sensitivity_types": {
+              "type": "array"
+            },
+            "fields_with_sensitive_data": {
+              "type": "object",
+              "properties": {
+                "intentionally_collected": {
+                  "type": "array"
+                },
+                "unintentionally_collected": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "intentionally_collected",
+                "unintentionally_collected",
+                "notes"
+              ]
+            },
+            "security_and_privacy_handling": {
+              "type": "object",
+              "properties": {
+                "summary_methods": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary_methods",
+                "notes"
+              ]
+            },
+            "risk_types": {
+              "type": "array"
+            },
+            "supplemental_links": {
+              "type": "array"
+            },
+            "risks_and_mitigations": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "risk_entries": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "risk_entries",
+                "notes"
+              ]
+            }
+          },
+          "required": [
+            "sensitivity_types",
+            "fields_with_sensitive_data",
+            "security_and_privacy_handling",
+            "risk_types",
+            "supplemental_links",
+            "risks_and_mitigations"
+          ]
+        },
+        "dataset_version_and_maintenance": {
+          "type": "object",
+          "properties": {
+            "maintenance_status": {
+              "type": "string"
+            },
+            "version_details": {
+              "type": "object",
+              "properties": {
+                "current_version": {
+                  "type": "string"
+                },
+                "last_updated": {
+                  "type": "string"
+                },
+                "release_date": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "current_version",
+                "last_updated",
+                "release_date"
+              ]
+            },
+            "maintenance_plan": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "versioning": {
+                  "type": "string"
+                },
+                "updates": {
+                  "type": "string"
+                },
+                "errors": {
+                  "type": "string"
+                },
+                "feedback": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "versioning",
+                "updates",
+                "errors",
+                "feedback",
+                "notes"
+              ]
+            },
+            "next_planned_updates": {
+              "type": "object",
+              "properties": {
+                "version_affected": {
+                  "type": "string"
+                },
+                "next_data_update": {
+                  "type": "string"
+                },
+                "next_version": {
+                  "type": "string"
+                },
+                "next_version_update": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "version_affected",
+                "next_data_update",
+                "next_version",
+                "next_version_update"
+              ]
+            },
+            "expected_changes": {
+              "type": "object",
+              "properties": {
+                "updates_to_data": {
+                  "type": "string"
+                },
+                "updates_to_dataset": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "updates_to_data",
+                "updates_to_dataset",
+                "notes"
+              ]
+            }
+          },
+          "required": [
+            "maintenance_status",
+            "version_details",
+            "maintenance_plan",
+            "next_planned_updates",
+            "expected_changes"
+          ]
+        }
+      },
+      "required": [
+        "data_subjects",
+        "dataset_snapshot",
+        "content_description",
+        "patterns",
+        "description_statistics",
+        "sensitivity_of_data",
+        "dataset_version_and_maintenance"
+      ]
+    },
+    "example_of_data_points": {
+      "type": "object",
+      "properties": {
+        "primary_data_modality": {
+          "type": "string"
+        },
+        "sampling_of_data_points": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "required": [
+              "label",
+              "url"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "data_fields": {
+          "type": "object",
+          "properties": {
+            "caption": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "caption",
+            "notes",
+            "fields"
+          ]
+        },
+        "typical_data_point": {
+          "type": "object",
+          "properties": {
+            "summary": {
+              "type": "string"
+            },
+            "example": {
+              "type": "object"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "summary",
+            "example",
+            "notes"
+          ]
+        },
+        "atypical_data_point": {
+          "type": "object",
+          "properties": {
+            "summary": {
+              "type": "string"
+            },
+            "example": {
+              "type": "object"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "summary",
+            "example",
+            "notes"
+          ]
+        }
+      },
+      "required": [
+        "primary_data_modality",
+        "sampling_of_data_points",
+        "data_fields",
+        "typical_data_point",
+        "atypical_data_point"
+      ]
+    },
+    "motivations_intentions": {
+      "type": "object",
+      "properties": {
+        "motivations": {
+          "type": "object",
+          "properties": {
+            "purposes": {
+              "type": "string"
+            },
+            "domains_of_application": {
+              "type": "array"
+            },
+            "motivating_factors": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "purposes",
+            "domains_of_application",
+            "motivating_factors"
+          ]
+        },
+        "intended_use": {
+          "type": "object",
+          "properties": {
+            "dataset_uses": {
+              "type": "string"
+            },
+            "suitable_use_cases": {
+              "type": "object",
+              "properties": {
+                "cases": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "cases",
+                "notes"
+              ]
+            },
+            "unsuitable_use_cases": {
+              "type": "object",
+              "properties": {
+                "cases": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "cases",
+                "notes"
+              ]
+            },
+            "research_and_problem_spaces": {
+              "type": "string"
+            },
+            "citation_guidelines": {
+              "type": "object",
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "description",
+                "notes"
+              ]
+            }
+          },
+          "required": [
+            "dataset_uses",
+            "suitable_use_cases",
+            "unsuitable_use_cases",
+            "research_and_problem_spaces",
+            "citation_guidelines"
+          ]
+        }
+      },
+      "required": [
+        "motivations",
+        "intended_use"
+      ]
+    },
+    "access_retention_wipeout": {
+      "type": "object",
+      "properties": {
+        "access": {
+          "type": "object",
+          "properties": {
+            "access_type": {
+              "type": "string"
+            },
+            "documentation_links": {
+              "type": "string"
+            },
+            "prerequisites": {
+              "type": "string"
+            },
+            "policy_links": {
+              "type": "string"
+            },
+            "access_control_lists": {
+              "type": "object",
+              "properties": {
+                "lists": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "lists",
+                "notes"
+              ]
+            }
+          },
+          "required": [
+            "access_type",
+            "documentation_links",
+            "prerequisites",
+            "policy_links",
+            "access_control_lists"
+          ]
+        },
+        "retention": {
+          "type": "object",
+          "properties": {
+            "duration": {
+              "type": "string"
+            },
+            "policy_summary": {
+              "type": "object",
+              "properties": {
+                "retention_plan_id": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "retention_plan_id",
+                "summary"
+              ]
+            },
+            "process_guide": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text",
+                "notes"
+              ]
+            },
+            "exceptions_and_exemptions": {
+              "type": "object",
+              "properties": {
+                "exemptions": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "exemptions",
+                "notes"
+              ]
+            }
+          },
+          "required": [
+            "duration",
+            "policy_summary",
+            "process_guide",
+            "exceptions_and_exemptions"
+          ]
+        },
+        "wipeout_and_deletion": {
+          "type": "object",
+          "properties": {
+            "duration": {
+              "type": "string"
+            },
+            "deletion_event_summary": {
+              "type": "object",
+              "properties": {
+                "sequence_of_events": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "sequence_of_events",
+                "notes"
+              ]
+            },
+            "acceptable_means_of_deletion": {
+              "type": "array"
+            },
+            "post_deletion_obligations": {
+              "type": "object",
+              "properties": {
+                "sequence_of_obligations": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "sequence_of_obligations",
+                "notes"
+              ]
+            },
+            "operational_requirements": {
+              "type": "array"
+            },
+            "exceptions_and_exemptions": {
+              "type": "object",
+              "properties": {
+                "exemptions": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "exemptions",
+                "notes"
+              ]
+            }
+          },
+          "required": [
+            "duration",
+            "deletion_event_summary",
+            "acceptable_means_of_deletion",
+            "post_deletion_obligations",
+            "operational_requirements",
+            "exceptions_and_exemptions"
+          ]
+        }
+      },
+      "required": [
+        "access",
+        "retention",
+        "wipeout_and_deletion"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "collection": {
+          "type": "object",
+          "properties": {
+            "methods_used": {
+              "type": "array"
+            },
+            "methodologies": {
+              "type": "array"
+            },
+            "source_descriptions": {
+              "type": "array"
+            },
+            "cadence": {
+              "type": "array"
+            },
+            "data_integrations": {
+              "type": "array"
+            },
+            "data_processings": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "methods_used",
+            "methodologies",
+            "source_descriptions",
+            "cadence",
+            "data_integrations",
+            "data_processings"
+          ]
+        },
+        "collection_criteria": {
+          "type": "object",
+          "properties": {
+            "data_selection": {
+              "type": "array"
+            },
+            "data_selection_notes": {
+              "type": "string"
+            },
+            "data_inclusion": {
+              "type": "array"
+            },
+            "data_inclusion_notes": {
+              "type": "string"
+            },
+            "data_exclusion": {
+              "type": "array"
+            },
+            "data_exclusion_notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "data_selection",
+            "data_selection_notes",
+            "data_inclusion",
+            "data_inclusion_notes",
+            "data_exclusion",
+            "data_exclusion_notes"
+          ]
+        },
+        "relationship_to_source": {
+          "type": "object",
+          "properties": {
+            "use_utilities": {
+              "type": "array"
+            },
+            "use_notes": {
+              "type": "string"
+            },
+            "benefits": {
+              "type": "array"
+            },
+            "benefits_notes": {
+              "type": "string"
+            },
+            "limitations": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "use_utilities",
+            "use_notes",
+            "benefits",
+            "benefits_notes",
+            "limitations"
+          ]
+        },
+        "version_maintenance": {
+          "type": "object",
+          "properties": {
+            "first_version": {
+              "type": "object",
+              "properties": {
+                "release_date": {
+                  "type": "string"
+                },
+                "link": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "size": {
+                  "type": "string"
+                },
+                "num_instances": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "release_date",
+                "link",
+                "status",
+                "size",
+                "num_instances"
+              ]
+            },
+            "notes_and_caveats": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text",
+                "notes"
+              ]
+            },
+            "cadence": {
+              "type": "string"
+            },
+            "cadence_other": {
+              "type": "string"
+            },
+            "last_update": {
+              "type": "string"
+            },
+            "total_affected": {
+              "type": "string"
+            },
+            "points_updated": {
+              "type": "string"
+            },
+            "points_added": {
+              "type": "string"
+            },
+            "points_removed": {
+              "type": "string"
+            },
+            "next_update": {
+              "type": "string"
+            },
+            "changes_on_update": {
+              "type": "array"
+            },
+            "changes_notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "first_version",
+            "notes_and_caveats",
+            "cadence",
+            "cadence_other",
+            "last_update",
+            "total_affected",
+            "points_updated",
+            "points_added",
+            "points_removed",
+            "next_update",
+            "changes_on_update",
+            "changes_notes"
+          ]
+        }
+      },
+      "required": [
+        "collection",
+        "collection_criteria",
+        "relationship_to_source",
+        "version_maintenance"
+      ]
+    },
+    "human_and_other_sensitive_attributes": {
+      "type": "object",
+      "properties": {
+        "sensitive_human_attributes": {
+          "type": "array"
+        },
+        "intentionality": {
+          "type": "object",
+          "properties": {
+            "intentionally_collected": {
+              "type": "array"
+            },
+            "intentional_notes": {
+              "type": "string"
+            },
+            "unintentionally_collected": {
+              "type": "array"
+            },
+            "unintentional_notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "intentionally_collected",
+            "intentional_notes",
+            "unintentionally_collected",
+            "unintentional_notes"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "object",
+          "properties": {
+            "list": {
+              "type": "array"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "list",
+            "notes"
+          ]
+        },
+        "methodology_details": {
+          "type": "array"
+        },
+        "distributions": {
+          "type": "array"
+        },
+        "known_correlations": {
+          "type": "array"
+        },
+        "risks_and_mitigations": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "sensitive_human_attributes",
+        "intentionality",
+        "rationale",
+        "sources",
+        "methodology_details",
+        "distributions",
+        "known_correlations",
+        "risks_and_mitigations"
+      ]
+    },
+    "extended_use": {
+      "type": "object",
+      "properties": {
+        "use_with_other_data": {
+          "type": "object",
+          "properties": {
+            "safety_level": {
+              "type": "string"
+            },
+            "known_safe_datasets_or_types": {
+              "type": "array"
+            },
+            "best_practices": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text",
+                "notes"
+              ]
+            },
+            "known_unsafe_datasets_or_types": {
+              "type": "array"
+            },
+            "limitations_and_recommendations": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "list": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "list",
+                "notes"
+              ]
+            }
+          },
+          "required": [
+            "safety_level",
+            "known_safe_datasets_or_types",
+            "best_practices",
+            "known_unsafe_datasets_or_types",
+            "limitations_and_recommendations"
+          ]
+        },
+        "forking_and_sampling": {
+          "type": "object",
+          "properties": {
+            "safety_level": {
+              "type": "string"
+            },
+            "acceptable_sampling_methods": {
+              "type": "array"
+            },
+            "best_practices": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text",
+                "notes"
+              ]
+            },
+            "risks_and_mitigations": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "list": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "list",
+                "notes"
+              ]
+            },
+            "limitations_and_recommendations": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "list": {
+                  "type": "array"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "list",
+                "notes"
+              ]
+            }
+          },
+          "required": [
+            "safety_level",
+            "acceptable_sampling_methods",
+            "best_practices",
+            "risks_and_mitigations",
+            "limitations_and_recommendations"
+          ]
+        },
+        "use_in_ml_or_ai_systems": {
+          "type": "object",
+          "properties": {
+            "dataset_use_cases": {
+              "type": "array"
+            },
+            "notable_feature_sets": {
+              "type": "object",
+              "properties": {
+                "exploration_demo": {
+                  "type": "string"
+                },
+                "notable_fields": {
+                  "type": "array"
+                },
+                "caption": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "exploration_demo",
+                "notable_fields",
+                "caption",
+                "notes"
+              ]
+            },
+            "usage_guidelines": {
+              "type": "object",
+              "properties": {
+                "guidelines": {
+                  "type": "string"
+                },
+                "approval_steps": {
+                  "type": "string"
+                },
+                "reviewer": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "guidelines",
+                "approval_steps",
+                "reviewer",
+                "notes"
+              ]
+            },
+            "distributions": {
+              "type": "object",
+              "properties": {
+                "table": {
+                  "type": "object",
+                  "properties": {
+                    "train": {
+                      "type": "string"
+                    },
+                    "test": {
+                      "type": "string"
+                    },
+                    "validation": {
+                      "type": "string"
+                    },
+                    "dev": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "train",
+                    "test",
+                    "validation",
+                    "dev"
+                  ]
+                },
+                "caption": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "table",
+                "caption",
+                "notes"
+              ]
+            },
+            "known_correlations": {
+              "type": "array"
+            },
+            "split_statistics": {
+              "type": "object",
+              "properties": {
+                "table": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "minItems": 1,
+                  "items": {
+                    "required": [
+                      "statistic",
+                      "train",
+                      "test",
+                      "validation",
+                      "dev"
+                    ],
+                    "properties": {
+                      "statistic": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "train": {
+                        "type": "string"
+                      },
+                      "test": {
+                        "type": "string"
+                      },
+                      "validation": {
+                        "type": "string"
+                      },
+                      "dev": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "caption": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "table",
+                "caption"
+              ]
+            }
+          },
+          "required": [
+            "dataset_use_cases",
+            "notable_feature_sets",
+            "usage_guidelines",
+            "distributions",
+            "known_correlations",
+            "split_statistics"
+          ]
+        }
+      },
+      "required": [
+        "use_with_other_data",
+        "forking_and_sampling",
+        "use_in_ml_or_ai_systems"
+      ]
+    },
+    "transformations": {
+      "type": "object",
+      "properties": {
+        "synopsis": {
+          "type": "object",
+          "properties": {
+            "types_applied": {
+              "type": "array"
+            },
+            "fields_transformed": {
+              "type": "array"
+            },
+            "libraries_methods": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "types_applied",
+            "fields_transformed",
+            "libraries_methods"
+          ]
+        },
+        "breakdown": {
+          "type": "object",
+          "properties": {
+            "cleaning_missing_values": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array"
+                },
+                "methods": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "platforms": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "platforms"
+                  ]
+                },
+                "comparative": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "table": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "minItems": 1,
+                      "items": {
+                        "required": [
+                          "field",
+                          "before",
+                          "after"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          },
+                          "after": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "caption": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "table",
+                    "caption",
+                    "notes"
+                  ]
+                },
+                "risks": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "list": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "list"
+                  ]
+                },
+                "human_oversight": {
+                  "type": "string"
+                },
+                "additional_considerations": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "fields",
+                "methods",
+                "comparative",
+                "risks",
+                "human_oversight",
+                "additional_considerations"
+              ]
+            },
+            "cleaning_mismatched_values": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array"
+                },
+                "methods": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "platforms": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "platforms"
+                  ]
+                },
+                "comparative": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "table": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "minItems": 1,
+                      "items": {
+                        "required": [
+                          "field",
+                          "before",
+                          "after"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          },
+                          "after": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "caption": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "table",
+                    "caption",
+                    "notes"
+                  ]
+                },
+                "risks": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "list": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "list"
+                  ]
+                },
+                "human_oversight": {
+                  "type": "string"
+                },
+                "additional_considerations": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "fields",
+                "methods",
+                "comparative",
+                "risks",
+                "human_oversight",
+                "additional_considerations"
+              ]
+            },
+            "anomalies": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array"
+                },
+                "methods": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "platforms": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "platforms"
+                  ]
+                },
+                "comparative": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "table": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "minItems": 1,
+                      "items": {
+                        "required": [
+                          "field",
+                          "before",
+                          "after"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          },
+                          "after": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "caption": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "table",
+                    "caption",
+                    "notes"
+                  ]
+                },
+                "risks": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "list": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "list"
+                  ]
+                },
+                "human_oversight": {
+                  "type": "string"
+                },
+                "additional_considerations": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "fields",
+                "methods",
+                "comparative",
+                "risks",
+                "human_oversight",
+                "additional_considerations"
+              ]
+            },
+            "dimensionality_reduction": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array"
+                },
+                "methods": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "platforms": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "platforms"
+                  ]
+                },
+                "comparative": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "table": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "minItems": 1,
+                      "items": {
+                        "required": [
+                          "field",
+                          "before",
+                          "after"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          },
+                          "after": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "caption": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "table",
+                    "caption",
+                    "notes"
+                  ]
+                },
+                "risks": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "list": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "list"
+                  ]
+                },
+                "human_oversight": {
+                  "type": "string"
+                },
+                "additional_considerations": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "fields",
+                "methods",
+                "comparative",
+                "risks",
+                "human_oversight",
+                "additional_considerations"
+              ]
+            },
+            "joining_input_sources": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array"
+                },
+                "methods": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "platforms": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "platforms"
+                  ]
+                },
+                "comparative": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "table": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "minItems": 1,
+                      "items": {
+                        "required": [
+                          "field",
+                          "before",
+                          "after"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          },
+                          "after": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "caption": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "table",
+                    "caption",
+                    "notes"
+                  ]
+                },
+                "risks": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "list": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "list"
+                  ]
+                },
+                "human_oversight": {
+                  "type": "string"
+                },
+                "additional_considerations": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "fields",
+                "methods",
+                "comparative",
+                "risks",
+                "human_oversight",
+                "additional_considerations"
+              ]
+            },
+            "redaction_anonymization": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array"
+                },
+                "methods": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "platforms": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "platforms"
+                  ]
+                },
+                "comparative": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "table": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "minItems": 1,
+                      "items": {
+                        "required": [
+                          "field",
+                          "before",
+                          "after"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          },
+                          "after": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "caption": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "table",
+                    "caption",
+                    "notes"
+                  ]
+                },
+                "risks": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "list": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "list"
+                  ]
+                },
+                "human_oversight": {
+                  "type": "string"
+                },
+                "additional_considerations": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "fields",
+                "methods",
+                "comparative",
+                "risks",
+                "human_oversight",
+                "additional_considerations"
+              ]
+            },
+            "others": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array"
+                },
+                "methods": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "platforms": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "platforms"
+                  ]
+                },
+                "comparative": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "table": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "minItems": 1,
+                      "items": {
+                        "required": [
+                          "field",
+                          "before",
+                          "after"
+                        ],
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "before": {
+                            "type": "string"
+                          },
+                          "after": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "caption": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "table",
+                    "caption",
+                    "notes"
+                  ]
+                },
+                "risks": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "list": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "summary",
+                    "list"
+                  ]
+                },
+                "human_oversight": {
+                  "type": "string"
+                },
+                "additional_considerations": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "fields",
+                "methods",
+                "comparative",
+                "risks",
+                "human_oversight",
+                "additional_considerations"
+              ]
+            }
+          },
+          "required": [
+            "cleaning_missing_values",
+            "cleaning_mismatched_values",
+            "anomalies",
+            "dimensionality_reduction",
+            "joining_input_sources",
+            "redaction_anonymization",
+            "others"
+          ]
+        }
+      },
+      "required": [
+        "synopsis",
+        "breakdown"
+      ]
+    },
+    "annotations_labeling": {
+      "type": "object",
+      "properties": {
+        "workforce_types": {
+          "type": "array"
+        },
+        "characteristics": {
+          "type": "array"
+        },
+        "descriptions": {
+          "type": "array"
+        },
+        "distributions": {
+          "type": "array"
+        },
+        "tasks": {
+          "type": "array"
+        },
+        "human_annotators": {
+          "type": "object",
+          "properties": {
+            "descriptions": {
+              "type": "array"
+            },
+            "tasks": {
+              "type": "array"
+            },
+            "languages": {
+              "type": "array"
+            },
+            "locations": {
+              "type": "array"
+            },
+            "genders": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "descriptions",
+            "tasks",
+            "languages",
+            "locations",
+            "genders"
+          ]
+        }
+      },
+      "required": [
+        "workforce_types",
+        "characteristics",
+        "descriptions",
+        "distributions",
+        "tasks",
+        "human_annotators"
+      ]
+    },
+    "validation_types": {
+      "type": "object",
+      "properties": {
+        "methods": {
+          "type": "array"
+        },
+        "breakdowns": {
+          "type": "array"
+        },
+        "description": {
+          "type": "array"
+        },
+        "description_of_human_validators": {
+          "type": "object",
+          "properties": {
+            "characteristics": {
+              "type": "array"
+            },
+            "descriptions": {
+              "type": "array"
+            },
+            "languages": {
+              "type": "array"
+            },
+            "locations": {
+              "type": "array"
+            },
+            "genders": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "characteristics",
+            "descriptions",
+            "languages",
+            "locations",
+            "genders"
+          ]
+        }
+      },
+      "required": [
+        "methods",
+        "breakdowns",
+        "description",
+        "description_of_human_validators"
+      ]
+    },
+    "sampling_methods": {
+      "type": "object",
+      "properties": {
+        "method_used": {
+          "type": "array"
+        },
+        "characteristics": {
+          "type": "array"
+        },
+        "sampling_criteria": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "method_used",
+        "characteristics",
+        "sampling_criteria"
+      ]
+    },
+    "known_applications_benchmarks": {
+      "type": "object",
+      "properties": {
+        "ml_applications": {
+          "type": "array"
+        },
+        "evaluation_results": {
+          "type": "array"
+        },
+        "evaluation_processes": {
+          "type": "array"
+        },
+        "descriptions_and_statistics": {
+          "type": "array"
+        },
+        "expected_performance_and_caveats": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "ml_applications",
+        "evaluation_results",
+        "evaluation_processes",
+        "descriptions_and_statistics",
+        "expected_performance_and_caveats"
+      ]
+    },
+    "terms_of_art": {
+      "type": "array"
+    },
+    "reflections_on_data": {
+      "type": "array"
+    }
+  },
+  "required": [
+    "summary",
+    "authorship",
+    "dataset_overview",
+    "example_of_data_points",
+    "motivations_intentions",
+    "access_retention_wipeout",
+    "provenance",
+    "human_and_other_sensitive_attributes",
+    "extended_use",
+    "transformations",
+    "annotations_labeling",
+    "validation_types",
+    "sampling_methods",
+    "known_applications_benchmarks",
+    "terms_of_art",
+    "reflections_on_data"
+  ]
+}

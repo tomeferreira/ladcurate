@@ -18,6 +18,7 @@ paths:
     pattern: "src\\curatedata\\resources\\schemas\\pattern.json"
     advisor: "src\\curatedata\\resources\\schemas\\advisor.json"
     context: "src\\curatedata\\resources\\schemas\\context.json"
+    card: "src\\curatedata\\resources\\schemas\\card.json"
   templates:
     card_json: "src\\curatedata\\resources\\card_templates\\card_empty.json"
   logs: "src\\curatedata\\logs"

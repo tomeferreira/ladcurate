@@ -1,5 +1,7 @@
 import streamlit as st
 import logging
+from jsonschema import validate, ValidationError
+import json
 
 from ui.profilling import show_profiling
 from ui.visualisation import show_visualisation
@@ -10,10 +12,12 @@ from ui.data_card import show_data_card
 from _development_only import show_session_state
 
 from components.upload_modal import upload_modal
-from helpers import handle_dataset_rollback
+from helpers import handle_dataset_rollback, handle_card_json_upload
 from src.curatedata.loggers.loggers import RunLogger
+from src.curatedata.utils.helpers import load_config
 
 log = logging.getLogger("streamlit_app")
+config = load_config()
 
 if "logger" not in st.session_state:
     st.session_state.logger = RunLogger()
@@ -77,8 +81,38 @@ with st.sidebar:
 
     if "changed" in st.session_state and st.session_state.changed:
         st.button("Reset Dataset", on_click=_reset_dataset)
-    
+
     if "df" in st.session_state:
+
+        card = st.file_uploader(
+            "Upload Card",
+            type=["json"],
+            key="card_uploader",
+            help="Upload a JSON file to update the data card with its contents.\n" +
+                 "The JSON should follow the same structure as the one " + 
+                 "exported from the data card page. " +
+                 "Fields such as data statistics will be updated to reflect the current dataset."
+        )
+
+        if card is not None and st.session_state.get("last_uploaded_card") != card.file_id:
+            with st.spinner("Loading card..."):
+                try:
+                    with open(
+                        config["paths"]["schemas"]["card"],
+                        "r",
+                        encoding="utf-8"
+                    ) as f:
+                        schema = json.load(f)
+                    card_json = json.load(card)
+                    validate(instance=card_json, schema=schema)
+
+                    st.session_state.card_json = card_json
+                    st.session_state.last_uploaded_card = card.file_id
+                    handle_card_json_upload()
+
+                except ValidationError as e:
+                    st.error(f"Invalid card format: {e.message}")
+
         csv = st.session_state.df.to_csv(index=False)
 
         st.download_button(

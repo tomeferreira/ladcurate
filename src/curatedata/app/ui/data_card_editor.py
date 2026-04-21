@@ -166,39 +166,6 @@ def _show_distribution_validation_section(label, key_prefix, data):
                 })
                 st.rerun()
 
-if "collection_methods_options" not in state:
-     state.collection_methods_options = [
-        "API", "Artificially Generated", "Crowdsourced - Paid",
-        "Crowdsourced - Volunteer", "Vendor Collection Efforts",
-        "Scraped or Crawled", "Survey, forms, or polls",
-        "Taken from other existing datasets", "Unknown",
-        "To be determined"
-    ]
-
-if "primary_modalities" not in state:
-    state.primary_modalities = [
-        "Image Data", "Text Data", "Tabular Data", "Audio Data",
-        "Video Data", "Time Series", "Graph Data", "Geospatial Data",
-        "Unknown", "Multimodal (please specify)", "Others (please specify)"
-    ]
-
-if "update_frequencies" not in state:
-    state.update_frequencies = [
-        "Yearly", "Quarterly", "Monthly", "Biweekly", "Weekly",
-        "Daily", "Hourly", "Static", "Others (please specify)"
-    ]
-
-if "cadence_options" not in state:
-    state.cadence_options = [
-        "Static", "Streamed", "Dynamic", "Others (please specify)"
-    ]
-
-if "cadence_options_vm" not in state:
-    state.cadence_options_vm = [
-        "Yearly", "Quarterly", "Monthly", "Biweekly",
-        "Weekly", "Daily", "Hourly", "Static", "Others (please specify)"
-    ]
-
 if "status_options" not in state:
     state.status_options = ["Actively Maintained", "Limited Maintenance", "Deprecated"]
 
@@ -207,6 +174,14 @@ def _show_collection_section(collection):
 
     # --- Method(s) Used ---
     with st.expander("Method(s) Used", expanded=True):
+        if "collection_methods_options" not in state:
+            state.collection_methods_options = [
+                "API", "Artificially Generated", "Crowdsourced - Paid",
+                "Crowdsourced - Volunteer", "Vendor Collection Efforts",
+                "Scraped or Crawled", "Survey, forms, or polls",
+                "Taken from other existing datasets", "Unknown",
+                "To be determined"
+            ]
         collection["methods_used"] = st.multiselect(
             "Select **all applicable** methods used to collect data:",
             options=state.collection_methods_options,
@@ -253,6 +228,13 @@ def _show_collection_section(collection):
                     key=f"prov_method_dates_{i}"
                 )
 
+                if "primary_modalities" not in state:
+                    state.primary_modalities = [
+                        "Image Data", "Text Data", "Tabular Data", "Audio Data",
+                        "Video Data", "Time Series", "Graph Data", "Geospatial Data",
+                        "Unknown", "Multimodal (please specify)", "Others (please specify)"
+                    ]
+
                 modality = st.selectbox(
                     "Primary Modality of Collection Data",
                     options=state.primary_modalities,
@@ -267,6 +249,12 @@ def _show_collection_section(collection):
                         "Please specify", value=method["primary_modality_other"],
                         key=f"prov_method_modality_other_{i}"
                     )
+
+                if "update_frequencies" not in state:
+                    state.update_frequencies = [
+                        "Yearly", "Quarterly", "Monthly", "Biweekly", "Weekly",
+                        "Daily", "Hourly", "Static", "Others (please specify)"
+                    ]
 
                 freq = st.selectbox(
                     "Update Frequency for Collected Data",
@@ -358,6 +346,11 @@ def _show_collection_section(collection):
 
     # --- Collection Cadence ---
     with st.expander("Collection Cadence", expanded=True):
+        if "cadence_options" not in state:
+            state.cadence_options = [
+                "Static", "Streamed", "Dynamic", "Others (please specify)"
+            ]
+
         collection["cadence"] = st.multiselect(
             "Select **all applicable**",
             options=state.cadence_options ,
@@ -608,6 +601,9 @@ def _show_version_maintenance_section(vm):
             "and there is no data card available for the first version")
 
     with st.expander("First Version", expanded=True):
+        if "status_options" not in state:
+            state.status_options = ["Actively Maintained", "Limited Maintenance", "Deprecated"]
+
         st.markdown("Provide a **basic description of the first version** of this dataset.")
         fv = vm["first_version"]
         col1, col2 = st.columns(2)
@@ -653,6 +649,11 @@ def _show_version_maintenance_section(vm):
         )        
 
     with st.expander("Cadence", expanded=True):
+        if "cadence_options_vm" not in state:
+            state.cadence_options_vm = [
+                "Yearly", "Quarterly", "Monthly", "Biweekly",
+                "Weekly", "Daily", "Hourly", "Static", "Others (please specify)"
+            ]
         cadence = st.selectbox(
             "Select **one**:",
             options=state.cadence_options_vm,
