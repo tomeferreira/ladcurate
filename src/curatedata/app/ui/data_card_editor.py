@@ -3622,7 +3622,60 @@ def show_annotations_labeling_tab():
         for i, entry in enumerate(entries):
             with st.container(border=True):
                 st.markdown(f"**Entry {i + 1}**")
-                _show_distribution_section("Annotation", f"annot_dist_{i}", entry)
+                st.markdown("**Annotation**")
+                entry["validation_type"] = st.text_input(
+                    "Validation Type",
+                    value=entry["validation_type"],
+                    key=f"annot_dist_{i}_validation_type"
+                )
+
+                st.markdown("**Annotation Distribution**")
+
+                for i, item in enumerate(entry["items"]):
+                    col1, col2, col3, col4 = st.columns([0.3, 0.3, 0.3, 0.1])
+                    with col1:
+                        item["annotations"] = st.text_input(
+                            "Annotations (or Class)",
+                            value=item["annotations"],
+                            key=f"annot_dist_{i}_item_name_{i}"
+                        )
+                    with col2:
+                        item["number"] = st.number_input(
+                            "Number",
+                            min_value=0,
+                            value=item["number"] if item["number"] is not None else 0,
+                            key=f"annot_dist_{i}_item_number_{i}"
+                        )
+                    with col3:
+                        item["percentage"] = st.number_input(
+                            "Percentage (%)",
+                            min_value=0.0,
+                            max_value=100.0,
+                            value=item["percentage"],
+                            key=f"annot_dist_{i}_item_pct_{i}"
+                        )
+                    with col4:
+                        st.write("")
+                        st.write("")
+                        if st.button("Remove", key=f"annot_dist_{i}_remove_{i}"):
+                            entry["items"].pop(i)
+                            st.rerun()
+
+                if st.button("+ Add Annotation", key=f"annot_dist_{i}_add"):
+                    entry["items"].append({"annotations": "", "number": "", "percentage": 0.0})
+                    st.rerun()
+
+                show_caption(
+                    entry,
+                    "Caption for the annotation distribution table (optional)",
+                    f"annot_dist_{i}_caption_input"
+                )
+                show_notes(
+                    entry,
+                    ("Use additional notes to capture any other relevant "
+                    "information or considerations about the annotation distribution."),
+                    f"annot_dist_{i}_notes_input"
+                )
                 if st.button("Remove Entry", key=f"annot_dist_remove_{i}"):
                     to_remove = i
         if to_remove is not None:
@@ -3632,7 +3685,7 @@ def show_annotations_labeling_tab():
             entries.append(
                 {
                     "annotation_type": "",
-                    "items": [{"name": "", "percentage": 0.0}],
+                    "items": [{"annotations": "", "number": "", "percentage": 0.0}],
                     "caption": "",
                     "notes": ""
                 }

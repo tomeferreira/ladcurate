@@ -1212,7 +1212,7 @@ class DataCard():
             for item in extended_use_info['use_with_other_data']['known_safe_datasets_or_types']:
                 parts.append(f"**{item['dataset_or_type']}:** {item['summary']}\n")
             parts.append("\n\n")
-        
+
         parts.append("#### Best Practices\n")
         parts.append("<!-- scope: microscope -->\n")
         parts.append(f"{extended_use_info['use_with_other_data']['best_practices']['text']}\n")
@@ -1227,7 +1227,7 @@ class DataCard():
             for item in extended_use_info['use_with_other_data']['known_unsafe_datasets_or_types']:
                 parts.append(f"**{item['dataset_or_type']}:** {item['summary']}\n")
             parts.append("\n\n")
-        
+
         parts.append("#### Limitation(s) and Recommendation(s)\n")
         parts.append("<!-- scope: microscope -->\n")
         parts.append(f"{extended_use_info['use_with_other_data']['limitations_and_recommendations']['summary']}\n")
@@ -1235,7 +1235,7 @@ class DataCard():
             parts.append(f"**{item['limitation']}**: {item['summary_recommendation']}\n\n")
         if extended_use_info['use_with_other_data']['limitations_and_recommendations']['notes'] != "":
             parts.append(f"**Additional Notes:** {extended_use_info['use_with_other_data']['limitations_and_recommendations']['notes']}\n\n")
-        
+
         parts.append("### Forking & Sampling\n")
 
         parts.append("#### Safety Level\n")
@@ -1264,7 +1264,7 @@ class DataCard():
             parts.append(f"**{item['risk']}**: {item['summary_mitigation']}\n\n")
         if extended_use_info['forking_and_sampling']['risks_and_mitigations']['notes'] != "":
             parts.append(f"**Additional Notes:** {extended_use_info['forking_and_sampling']['risks_and_mitigations']['notes']}\n\n")
-        
+
         parts.append("#### Limitation(s) and Recommendation(s)\n")
         parts.append("<!-- scope: microscope -->\n")
         parts.append(f"{extended_use_info['forking_and_sampling']['limitations_and_recommendations']['summary']}\n")
@@ -1351,6 +1351,135 @@ class DataCard():
         ) -> None:
         parts = []
         parts.append("## Annotations & Labeling\n\n")
+
+        parts.append("#### Annotation Workforce Type\n")
+        parts.append("<!-- scope: telescope -->\n")
+        if len(annotations_and_labeling_info["workforce_types"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for workforce_type in annotations_and_labeling_info["workforce_types"]:
+                parts.append(f"- {workforce_type}\n")
+            parts.append("\n\n")
+
+        parts.append("#### Annotation Characteristic(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(annotations_and_labeling_info["characteristics"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for characteristic in annotations_and_labeling_info["characteristics"]:
+                parts.append(f"**{characteristic['annotation_type']}** | **Number**\n--- | ---\n")
+                for item in characteristic["table"]:
+                    parts.append(f"{item['metric']} | {item['number']}\n")
+                if characteristic['caption'] != "":
+                    parts.append(f"**Above:** {characteristic['caption']}\n\n")
+                if characteristic['notes'] != "":
+                    parts.append(f"**Additional Notes:** {characteristic['notes']}\n\n")
+
+        parts.append("#### Annotation Description(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(annotations_and_labeling_info["descriptions"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for description in annotations_and_labeling_info["descriptions"]:
+                parts.append(f"**{description['annotation_type']}**\n\n")
+                parts.append(f"**Description:** {description['description']}\n\n")
+                parts.append(f"**Link:** {description['link']}\n\n")
+                parts.append("**Platforms, tools, or libraries:**\n")
+                if description['platforms'] == []:
+                    parts.append("N/A\n\n")
+                else:
+                    for platform in description['platforms']:
+                        parts.append(f"- {platform['name']}: {platform['description']}\n")
+                if description['notes'] != "":
+                    parts.append(f"**Additional Notes:** {description['notes']}\n\n")
+
+        parts.append("#### Annotation Distribution(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(annotations_and_labeling_info["distributions"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for distribution in annotations_and_labeling_info["distributions"]:
+                parts.append(f"**{distribution['validation_type']}** | **Number**\n--- | ---\n")
+                for item in distribution['items']:
+                    parts.append(f"{item['annotations']} | {item['number']} ({item['percentage']})\n")
+                if distribution['caption'] != "":
+                    parts.append(f"**Above:** {distribution['caption']}\n\n")
+                if distribution['notes'] != "":
+                    parts.append(f"**Additional Notes:** {distribution['notes']}\n\n")
+
+        parts.append("#### Annotation Task(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(annotations_and_labeling_info["tasks"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for task in annotations_and_labeling_info["tasks"]:
+                parts.append(f"**{task['task_type']}**\n\n")
+                parts.append(f"**Task description:** {task['description']}\n\n")
+                parts.append(f"**Task instructions:** {task['instructions']}\n\n")
+                parts.append(f"**Methods used:** {task['methods']}\n\n")
+                parts.append(f"**Inter-rater adjudication policy:** {task['adjudication_policy']}\n\n")
+                parts.append(f"**Golden questions:** {task['golden_questions']}\n\n")
+                if task['notes'] != "":
+                    parts.append(f"**Additional Notes:** {task['notes']}\n\n")
+
+        parts.append("### Human Annotators\n\n")
+        parts.append("#### Annotator Description(s)\n")
+        parts.append("<!-- scope: periscope -->\n")
+        if len(annotations_and_labeling_info["human_annotators"]["descriptions"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for description in annotations_and_labeling_info["human_annotators"]["descriptions"]:
+                parts.append(f"**{description['annotation_type']}**\n\n")
+                parts.append(f"**Task type:** {description['task_type']}\n\n")
+                parts.append(f"**Number of unique annotators:** {description['num_annotators']}\n\n")
+                parts.append(f"**Expertise of annotators:** {description['expertise']}\n\n")
+                parts.append(f"**Description of annotators:** {description['description']}\n\n")
+                parts.append(f"**Language distribution of annotators:** {description['language_distribution']}\n\n")
+                parts.append(f"**Geographic distribution of annotators:** {description['geographic_distribution']}\n\n")
+                parts.append(f"**Summary of annotation instructions:** {description['annotation_instructions']}\n\n")
+                parts.append(f"**Summary of gold questions:** {description['gold_questions']}\n\n")
+                parts.append(f"**Annotation platforms:** {description['platforms']}\n\n")
+                if description['notes'] != "":
+                    parts.append(f"**Additional Notes:** {description['notes']}\n\n")
+
+        parts.append("#### Annotator Task(s)\n")
+        parts.append("<!-- scope: microscope -->\n")
+        if len(annotations_and_labeling_info["human_annotators"]["tasks"]) == 0:
+            parts.append("N/A\n\n")
+        else:
+            for task in annotations_and_labeling_info["human_annotators"]["tasks"]:
+                parts.append(f"**{task['task_type']}**\n\n")
+                parts.append(f"**Task description:** {task['description']}\n\n")
+                parts.append(f"**Task instructions:** {task['instructions']}\n\n")
+                parts.append(f"**Methods used:** {task['methods']}\n\n")
+                parts.append(f"**Inter-rater adjudication policy:** {task['adjudication_policy']}\n\n")
+                parts.append(f"**Golden questions:** {task['golden_questions']}\n\n")
+                if task['notes'] != "":
+                    parts.append(f"**Additional Notes:** {task['notes']}\n\n")
+
+        for name in ["Language(s)", "Location(s)", "Gender(s)"]:
+            parts.append(f"#### {name}\n")
+            key = ""
+            if name == "Language(s)":
+                parts.append("<!-- scope: telescope -->\n")
+                key = "languages"
+            elif name == "Location(s)":
+                parts.append("<!-- scope: periscope -->\n")
+                key = "locations"
+            elif name == "Gender(s)":
+                parts.append("<!-- scope: microscope -->\n")
+                key = "genders"
+            if len(annotations_and_labeling_info["human_annotators"][key]) == 0:
+                parts.append("N/A\n\n")
+            else:
+                for item in annotations_and_labeling_info["human_annotators"][key]:
+                    parts.append(f"**{item['validation_type']}**\n\n")
+                    for sub_item in item["items"]:
+                        parts.append(f"- {sub_item['name']} [{sub_item['percentage']}]\n")
+                    if item['caption'] != "":
+                        parts.append(f"**Above:** {item['caption']}\n\n")
+                    if item['notes'] != "":
+                        parts.append(f"**Additional Notes:** {item['notes']}\n\n")
 
         self.markdown["annotations_labeling"] = "".join(parts)
 

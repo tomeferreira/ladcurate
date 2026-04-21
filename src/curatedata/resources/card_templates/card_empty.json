@@ -641,98 +641,16 @@
     },
     "annotations_labeling": {
         "workforce_types": [],
-        "characteristics": [
-            {
-                "annotation_type": "",
-                "table": [
-                    {"metric": "Number of unique annotations", "number": null},
-                    {"metric": "Total number of annotations", "number": null},
-                    {"metric": "Average annotations per example", "number": null},
-                    {"metric": "Number of annotators per example", "number": null}
-                ],
-                "caption": "",
-                "notes": ""
-            }
-        ],
-        "descriptions": [
-            {
-                "annotation_type": "",
-                "description": "",
-                "link": "",
-                "platforms": [{"name": "", "description": ""}],
-                "notes": ""
-            }
-        ],
-        "distributions": [
-            {
-                "validation_type": "",
-                "items": [{"name": "", "percentage": 0.0}],
-                "caption": "",
-                "notes": ""
-            }
-        ],
-        "tasks": [
-            {
-                "task_type": "",
-                "description": "",
-                "instructions": "",
-                "methods": "",
-                "adjudication_policy": "",
-                "golden_questions": "",
-                "notes": ""
-            }
-        ],
+        "characteristics": [],
+        "descriptions": [],
+        "distributions": [],
+        "tasks": [],
         "human_annotators": {
-            "descriptions": [
-                {
-                    "annotation_type": "",
-                    "task_type": "",
-                    "num_annotators": "",
-                    "expertise": "",
-                    "description": "",
-                    "language_distribution": "",
-                    "geographic_distribution": "",
-                    "annotation_instructions": "",
-                    "gold_questions": "",
-                    "platforms": "",
-                    "notes": ""
-                }
-            ],
-            "tasks": [
-                {
-                    "task_type": "",
-                    "description": "",
-                    "instructions": "",
-                    "methods": "",
-                    "adjudication_policy": "",
-                    "golden_questions": "",
-                    "notes": ""
-                }
-            ],
-            "languages": [
-                {
-                    "validation_type": "",
-                    "items": [{"name": "", "percentage": 0.0}],
-                    "caption": "",
-                    "notes": ""
-                }
-            ],
-            "locations": [
-                {
-                    "validation_type": "",
-                    "items": [{"name": "", "percentage": 0.0}],
-                    "caption": "",
-                    "notes": ""
-                }
-            ],
-            "genders": [
-                {
-                    "validation_type": "",
-                    "items": [{"name": "", "percentage": 0.0}],
-                    "caption": "",
-                    "notes": ""
-                }
-            ]
+            "descriptions": [],
+            "tasks": [],
+            "languages": [],
+            "locations": [],
+            "genders": []
         }
     },
     "validation_types": {
