@@ -3,18 +3,12 @@
         "dataset_name": "",
         "dataset_description": "",
         "dataset_link": "",
-        "datacard_authors": [
-            {
-                "name": "",
-                "team": "",
-                "role": "Owner"
-            }
-        ]
+        "datacard_authors": []
     },
     "authorship": {
 		"publishers": {
 			"publishing_organizations": [],
-			"industry_types": [],
+			"industry_types": {},
 			"contact_details": {
 				"publishing_poc": "",
 				"affiliation": "",
@@ -67,23 +61,12 @@
         "sensitivity_of_data": {
             "sensitivity_types": [],
             "fields_with_sensitive_data": {
-                "intentionally_collected": [
-                    {
-                        "field_name": "",
-                        "description": ""
-                    }
-                ],
-                "unintentionally_collected": [
-                    {
-                        "field_name": "",
-                        "description": ""
-                    }
-                ],
+                "intentionally_collected": [],
+                "unintentionally_collected": [],
                 "notes": ""
             },
             "security_and_privacy_handling": {
-                "summary": "",
-                "methods": [],
+                "summary_methods": "",
                 "notes": ""
             },
             "risk_types": [],
@@ -124,22 +107,16 @@
     },
     "example_of_data_points": {
         "primary_data_modality": "",
-        "sampling_of_data_points": {
-            "demo_link": "",
-            "typical_data_point_link": "",
-            "outlier_data_point_link": "",
-            "other_links": []
-        },
+        "sampling_of_data_points": [
+            {
+                "label":"" ,
+                "url":""
+            }
+        ],
         "data_fields": {
             "caption": "",
             "notes": "",
-            "fields": [
-                {
-                    "field_name": "",
-                    "field_value": "",
-                    "description": ""
-                }
-            ]
+            "fields": []
         },
         "typical_data_point": {
             "summary": "",
@@ -154,18 +131,23 @@
     },
     "motivations_intentions": {
         "motivations": {
-            "purposes": [],
+            "purposes": "",
             "domains_of_application": [],
             "motivating_factors": []
         },
         "intended_use": {
             "dataset_uses": "",
-            "suitable_use_cases": [],
-            "unsuitable_use_cases": [],
+            "suitable_use_cases": {
+                "cases": [],
+                "notes": ""
+            },
+            "unsuitable_use_cases": {
+                "cases": [],
+                "notes": ""
+            },
             "research_and_problem_spaces": "",
             "citation_guidelines": {
-                "guidelines_and_steps": "",
-                "bibtex": "",
+                "description": "",
                 "notes": ""
             }
         }
@@ -173,11 +155,13 @@
     "access_retention_wipeout": {
         "access": {
             "access_type": "",
-            "documentation_links": [],
+            "documentation_links": "",
             "prerequisites": "",
-            "policy_links": [],
-            "access_control_lists": [],
-            "notes": ""
+            "policy_links": "",
+            "access_control_lists": {
+                "lists": [],
+                "notes": ""
+            }
         },
         "retention": {
             "duration": "",
@@ -185,10 +169,12 @@
                 "retention_plan_id": "",
                 "summary": ""
             },
-            "process_guide": "",
+            "process_guide": {
+                "text": "",
+                "notes": ""
+            },
             "exceptions_and_exemptions": {
-                "exemption_code": "",
-                "summary": "",
+                "exemptions":[],
                 "notes": ""
             }
         },
@@ -205,8 +191,7 @@
             },
             "operational_requirements": [],
             "exceptions_and_exemptions": {
-                "policy_exception_bug": "",
-                "summary": "",
+                "exemptions":[],
                 "notes": ""
             }
         }
@@ -214,331 +199,370 @@
     "provenance": {
         "collection": {
             "methods_used": [],
-            "methodology_details": [
-                {
-                    "collection_type": "",
-                    "source": "",
-                    "platform": "",
-                    "is_sensitive_or_high_risk": null,
-                    "dates_of_collection": "",
-                    "primary_modality": "",
-                    "update_frequency": "",
-                    "additional_links": {
-                        "access_policy": "",
-                        "wipeout_policy": "",
-                        "retention_policy": ""
-                    },
-                    "notes": ""
-                }
-            ],
+            "methodologies": [],
             "source_descriptions": [],
-            "collection_cadence": "",
-            "data_integration": [
-                {
-                    "source": "",
-                    "included_fields": [
-                        {
-                            "field_name": "",
-                            "description": ""
-                        }
-                    ],
-                    "excluded_fields": [
-                        {
-                            "field_name": "",
-                            "description": ""
-                        }
-                    ],
-                    "notes": ""
-                }
-            ],
-            "data_processing": [
-                {
-                    "collection_method_or_source": "",
-                    "description": "",
-                    "methods_employed": "",
-                    "tools_or_libraries": "",
-                    "notes": ""
-                }
-            ]
+            "cadence": [],
+            "data_integrations": [],
+            "data_processings": []
         },
         "collection_criteria": {
             "data_selection": [],
+            "data_selection_notes": "",
             "data_inclusion": [],
+            "data_inclusion_notes": "",
             "data_exclusion": [],
-            "notes": ""
+            "data_exclusion_notes": ""
         },
         "relationship_to_source": {
-            "use_and_utilities": [],
-            "benefits_and_values": [],
-            "limitations_and_tradeoffs": []
+            "use_utilities": [],
+            "use_notes": "",
+            "benefits": [],
+            "benefits_notes": "",
+            "limitations": []
         },
-        "version_and_maintenance": {
+        "version_maintenance": {
             "first_version": {
                 "release_date": "",
-                "link_to_dataset": "",
-                "status": "",
-                "size_of_dataset": "",
-                "number_of_instances": null
+                "link": "",
+                "status": "Actively Maintained",
+                "size": "",
+                "num_instances": ""
             },
-            "notes_and_caveats": "",
+            "notes_and_caveats": {
+                "text":"",
+                "notes":""
+            },
             "cadence": "",
-            "last_and_next_updates": {
-                "date_of_last_update": "",
-                "total_data_points_affected": null,
-                "data_points_updated": null,
-                "data_points_added": null,
-                "data_points_removed": null,
-                "date_of_next_update": ""
-            },
-            "changes_on_updates": [],
-            "notes": ""
+            "cadence_other": "",
+            "last_update": "",
+            "total_affected": "",
+            "points_updated": "",
+            "points_added": "",
+            "points_removed": "",
+            "next_update": "",
+            "changes_on_update": [],
+            "changes_notes": ""
         }
     },
     "human_and_other_sensitive_attributes": {
         "sensitive_human_attributes": [],
         "intentionality": {
-            "intentionally_collected": [
-                {
-                    "field_name": "",
-                    "description": ""
-                }
-            ],
-            "unintentionally_collected": [
-                {
-                    "field_name": "",
-                    "description": ""
-                }
-            ],
-            "notes": ""
+            "intentionally_collected": [],
+            "intentional_notes": "",
+            "unintentionally_collected": [],
+            "unintentional_notes": ""
         },
         "rationale": "",
-        "sources": [],
-        "methodology_details": [
-            {
-                "human_attribute": "",
-                "collection_method": "",
-                "collection_task": "",
-                "platforms_tools_or_libraries": [],
-                "notes": ""
-            }
-        ],
-        "distributions": {
-            "caption": "",
-            "notes": "",
-            "entries": [
-                {
-                    "human_attribute": "",
-                    "labels_or_classes": []
-                }
-            ]
+        "sources": {
+            "list" : [],
+            "notes":""
         },
-        "known_correlations": [
-            {
-                "fields": [],
-                "description": "",
-                "impact_on_dataset_use": "",
-                "notes": ""
-            }
-        ],
-        "risks_and_mitigations": [
-            {
-                "human_attribute": "",
-                "summary": "",
-                "risk_entries": [],
-                "tradeoffs_caveats_and_considerations": "",
-                "notes": ""
-            }
-        ]
+        "methodology_details": [],
+        "distributions": [],
+        "known_correlations": [],
+        "risks_and_mitigations": []
     },
     "extended_use": {
         "use_with_other_data": {
             "safety_level": "",
             "known_safe_datasets_or_types": [],
-            "best_practices": "",
+            "best_practices": {
+                "text":"",
+                "notes":""
+            },
             "known_unsafe_datasets_or_types": [],
-            "notes": ""
+            "limitations_and_recommendations": {
+                "summary": "",
+                "list":[],
+                "notes":""
+            }
         },
         "forking_and_sampling": {
             "safety_level": "",
-            "known_safe_subsets": [],
-            "best_practices": "",
-            "known_unsafe_subsets": [],
-            "notes": ""
+            "acceptable_sampling_methods": [],
+            "best_practices": {
+                "text":"",
+                "notes":""
+            },
+            "risks_and_mitigations": {
+                "summary": "",
+                "list":[],
+                "notes":""
+            },
+            "limitations_and_recommendations": {
+                "summary": "",
+                "list":[],
+                "notes":""
+            }
         },
         "use_in_ml_or_ai_systems": {
             "dataset_use_cases": [],
-            "notable_feature_sets": [],
-            "training_and_evaluation_splits": {
-                "caption": "",
-                "notes": "",
-                "splits": [
-                    {
-                        "split_name": "",
-                        "size": null,
-                        "num_instances": null,
-                        "descriptive_statistics": {}
-                    }
-                ]
+            "notable_feature_sets": {
+                "exploration_demo":"",
+                "notable_fields":[],
+                "caption":"",
+                "notes":""
             },
-            "notes": ""
+            "usage_guidelines":{
+                "guidelines":"",
+                "approval_steps":"",
+                "reviewer":"",
+                "notes":""
+            },
+            "distributions":{
+                "table": {
+                    "train":"",
+                    "test":"",
+                    "validation":"",
+                    "dev":"" 
+                },
+                "caption":"",
+                "notes":""
+            },
+            "known_correlations":[],
+            "split_statistics":{
+                "table": [
+                    {
+                        "statistic": "Count",
+                        "train": "",
+                        "test": "",
+                        "validation": "",
+                        "dev": ""
+                    }
+                ],
+                "caption": ""
+            }
         }
     },
     "transformations": {
         "synopsis": {
-            "transformation_types": [],
-            "library_or_tools_used": [],
-            "notes": ""
+            "types_applied": [],
+            "fields_transformed": [],
+            "libraries_methods": []
         },
-        "transformation_details": [
-            {
-                "transformation_type": "",
-                "description": "",
-                "methods_employed": "",
-                "tools_or_libraries": "",
-                "results": "",
+        "breakdown": {
+            "cleaning_missing_values": {
+            "summary": "",
+            "fields": [],
+            "methods": {
+                "summary": "",
+                "platforms": []
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+            ],
                 "caption": "",
                 "notes": ""
+            },
+            "risks": {
+                "summary":"",
+                "list": []
+            },
+            "human_oversight": "",
+            "additional_considerations": ""
+            },
+            "cleaning_mismatched_values": {
+            "summary": "",
+            "fields": [],
+            "methods": {
+                "summary": "",
+                "platforms": []
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+            ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": {
+                "summary":"",
+                "list": []
+            },
+            "human_oversight": "",
+            "additional_considerations": ""
+            },
+            "anomalies": {
+            "summary": "",
+            "fields": [],
+            "methods": {
+                "summary": "",
+                "platforms": []
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+            ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": {
+                "summary":"",
+                "list": []
+            },
+            "human_oversight": "",
+            "additional_considerations": ""
+            },
+            "dimensionality_reduction": {
+            "summary": "",
+            "fields": [],
+            "methods": {
+                "summary": "",
+                "platforms": []
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+            ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": {
+                "summary":"",
+                "list": []
+            },
+            "human_oversight": "",
+            "additional_considerations": ""
+            },
+            "joining_input_sources": {
+            "summary": "",
+            "fields": [],
+            "methods": {
+                "summary": "",
+                "platforms": []
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+            ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": {
+                "summary":"",
+                "list": []
+            },
+            "human_oversight": "",
+            "additional_considerations": ""
+            },
+            "redaction_anonymization": {
+            "summary": "",
+            "fields": [],
+            "methods": {
+                "summary": "",
+                "platforms": []
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+            ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": {
+                "summary":"",
+                "list": []
+            },
+            "human_oversight": "",
+            "additional_considerations": ""
+            },
+            "others": {
+            "summary": "",
+            "fields": [],
+            "methods": {
+                "summary": "",
+                "platforms": []
+            },
+            "comparative": {
+                "summary": "",
+                "table": [
+                {
+                    "field": "",
+                    "before": "",
+                    "after": ""
+                }
+            ],
+                "caption": "",
+                "notes": ""
+            },
+            "risks": {
+                "summary":"",
+                "list": []
+            },
+            "human_oversight": "",
+            "additional_considerations": ""
             }
-        ],
-        "human_review": {
-            "reviewed": null,
-            "reviewer_description": "",
-            "review_criteria": "",
-            "notes": ""
         }
     },
     "annotations_labeling": {
-        "annotation_types": [],
-        "annotation_tasks": [
-            {
-                "annotation_type": "",
-                "task_description": "",
-                "task_instructions": "",
-                "methods_used": "",
-                "platforms_tools_or_libraries": [],
-                "total_human_labels": null,
-                "notes": ""
-            }
-        ],
+        "workforce_types": [],
+        "characteristics": [],
+        "descriptions": [],
+        "distributions": [],
+        "tasks": [],
         "human_annotators": {
-            "caption": "",
-            "notes": "",
-            "annotator_details": [
-                {
-                    "task_type": "",
-                    "number_of_unique_annotators": null,
-                    "expertise": "",
-                    "description": "",
-                    "language_distribution": "",
-                    "geographic_distribution": "",
-                    "annotation_instructions_summary": "",
-                    "gold_questions_summary": "",
-                    "annotation_platforms": [],
-                    "notes": ""
-                }
-            ]
-        },
-        "machine_annotations": {
-            "caption": "",
-            "notes": "",
-            "annotation_details": [
-                {
-                    "task_description": "",
-                    "task_instructions": "",
-                    "methods_used": "",
-                    "platforms_tools_or_libraries": [],
-                    "total_algorithmic_labels": null,
-                    "notes": ""
-                }
-            ]
-        },
-        "annotation_analysis": {
-            "gold_questions": "",
-            "inter_annotator_agreement": {
-                "caption": "",
-                "notes": "",
-                "entries": [
-                    {
-                        "annotation_task": "",
-                        "agreement_metric": "",
-                        "value": null
-                    }
-                ]
-            }
+            "descriptions": [],
+            "tasks": [],
+            "languages": [],
+            "locations": [],
+            "genders": []
         }
     },
     "validation_types": {
-        "method_types": [],
-        "validation_details": [
-            {
-                "method": "",
-                "description": "",
-                "validation_results": "",
-                "caption": "",
-                "notes": ""
-            }
-        ],
-        "human_validators": {
-            "validator_description": "",
-            "training_provided": "",
-            "validator_selection_criteria": "",
-            "caption": "",
-            "notes": ""
+        "methods": [],
+        "breakdowns":[],
+        "description":[],
+        "description_of_human_validators":{
+            "characteristics":[],
+            "descriptions":[],
+            "languages":[],
+            "locations":[],
+            "genders":[]
         }
     },
     "sampling_methods": {
-        "method_types": [],
-        "sampling_criteria": [
-            {
-                "sampling_method": "",
-                "source": "",
-                "details": "",
-                "notes": ""
-            }
-        ]
+        "method_used": [],
+        "characteristics": [],
+        "sampling_criteria": []
     },
     "known_applications_benchmarks": {
-        "ml_applications": [
-            {
-                "task_type": "",
-                "reference_links": [],
-                "description": "",
-                "notes": ""
-            }
-        ],
-        "non_ml_applications": [
-            {
-                "task_type": "",
-                "reference_links": [],
-                "description": "",
-                "notes": ""
-            }
-        ],
-        "benchmarks": [
-            {
-                "benchmark_name": "",
-                "reference_links": [],
-                "description": "",
-                "notes": ""
-            }
-        ],
-        "notes": ""
+        "ml_applications": [],
+        "evaluation_results": [],
+        "evaluation_processes":[],
+        "descriptions_and_statistics":[],
+        "expected_performance_and_caveats":[]
     },
-    "terms_of_art": [
-        {
-            "term": "",
-            "definition": "",
-            "source": "",
-            "interpretation": ""
-        }
-    ],
-    "reflections_on_data": {
-        "summary": "",
-        "benefits": "",
-        "challenges": "",
-        "ethical_considerations": "",
-        "known_limitations": "",
-        "future_directions": "",
-        "notes": ""
-    }
+    "terms_of_art": [],
+    "reflections_on_data": []
 }

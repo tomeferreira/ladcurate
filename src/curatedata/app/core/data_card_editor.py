@@ -47,3 +47,16 @@ def get_description_statistics(state):
             }
             for feature, stats in variables_desc.items()
     }
+
+def get_data_fields(state):
+    return [
+        {
+            "field_name": feature,
+            "field_type": vals.get("type", ""),
+            "field_description": (
+                vals.get("description", "") + \
+                (f" Categories: {vals.get('categories', '')}" if vals.get("categories") else "")
+            ),
+        }
+        for feature, vals in state.columns.items()
+    ]
