@@ -1363,6 +1363,8 @@ def _render_breakdown_section(label, key, data):
         section = data["breakdown"][key]
 
         with st.expander("Summary", expanded=True):
+            st.markdown("What was done? Which features or "
+                        "fields were affected?")
             section["summary"] = st.text_area(
                 "Summarize here. Include links where available.",
                 value=section["summary"],
@@ -1370,29 +1372,32 @@ def _render_breakdown_section(label, key, data):
                 label_visibility="collapsed"
             )
 
-        # Fields
-        with st.expander("Fields", expanded=True):
-            for i, field in enumerate(section["fields"]):
-                c1, c2, c3 = st.columns([2, 2, 1])
-                field["name"] = c1.text_input(
-                    "Field Name",
-                    value=field["name"],
-                    key=f"trans_{key}_field_name_{i}"
-                )
-                field["count"] = c2.text_input(
-                    "Count or Description",
-                    value=field["count"],
-                    key=f"trans_{key}_field_count_{i}"
-                )
-                if c3.button("Remove", key=f"trans_{key}_field_remove_{i}"):
-                    section["fields"].pop(i)
+            # Fields
+            with st.expander("Fields", expanded=True):
+                for i, field in enumerate(section["fields"]):
+                    c1, c2, c3 = st.columns([2, 2, 1])
+                    field["name"] = c1.text_input(
+                        "Field Name",
+                        value=field["name"],
+                        key=f"trans_{key}_field_name_{i}"
+                    )
+                    field["count"] = c2.text_input(
+                        "Count or Description",
+                        value=field["count"],
+                        key=f"trans_{key}_field_count_{i}"
+                    )
+                    c3.write("")
+                    c3.write("")
+                    if c3.button("Remove", key=f"trans_{key}_field_remove_{i}"):
+                        section["fields"].pop(i)
+                        st.rerun()
+                if st.button("+ Add Field", key=f"trans_{key}_field_add"):
+                    section["fields"].append({"name": "", "count": ""})
                     st.rerun()
-            if st.button("+ Add Field", key=f"trans_{key}_field_add"):
-                section["fields"].append({"name": "", "count": ""})
-                st.rerun()
 
         # Methods
         with st.expander("Method(s) Used", expanded=True):
+            st.markdown("What methods were used?")
             section["methods"]["summary"] = st.text_area(
                 "Methods summary",
                 value=section["methods"]["summary"],
@@ -1412,6 +1417,8 @@ def _render_breakdown_section(label, key, data):
                     value=platform["description"],
                     key=f"trans_{key}_plat_desc_{i}"
                 )
+                c3.write("")
+                c3.write("")
                 if c3.button("Remove", key=f"trans_{key}_plat_remove_{i}"):
                     section["methods"]["platforms"].pop(i)
                     st.rerun()
@@ -1421,6 +1428,7 @@ def _render_breakdown_section(label, key, data):
 
         # Comparative Summary
         with st.expander("Comparative Summary", expanded=True):
+            st.markdown("Why was this method used over others?")
             section["comparative"]["summary"] = st.text_area(
                 "Comparative summary",
                 value=section["comparative"]["summary"],
@@ -1452,6 +1460,9 @@ def _render_breakdown_section(label, key, data):
 
         # Risks
         with st.expander("Residual & Other Risk(s)", expanded=True):
+            st.markdown("What risks were introduced because of "
+                        "this transformation? Which risks were "
+                        "mitigated?")
             section["risks"]["summary"] = st.text_area(
                 "Summarize here. Include links and metrics where applicable.",
                 value=section["risks"]["summary"],
@@ -1469,6 +1480,8 @@ def _render_breakdown_section(label, key, data):
                     value=risk["description"],
                     key=f"trans_{key}_risk_desc_{i}"
                 )
+                c3.write("")
+                c3.write("")
                 if c3.button("Remove", key=f"trans_{key}_risk_remove_{i}"):
                     section["risks"]["list"].pop(i)
                     st.rerun()
@@ -1478,6 +1491,10 @@ def _render_breakdown_section(label, key, data):
 
         # Human Oversight
         with st.expander("Human Oversight Measure(s)", expanded=True):
+            st.markdown("What human oversight measures, "
+                        "including additional testing, "
+                        "investigations and approvals were "
+                        "taken due to this transformation?")
             section["human_oversight"] = st.text_area(
                 "Human oversight- Summarize here",
                 value=section["human_oversight"],
@@ -1487,6 +1504,7 @@ def _render_breakdown_section(label, key, data):
 
         # Additional Considerations
         with st.expander("Additional Considerations", expanded=True):
+            st.markdown("What additional considerations were made?")
             section["additional_considerations"] = st.text_area(
                 "Additional considerations",
                 value=section["additional_considerations"],
@@ -1497,20 +1515,10 @@ def _render_breakdown_section(label, key, data):
 def _make_dictionary_for_custom_transformation():
     return {
         "summary": "",
-        "fields": [
-            {
-            "name": "",
-            "count": ""
-            }
-        ],
+        "fields": [],
         "methods": {
             "summary": "",
-            "platforms": [
-            {
-                "name": "",
-                "description": ""
-            }
-            ]
+            "platforms": []
         },
         "comparative": {
             "summary": "",
@@ -1526,12 +1534,7 @@ def _make_dictionary_for_custom_transformation():
         },
         "risks": {
             "summary":"",
-            "list": [
-                {
-                "type": "",
-                "description": ""
-                }
-            ]
+            "list": []
         },
         "human_oversight": "",
         "additional_considerations": ""

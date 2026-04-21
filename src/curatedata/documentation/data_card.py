@@ -1713,7 +1713,7 @@ class DataCard():
                         parts.append(f"**Above:** {item['caption']}\n\n")
                     if item['notes'] != "":
                         parts.append(f"**Additional Notes:** {item['notes']}\n\n")
-    
+
         self.markdown["validation_types"] = "".join(parts)
 
     def update_sampling_methods(
