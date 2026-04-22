@@ -3,6 +3,7 @@ import logging
 import pandas as pd
 
 from components.caption_notes import show_caption, show_notes
+from helpers import make_dictionary_for_custom_transformation
 
 log = logging.getLogger("streamlit_app")
 state = st.session_state
@@ -165,9 +166,6 @@ def _show_distribution_validation_section(label, key_prefix, data):
                     "notes": ""
                 })
                 st.rerun()
-
-if "status_options" not in state:
-    state.status_options = ["Actively Maintained", "Limited Maintenance", "Deprecated"]
 
 def _show_collection_section(collection):
     st.markdown("#### Collection")
@@ -1513,34 +1511,6 @@ def _render_breakdown_section(label, key, data):
                 label_visibility="collapsed"
             )
 
-def _make_dictionary_for_custom_transformation():
-    return {
-        "summary": "",
-        "fields": [],
-        "methods": {
-            "summary": "",
-            "platforms": []
-        },
-        "comparative": {
-            "summary": "",
-            "table": [
-            {
-                "field": "",
-                "before": "",
-                "after": ""
-            }
-            ],
-            "caption": "",
-            "notes": ""
-        },
-        "risks": {
-            "summary":"",
-            "list": []
-        },
-        "human_oversight": "",
-        "additional_considerations": ""
-    }
-
 ### TABS CONTENT ###
 
 def show_summary_tab():
@@ -1601,7 +1571,14 @@ def show_summary_tab():
         st.rerun()
 
 def show_authorship_tab():
-    st.markdown("### Authorship")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Authorship")
+    state.card_json["authorship"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["authorship"]["display"],
+        key="authorship_display_input",
+        width='stretch'
+    )
 
     st.markdown("#### Publishers")
 
@@ -1862,7 +1839,14 @@ def show_authorship_tab():
         )
 
 def show_dataset_overview_tab():
-    st.markdown("### Dataset Overview")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Dataset Overview")
+    state.card_json["dataset_overview"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["dataset_overview"]["display"],
+        key="dataset_overview_display_input",
+        width='stretch'
+    )
 
     with st.expander("Data Subjects", expanded=True):
 
@@ -2286,7 +2270,14 @@ def show_dataset_overview_tab():
             )
 
 def show_example_of_data_points_tab():
-    st.markdown("### Example of Data Points")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Example of Data Points")
+    state.card_json["example_of_data_points"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["example_of_data_points"]["display"],
+        key="example_of_data_points_display_input",
+        width='stretch'
+    )
 
     with st.expander("Primary Data Modality", expanded=True):
 
@@ -2477,7 +2468,14 @@ def show_example_of_data_points_tab():
         )
 
 def show_motivations_intentions_tab():
-    st.markdown("### Motivations & Intentions")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Motivations & Intentions")
+    state.card_json["motivations_intentions"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["motivations_intentions"]["display"],
+        key="motivations_intentions_display_input",
+        width='stretch'
+    )
 
     card_motivations_intentions = state.card_json["motivations_intentions"]
 
@@ -2691,7 +2689,14 @@ def show_motivations_intentions_tab():
         )
 
 def show_access_retention_wipeout_tab():
-    st.markdown("### Access, Retention & Wipeout")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Access, Retention & Wipeout")
+    state.card_json["access_retention_wipeout"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["access_retention_wipeout"]["display"],
+        key="access_retention_wipeout_display_input",
+        width='stretch'
+    )
 
     card_access_retention_wipeout = state.card_json["access_retention_wipeout"]
 
@@ -3007,7 +3012,14 @@ def show_access_retention_wipeout_tab():
         )
 
 def show_provenance_tab():
-    st.markdown("### Provenance")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Provenance")
+    state.card_json["provenance"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["provenance"]["display"],
+        key="provenance_display_input",
+        width='stretch'
+    )
 
     card_prov = state.card_json["provenance"]
 
@@ -3017,7 +3029,14 @@ def show_provenance_tab():
     _show_version_maintenance_section(card_prov["version_maintenance"])
 
 def show_human_and_other_sensitive_attributes_tab():
-    st.markdown("### Human and Other Sensitive Attributes")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Human and Other Sensitive Attributes")
+    state.card_json["human_and_other_sensitive_attributes"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["human_and_other_sensitive_attributes"]["display"],
+        key="human_and_other_sensitive_attributes_display_input",
+        width='stretch'
+    )
 
     card_human_and_other_sensitive_attributes = (
         state.card_json["human_and_other_sensitive_attributes"]
@@ -3353,10 +3372,16 @@ def show_human_and_other_sensitive_attributes_tab():
                 }
             )
             st.rerun()
-            
-
+         
 def show_extended_use_tab():
-    st.markdown("### Extended Use")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Extended Use")
+    state.card_json["extended_use"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["extended_use"]["display"],
+        key="extended_use_display_input",
+        width='stretch'
+    )
 
     card_extended_use = state.card_json["extended_use"]
 
@@ -3365,7 +3390,14 @@ def show_extended_use_tab():
     _show_use_in_ml_or_ai_systems(card_extended_use["use_in_ml_or_ai_systems"])
 
 def show_transformations_tab():
-    st.markdown("### Transformations")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Transformations")
+    state.card_json["transformations"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["transformations"]["display"],
+        key="transformations_display_input",
+        width='stretch'
+    )
 
     st.info("Fill this section if any transformations were applied in the"
             "creation of your dataset.")
@@ -3550,7 +3582,7 @@ def show_transformations_tab():
             custom_transformation
         )
         card_transformations["breakdown"][custom_transformation] = (
-            _make_dictionary_for_custom_transformation()
+            make_dictionary_for_custom_transformation()
         )
         state.custom_transformations.append(custom_transformation)
         st.rerun()
@@ -3563,7 +3595,14 @@ def show_transformations_tab():
         )
 
 def show_annotations_labeling_tab():
-    st.markdown("### Annotations & Labeling")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Annotations & Labeling")
+    state.card_json["annotations_labeling"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["annotations_labeling"]["display"],
+        key="annotations_labeling_display_input",
+        width='stretch'
+    )
 
     st.info("Fill this section if any human or algorithmic annotation tasks were"
             "performed in the creation of your dataset.")
@@ -3969,7 +4008,14 @@ def show_annotations_labeling_tab():
                 st.rerun()
 
 def show_validation_types_tab():
-    st.markdown("### Validation Types")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Validation Types")
+    state.card_json["validation_types"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["validation_types"]["display"],
+        key="validation_types_display_input",
+        width='stretch'
+    )
 
     st.info("Fill this section if the data in the dataset was validated during "
             "or after the creation of your dataset.")
@@ -4277,7 +4323,14 @@ def show_validation_types_tab():
     )
 
 def show_sampling_methods_tab():
-    st.markdown("### Sampling Methods")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Sampling Methods")
+    state.card_json["sampling_methods"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["sampling_methods"]["display"],
+        key="sampling_methods_display_input",
+        width='stretch'
+    )
 
     card_sampling_methods = state.card_json["sampling_methods"]
 
@@ -4404,7 +4457,14 @@ def show_sampling_methods_tab():
             st.rerun()
 
 def show_known_applications_benchmarks_tab():
-    st.markdown("### Known Applications & Benchmarks")
+    col1, col2 = st.columns([0.8,0.2])
+    col1.markdown("### Known Applications & Benchmarks")
+    state.card_json["known_applications_benchmarks"]["display"] = col2.checkbox(
+        "Include in data card?",
+        value=state.card_json["known_applications_benchmarks"]["display"],
+        key="known_applications_benchmarks_display_input",
+        width='stretch'
+    )
     st.info("Fill out the following section if your dataset was primarily "
              "created for use in AI or ML system(s)")
 

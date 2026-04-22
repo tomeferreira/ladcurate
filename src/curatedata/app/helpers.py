@@ -85,3 +85,31 @@ def handle_dataset_change(reset_report: bool = True, dataset_changed: bool = Tru
     auto_fill_card_json()
     log.info("[Dataset Change] Dataset changed. State reset and report regenerated.")
     st.rerun()
+
+def make_dictionary_for_custom_transformation():
+    return {
+        "summary": "",
+        "fields": [],
+        "methods": {
+            "summary": "",
+            "platforms": []
+        },
+        "comparative": {
+            "summary": "",
+            "table": [
+            {
+                "field": "",
+                "before": "",
+                "after": ""
+            }
+            ],
+            "caption": "",
+            "notes": ""
+        },
+        "risks": {
+            "summary":"",
+            "list": []
+        },
+        "human_oversight": "",
+        "additional_considerations": ""
+    }

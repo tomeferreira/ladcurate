@@ -32,7 +32,8 @@
 			"institutions": [],
 			"funding_or_grant_summaries": "",
 			"notes": ""
-		}
+		},
+        "display":false
 	},
     "dataset_overview": {
         "data_subjects": [],
@@ -103,7 +104,8 @@
                 "updates_to_dataset": "",
                 "notes": ""
             }
-        }
+        },
+        "display":false
     },
     "example_of_data_points": {
         "primary_data_modality": "",
@@ -127,7 +129,8 @@
             "summary": "",
             "example": {},
             "notes": ""
-        }
+        },
+        "display":false
     },
     "motivations_intentions": {
         "motivations": {
@@ -150,7 +153,8 @@
                 "description": "",
                 "notes": ""
             }
-        }
+        },
+        "display":false
     },
     "access_retention_wipeout": {
         "access": {
@@ -194,7 +198,8 @@
                 "exemptions":[],
                 "notes": ""
             }
-        }
+        },
+        "display":false
     },
     "provenance": {
         "collection": {
@@ -242,7 +247,8 @@
             "next_update": "",
             "changes_on_update": [],
             "changes_notes": ""
-        }
+        },
+        "display":false
     },
     "human_and_other_sensitive_attributes": {
         "sensitive_human_attributes": [],
@@ -260,7 +266,8 @@
         "methodology_details": [],
         "distributions": [],
         "known_correlations": [],
-        "risks_and_mitigations": []
+        "risks_and_mitigations": [],
+        "display":false
     },
     "extended_use": {
         "use_with_other_data": {
@@ -332,7 +339,8 @@
                 ],
                 "caption": ""
             }
-        }
+        },
+        "display":false
     },
     "transformations": {
         "synopsis": {
@@ -523,7 +531,8 @@
             "human_oversight": "",
             "additional_considerations": ""
             }
-        }
+        },
+        "display":false
     },
     "annotations_labeling": {
         "workforce_types": [],
@@ -537,7 +546,8 @@
             "languages": [],
             "locations": [],
             "genders": []
-        }
+        },
+        "display":false
     },
     "validation_types": {
         "methods": [],
@@ -549,19 +559,22 @@
             "languages":[],
             "locations":[],
             "genders":[]
-        }
+        },
+        "display":false
     },
     "sampling_methods": {
         "method_used": [],
         "characteristics": [],
-        "sampling_criteria": []
+        "sampling_criteria": [],
+        "display":false
     },
     "known_applications_benchmarks": {
         "ml_applications": [],
         "evaluation_results": [],
         "evaluation_processes":[],
         "descriptions_and_statistics":[],
-        "expected_performance_and_caveats":[]
+        "expected_performance_and_caveats":[],
+        "display":false
     },
     "terms_of_art": [],
     "reflections_on_data": []
