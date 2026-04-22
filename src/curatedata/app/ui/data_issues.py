@@ -42,6 +42,276 @@ def _get_columns_to_impute():
 
     return selected_rows["Feature"].tolist()
 
+@st.dialog("⚙️ Parameter Choice", width="medium")
+def _set_parameters_for_method(method, imbal:int | None = None):
+    if method == "SMOTE":
+        parameters = {
+            "k_neighbors": {
+                "default": 5,
+                "min": 1,
+                "max": st.session_state.df.shape[0],
+                "step": 1,
+                "can_be_none": False
+            },
+            "sampling_strategy": {
+                "default": "auto",
+                "options": ["auto", "minority", "not minority", "all", "custom"],
+                "can_be_none": False
+            }
+        }
+    elif method == "SMOTE-ENN":
+        parameters = {
+            "k_neighbors": {
+                "default": 5,
+                "min": 1,
+                "max": st.session_state.df.shape[0],
+                "step": 1,
+                "can_be_none": False
+            },
+            "n_neighbors": {
+                "default": 3,
+                "min": 1,
+                "max": st.session_state.df.shape[0],
+                "step": 1,
+                "can_be_none": False
+            },
+            "kind_sel": {
+                "default": "all",
+                "options": ["all", "mode"],
+                "can_be_none": False
+            },
+            "sampling_strategy": {
+                "default": "auto",
+                "options": ["auto", "minority", "not minority", "all", "custom"],
+                "can_be_none": False
+            }
+        }
+    elif method == "SMOTE-Tomek":
+        parameters = {
+            "k_neighbors": {
+                "default": 5,
+                "min": 1,
+                "max": st.session_state.df.shape[0],
+                "step": 1,
+                "can_be_none": False
+            },
+            "sampling_strategy": {
+                "default": "auto",
+                "options": ["auto", "minority", "not minority", "all", "custom"],
+                "can_be_none": False
+            }
+        }
+    elif method == "SVM-SMOTE":
+        parameters = {
+            "k_neighbors": {
+                "default": 5,
+                "min": 1,
+                "max": st.session_state.df.shape[0],
+                "step": 1,
+                "can_be_none": False
+            },
+            "m_neighbors": {
+                "default": 10,
+                "min": 1,
+                "max": st.session_state.df.shape[0],
+                "step": 1,
+                "can_be_none": False
+            },
+            "sampling_strategy": {
+                "default": "auto",
+                "options": ["auto", "minority", "not minority", "all", "custom"],
+                "can_be_none": False
+            }
+        }
+    else:
+        parameters = {}
+
+    st.markdown(f"### Select the parameters for {method}")
+
+    params = {}
+    for param_name, param_info in parameters.items():
+        if not param_info.get("can_be_none", False):
+            set_to_none = False if param_info["default"] is not None else True
+            if "step" in param_info:
+                params[param_name] = st.number_input(
+                    param_name,
+                    value=param_info["default"],
+                    min_value=param_info["min"],
+                    max_value=param_info["max"],
+                    step=param_info["step"],
+                    key=f"{method}_{param_name}",
+                    disabled=set_to_none
+                )
+            elif "options" in param_info:
+                params[param_name] = st.selectbox(
+                    param_name,
+                    param_info["options"],
+                    index=param_info["options"].index(param_info["default"]),
+                    key=f"{method}_{param_name}"
+                )
+                if "custom" in param_info["options"] and imbal is not None:
+
+                    custom_value = st.number_input(
+                        "Desired Imbalance Ratio (Minority Class Count / Majority Class Count)",
+                        min_value=float(round(imbal, 2) + 0.01),
+                        # Added 0.01 to ensure the custom ratio is greater than the current imbalance ratio
+                        value=float(1.0),
+                        step=float(0.01),
+                        disabled=params[param_name] != "custom",
+                        key=f"{method}_custom_sampling_strategy"
+                    )
+                    params[param_name] = custom_value if params[param_name] == "custom" else params[param_name]
+            else:
+                params[param_name] = st.slider(
+                    param_name,
+                    value=param_info["default"],
+                    min_value=param_info["min"],
+                    max_value=param_info["max"],
+                    step=1,
+                    key=f"{method}_{param_name}",
+                    disabled=set_to_none
+                )
+        else:
+            raise ValueError(f"Parameter '{param_name}' must have a default value if it cannot be set to None.")
+
+    if st.button("Save Parameters"):
+        st.session_state.oversampling_parameters = params
+
+def _render_target_and_method_selectors(categorical_features):
+    imbalance_options = ["SMOTE", "RandomOverSampler", "SVM-SMOTE", "SMOTE-ENN", "SMOTE-Tomek"]
+    
+    if len(categorical_features) == 1:
+        st.info("Only one categorical feature detected. Assuming it is the target variable.")
+        st.session_state.imb_target_col = categorical_features[0]
+    if st.session_state.df.isna().sum().sum() > 0:
+        st.info("Please address missing data issues before oversampling.")
+    
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.session_state.imb_target_col = st.selectbox(
+            "Select the target variable for oversampling",
+            options=categorical_features,
+        )
+
+    with col2:
+        subcol1, subcol2 = st.columns([0.9, 0.1])
+        with subcol1:
+            st.session_state.imb_method = st.selectbox(
+                "Select Oversampling Method",
+                options=imbalance_options,
+                help="SMOTE uses SMOTENC when both categorical and numerical features are present.",
+            )
+        with subcol2:
+            st.write("")
+            method = st.session_state.imb_method
+            if st.button("⚙️", help="Change method's parameters"):
+                if method == "RandomOverSampler":
+                    st.toast("No parameters available for this method!")
+                elif method in imbalance_options:
+                    imbal = _get_imbalance_ratio(
+                        st.session_state.report.variables.get(st.session_state.imb_target_col)
+                    )
+                    _set_parameters_for_method(method, imbal)
+                else:
+                    st.toast("No parameters available for this method yet!")
+
+
+def _get_imbalance_ratio(target_info):
+    counts = target_info["value_counts_without_nan"].values
+    return min(counts) / max(counts)
+
+
+def _render_imbalance_summary(target_info):
+    imbal = _get_imbalance_ratio(target_info)
+    col1, col2 = st.columns(2)
+    with col1:
+        st.dataframe(pd.DataFrame({
+            "Number of Labels": [target_info["n_distinct"]],
+            "Imbalance Ratio (Minority / Majority)": [round(imbal, 3)],
+        }), hide_index=True)
+    with col2:
+        st.dataframe(
+            pd.DataFrame(
+                target_info["value_counts_without_nan"].items(),
+                columns=["Category", "Count"]
+            ).sort_values("Count", ascending=False).reset_index(drop=True),
+            hide_index=True
+        )
+
+
+def _check_missing_values_guard():
+    has_missing = st.session_state.df.isna().sum().sum() > 0
+    already_confirmed = st.session_state.get("oversample") or "oversampled_df" in st.session_state
+    if has_missing and not already_confirmed:
+        st.warning(
+            "Missing values detected. Oversampling anyway will treat them as "
+            "min-1 / a separate category, which may negatively impact results."
+        )
+        if st.button("Oversample Data"):
+            st.session_state.oversample = True
+            st.rerun()
+        return False
+    return True
+
+
+def _run_oversampling(target_col, method, categorical_features):
+    with st.spinner("Oversampling data..."):
+        df = st.session_state.df.copy()
+        sentinels = {}
+
+        if st.session_state.get("oversample"):
+            log.info("[Data Issues] Oversampling despite missing values.")
+            for col_name in df:
+                if col_name in categorical_features:
+                    df[col_name] = df[col_name].fillna("__MISSING__")
+                elif df[col_name].isna().sum() > 0:
+                    sentinel = df[col_name].min() - 1
+                    sentinels[col_name] = sentinel
+                    df[col_name] = df[col_name].fillna(sentinel)
+
+        st.session_state.oversampled_df = oversample_data(
+            df=df,
+            target_column=target_col,
+            oversampling_method=method,
+            params=st.session_state.get("oversampling_parameters", {})
+        )
+
+        # Restore sentinel values back to NaN
+        for col_name, sentinel in sentinels.items():
+            st.session_state.oversampled_df[col_name] = (
+                st.session_state.oversampled_df[col_name].replace(sentinel, pd.NA)
+            )
+        for col_name in categorical_features:
+            st.session_state.oversampled_df[col_name] = (
+                st.session_state.oversampled_df[col_name].replace("__MISSING__", pd.NA)
+            )
+
+        st.session_state.oversample = False
+        log.info("[Data Issues] Oversampling complete for variable: %s", target_col)
+
+
+def _render_oversampled_result():
+    st.markdown("#### Oversampled Dataset")
+    st.dataframe(st.session_state.oversampled_df)
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Accept Oversampled Data"):
+            with st.spinner("Accepting..."):
+                st.session_state.df = st.session_state.oversampled_df
+                st.session_state.pop("oversampled_df", None)
+                st.session_state.pop("oversampling_parameters", None)
+                st.session_state.pop("imb_target_col", None)
+                st.session_state.pop("imb_method", None)
+                st.session_state.changed = True
+                log.info("[Data Issues] Oversampled data accepted.")
+                handle_dataset_change()
+    with col2:
+        if st.button("Reject Oversampled Data"):
+            st.session_state.pop("oversampled_df", None)
+            log.info("[Data Issues] Oversampled data rejected.")
+            st.rerun()
+
 ######################
 #  Main UI Functions #
 ######################
@@ -132,149 +402,30 @@ def show_imbalanced_data():
         st.info("No categorical features detected in the dataset.")
         return
 
-    elif len(categorical_features) == 1:
-        st.info("Only one categorical feature detected in the dataset. "
-                "Assuming it is the oversampling target variable.")
-        col = categorical_features[0]
-    else:
-        st.info("Please address missing data issues before oversampling.")
+    _render_target_and_method_selectors(categorical_features)
 
-        col = st.selectbox(
-            "Select the target variable for oversampling",
-            options=categorical_features,
-            index=0
-        )
+    target_col = st.session_state.get("imb_target_col", categorical_features[0])
+    method = st.session_state.get("imb_method", "SMOTE")
 
-    target_information = st.session_state.report.variables.get(
-        col,
-        None
-    )
+    target_info = st.session_state.report.variables.get(target_col)
 
-    if target_information["n_distinct"] <= 1:
+    if target_info["n_distinct"] <= 1:
         st.info("Target variable has only one distinct value.")
         return
-
-    if target_information["imbalance"] == 0:
+    if target_info["imbalance"] == 0:
         st.success("No imbalance detected in the target variable.")
         return
 
-    imbal = min(
-        target_information["value_counts_without_nan"].values
-        )/max(
-            target_information["value_counts_without_nan"].values
-        )
+    _render_imbalance_summary(target_info)
 
-    col1, col2 = st.columns([0.5, 0.5])
+    if not _check_missing_values_guard():
+        return
 
-    general_data = pd.DataFrame({
-        "Number of Labels": [target_information["n_distinct"]],
-        "Imbalance Ratio (Minority Class Count / Majority Class Count)": 
-            [round(
-                imbal,
-                3
-            )]
-    })
-
-    with col1:
-        st.dataframe(general_data, hide_index=True)
-
-    category_data = pd.DataFrame(
-        target_information["value_counts_without_nan"].items(),
-        columns=["Category", "Count"]
-    ).sort_values("Count", ascending=False).reset_index(drop=True)
-
-    with col2:
-        st.dataframe(category_data, hide_index=True)
-
-    st.session_state.sampling_strategy = st.selectbox(
-        "Select Oversampling Strategy",
-        options=["auto", "minority", "not minority", "all", "custom"],
-        index=0,
-    )
-    if st.session_state.sampling_strategy == "custom":
-        st.session_state.custom_sampling_strategy = st.number_input(
-            "Desired Imbalance Ratio (Minority Class Count / Majority Class Count)",
-            min_value=float(round(imbal, 2) + 0.01),
-            # Added 0.01 to ensure the custom ratio is greater than the current imbalance ratio
-            value=float(1.0),
-            step=float(0.01)
-        )
-
-    if st.session_state.df.isna().sum().sum() > 0:
-        if "oversample" in st.session_state and st.session_state.oversample:
-            pass
-        else:
-            st.warning("If you wish to oversample anyway, missing values will be treatead "
-                       "as min-1/ a different category. Oversampling results may be negatively "
-                       "impacted.")
-            if st.button("Oversample Data"):
-                st.session_state.oversample = True
-                st.rerun()
-            return
-
-    if st.button("Oversample Data") \
-        or ("oversample" in st.session_state and st.session_state.oversample):
-        with st.spinner("Oversampling data..."):
-            log.info("[Data Issues] Oversampling data for variable: %s", col)
-            if "oversample" in st.session_state and st.session_state.oversample:
-                log.info("[Data Issues] Oversampling initiated despite presence of missing values.")
-                df = st.session_state.df.copy()
-                sentinels = {}
-                for col in df:
-                    if col in categorical_features:
-                        df[col] = df[col].fillna("__MISSING__")
-                    else:
-                        if df[col].isna().sum() > 0:
-                            sentinel = df[col].min() - 1
-                            sentinels[col] = sentinel
-                            df[col] = df[col].fillna(sentinel)
-            else:
-                log.info("[Data Issues] No missing values detected. Proceeding with oversampling.")
-                df = st.session_state.df
-            st.session_state.oversampled_df = oversample_data(
-                df=df,
-                target_column=col,
-                oversampling_method="SMOTE",
-                sampling_strategy=st.session_state.sampling_strategy
-                                  if st.session_state.sampling_strategy != "custom"
-                                  else st.session_state.custom_sampling_strategy
-            )
-            if "oversample" in st.session_state and st.session_state.oversample:
-                log.info("[Data Issues] Oversampling completed with missing "
-                         "values treated as min-1/__MISSING__.")
-                log.info("[Data Issues] Transforming oversampled data to original "
-                         "format by replacing min-1/__MISSING__ with NaN.")
-                for col in st.session_state.oversampled_df:
-                    if col in categorical_features:
-                        st.session_state.oversampled_df[col] = (
-                            st.session_state.oversampled_df[col].replace("__MISSING__", pd.NA)
-                        )
-                for col, sentinel in sentinels.items():
-                    st.session_state.oversampled_df[col] = (
-                        st.session_state.oversampled_df[col].replace(sentinel, pd.NA)
-                    )
-            st.session_state.oversample = False
+    if st.button("Oversample Data") or st.session_state.get("oversample"):
+        _run_oversampling(target_col, method, categorical_features)
 
     if "oversampled_df" in st.session_state:
-        st.markdown("#### Oversampled Dataset")
-        st.dataframe(st.session_state.oversampled_df)
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-            if st.button("Accept Oversampled Data"):
-                with st.spinner("Accepting oversampled data..."):
-                    st.session_state.df = st.session_state.oversampled_df
-                    log.info("[Data Issues] Data oversampled successfully.")
-                    st.session_state.pop("oversampled_df", None)
-                    st.session_state.changed = True
-                    handle_dataset_change()
-        with col2:
-            if st.button("Reject Oversampled Data"):
-                st.session_state.pop("oversampled_df", None)
-                st.info("Oversampled data rejected.")
-                st.rerun()
-
+        _render_oversampled_result()
 
 def show_data_issues():
     st.title("Data Issues")

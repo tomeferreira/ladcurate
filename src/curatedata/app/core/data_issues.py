@@ -5,7 +5,9 @@ from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import IterativeImputer, KNNImputer, SimpleImputer
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestRegressor
-from imblearn.over_sampling import SMOTENC, SMOTE
+from imblearn.over_sampling import SMOTENC, SMOTE, SVMSMOTE, RandomOverSampler
+from imblearn.combine import SMOTEENN, SMOTETomek
+from imblearn.under_sampling import EditedNearestNeighbours, TomekLinks
 from src.curatedata.data_issues.imputation.custom_techniques.gain_wrapper import WrapperGAIN
 
 from src.curatedata.utils.helpers import load_config
@@ -121,8 +123,10 @@ def oversample_data(
         df: pd.DataFrame,
         target_column: str,
         oversampling_method: str = "SMOTE",
-        sampling_strategy: str | float = "auto"
+        params: dict = {}
     ) -> pd.DataFrame:
+
+    smote_pars = {k: v for k, v in params.items() if k in ["sampling_strategy", "k_neighbors"]}
 
     numeric_features = get_numeric_features(df, dtype=st.session_state.columns)
     numeric_features = [f for f in numeric_features if f != target_column]
@@ -137,41 +141,71 @@ def oversample_data(
     y = dataset_to_oversample[target_column]
 
     categorical_indices = [x.columns.get_loc(col) for col in categorical_features]
-    if oversampling_method == "SMOTE":
-        if categorical_features:
-            smote = SMOTENC(
-                categorical_features=categorical_indices,
-                sampling_strategy=sampling_strategy
-            )
+    if oversampling_method in ["SMOTE", "RandomOverSampler"]:
+        if oversampling_method == "SMOTE":
+            if categorical_features:
+                method = SMOTENC(
+                    categorical_features=categorical_indices,
+                    **smote_pars
+                )
+            else:
+                method = SMOTE(**params)
         else:
-            smote = SMOTE(sampling_strategy=sampling_strategy)
+            method = RandomOverSampler(**params)
 
-        x_resampled, y_resampled = smote.fit_resample(x, y)
+        x_resampled, y_resampled = method.fit_resample(x, y)
 
         return_df = pd.concat([x_resampled, y_resampled], axis=1)
-        return_df = denormalize(return_df, scaler, numeric_features)
+    elif oversampling_method in ["SMOTE-ENN", "SMOTE-Tomek", "SVM-SMOTE"]:
+        df_encoded, _, encoder = one_hot_encode(pd.concat([x, y], axis=1), categorical_features)
+        x = df_encoded.drop(columns=[target_column])
+        y = df_encoded[target_column]
+        if oversampling_method == "SMOTE-ENN":
+            enn_pars = {k: v for k, v in params.items() if k in ["sampling_strategy","n_neighbors", "kind_sel"]}
+            method = SMOTEENN(
+                smote=SMOTE(**smote_pars),
+                enn=EditedNearestNeighbours(**enn_pars)
+            )
+        elif oversampling_method == "SMOTE-Tomek":
+            tomek_pars = {k: v for k, v in params.items() if k in ["sampling_strategy"]}
+            method = SMOTETomek(
+                smote=SMOTE(**smote_pars),
+                tomek=TomekLinks(**tomek_pars)
+            )
+        elif oversampling_method == "SVM-SMOTE":
+            method = SVMSMOTE(
+                **smote_pars
+            )
+        else:
+            raise ValueError(f"Oversampling method '{oversampling_method}' not supported.")
+        x_resampled, y_resampled = method.fit_resample(x, y)
+        return_df = pd.concat([x_resampled, y_resampled], axis=1)
+        return_df = reverse_one_hot_encode(return_df, encoder, categorical_features)
+    else:
+        raise ValueError(f"Oversampling method '{oversampling_method}' not supported.")
+    return_df = denormalize(return_df, scaler, numeric_features)
 
-        types = df.dtypes.to_dict()
-        return_df = apply_types(return_df, types)
+    types = df.dtypes.to_dict()
+    return_df = apply_types(return_df, types)
 
-        st.session_state.logger.log_transformation(
-            operation = "Oversampling",
-            operation_specific_logs = {
-                "target_column": target_column,
-                "sampling_strategy": sampling_strategy,
-                "imputation_method": oversampling_method
-            },
-            reason = "User Triggered"
-        )
+    st.session_state.logger.log_transformation(
+        operation = "Oversampling",
+        operation_specific_logs = {
+            "target_column": target_column,
+            "params": params,
+            "imputation_method": oversampling_method
+        },
+        reason = "User Triggered"
+    )
 
-        st.session_state.logger.save_dataset_version(
-            df = return_df,
-            label = "After Oversampling",
-            transformation = {
-                "target_column": target_column,
-                "sampling_strategy": sampling_strategy,
-                "imputation_method": oversampling_method
-            }
-        )
+    st.session_state.logger.save_dataset_version(
+        df = return_df,
+        label = "After Oversampling",
+        transformation = {
+            "target_column": target_column,
+            "params": params,
+            "imputation_method": oversampling_method
+        }
+    )
 
     return return_df
