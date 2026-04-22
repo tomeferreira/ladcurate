@@ -43,7 +43,7 @@ def _get_columns_to_impute():
     return selected_rows["Feature"].tolist()
 
 @st.dialog("⚙️ Parameter Choice", width="medium")
-def _set_parameters_for_method(method, imbal:int | None = None):
+def _set_parameters_for_method(method, imbal:int | None = None, function:str = 'oversample'):
     if method == "SMOTE":
         parameters = {
             "k_neighbors": {
@@ -123,6 +123,117 @@ def _set_parameters_for_method(method, imbal:int | None = None):
                 "can_be_none": False
             }
         }
+    elif method == "MICE":
+        parameters = {
+            "max_iter": {
+                "default": 10,
+                "min": 1,
+                "max": 100,
+                "step": 1,
+                "can_be_none": False
+            },
+            "tol": {
+                "default": 0.001,
+                "min": 0.0001,
+                "max": 0.1,
+                "step": 0.0001,
+                "can_be_none": False
+            },
+            "initial_strategy": {
+                "default": "mean",
+                "options": ["mean", "median", "most_frequent", "constant"],
+                "can_be_none": False
+            }
+        }
+    elif method == "missForest":
+        parameters = {
+            "max_iter": {
+                "default": 10,
+                "min": 1,
+                "max": 100,
+                "step": 1,
+                "can_be_none": False
+            },
+            "tol": {
+                "default": 0.001,
+                "min": 0.0001,
+                "max": 0.1,
+                "step": 0.0001,
+                "can_be_none": False
+            },
+            "initial_strategy": {
+                "default": "mean",
+                "options": ["mean", "median", "most_frequent", "constant"],
+                "can_be_none": False
+            },
+            "n_estimators": {
+                "default": 100,
+                "min": 1,
+                "max": 1000,
+                "step": 1,
+                "can_be_none": False
+            },
+            "max_depth": {
+                "default": None,
+                "min": 1,
+                "max": 100,
+                "step": 1,
+                "can_be_none": True
+            },
+            "min_samples_leaf": {
+                "default": 1,
+                "min": 1,
+                "max": 20,
+                "step": 1,
+                "can_be_none": False
+            }
+        }
+    elif method == "KNN":
+        parameters = {
+            "n_neighbors": {
+                "default": 5,
+                "min": 1,
+                "max": st.session_state.df.shape[0],
+                "step": 1,
+                "can_be_none": False
+            },
+            "weights": {
+                "default": "uniform",
+                "options": ["uniform", "distance"],
+                "can_be_none": False
+            }
+        }
+    elif method == "GAIN":
+        parameters = {
+            "batch_size": {
+                "default": 64,
+                "min": 32,
+                "max": 512,
+                "step": 32,
+                "can_be_none": False
+            },
+            "hint_rate": {
+                "default": 0.9,
+                "min": 0.0,
+                "max": 1.0,
+                "step": 0.01,
+                "can_be_none": False
+            },
+            "alpha": {
+                "default": 100,
+                "min": 1,
+                "max": 100,
+                "step": 1,
+                "can_be_none": False
+            },
+            "iterations": {
+                "default": 200,
+                "min": 1,
+                "max": 10000,
+                "step": 1,
+                "can_be_none": False
+            }
+        }
     else:
         parameters = {}
 
@@ -139,6 +250,7 @@ def _set_parameters_for_method(method, imbal:int | None = None):
                     min_value=param_info["min"],
                     max_value=param_info["max"],
                     step=param_info["step"],
+                    format="%.4f" if isinstance(param_info["default"], float) else "%d",
                     key=f"{method}_{param_name}",
                     disabled=set_to_none
                 )
@@ -172,14 +284,35 @@ def _set_parameters_for_method(method, imbal:int | None = None):
                     disabled=set_to_none
                 )
         else:
-            raise ValueError(f"Parameter '{param_name}' must have a default value if it cannot be set to None.")
+            col1, col2 = st.columns([0.8, 0.2])
+            with col1:
+                if "step" in param_info:
+                    params[param_name] = st.number_input(
+                        param_name,
+                        value=param_info["default"],
+                        min_value=param_info["min"],
+                        max_value=param_info["max"],
+                        step=param_info["step"],
+                        key=f"{method}_{param_name}"
+                    )
+            with col2:
+                st.write("")
+                if st.checkbox(f"Set {param_name} to None", key=f"{method}_{param_name}_none_checkbox"):
+                    params[param_name] = None
 
     if st.button("Save Parameters"):
-        st.session_state.oversampling_parameters = params
+        if function == 'oversample':
+            st.session_state.oversampling_parameters = params
+        if function == 'impute':
+            st.session_state.imputation_parameters = params
+        st.rerun()
+
+def _reset_oversampling_parameters():
+    st.session_state.pop("oversampling_parameters", None)
 
 def _render_target_and_method_selectors(categorical_features):
     imbalance_options = ["SMOTE", "RandomOverSampler", "SVM-SMOTE", "SMOTE-ENN", "SMOTE-Tomek"]
-    
+
     if len(categorical_features) == 1:
         st.info("Only one categorical feature detected. Assuming it is the target variable.")
         st.session_state.imb_target_col = categorical_features[0]
@@ -201,11 +334,12 @@ def _render_target_and_method_selectors(categorical_features):
                 "Select Oversampling Method",
                 options=imbalance_options,
                 help="SMOTE uses SMOTENC when both categorical and numerical features are present.",
+                on_change=_reset_oversampling_parameters
             )
         with subcol2:
             st.write("")
             method = st.session_state.imb_method
-            if st.button("⚙️", help="Change method's parameters"):
+            if st.button("⚙️", help="Change method's parameters", key="imbalance_method_params"):
                 if method == "RandomOverSampler":
                     st.toast("No parameters available for this method!")
                 elif method in imbalance_options:
@@ -215,7 +349,6 @@ def _render_target_and_method_selectors(categorical_features):
                     _set_parameters_for_method(method, imbal)
                 else:
                     st.toast("No parameters available for this method yet!")
-
 
 def _get_imbalance_ratio(target_info):
     counts = target_info["value_counts_without_nan"].values
@@ -269,7 +402,6 @@ def _run_oversampling(target_col, method, categorical_features):
                     sentinel = df[col_name].min() - 1
                     sentinels[col_name] = sentinel
                     df[col_name] = df[col_name].fillna(sentinel)
-
         st.session_state.oversampled_df = oversample_data(
             df=df,
             target_column=target_col,
@@ -300,9 +432,6 @@ def _render_oversampled_result():
             with st.spinner("Accepting..."):
                 st.session_state.df = st.session_state.oversampled_df
                 st.session_state.pop("oversampled_df", None)
-                st.session_state.pop("oversampling_parameters", None)
-                st.session_state.pop("imb_target_col", None)
-                st.session_state.pop("imb_method", None)
                 st.session_state.changed = True
                 log.info("[Data Issues] Oversampled data accepted.")
                 handle_dataset_change()
@@ -345,13 +474,27 @@ def show_missing_data():
                 "before being used by other tools to allow them to function."
             )
     with col2:
-        method = st.selectbox(
-            "Select Imputation Method",
-            options=imputation_options,
-            index=0,
-            help="For Simple imputation, mean will be used for numeric and most frequent "
-                "for categorical features. Other methods may be added in the future."
-        )
+        subcol1, subcol2 = st.columns([0.9, 0.1])
+        with subcol1:
+            method = st.selectbox(
+                "Select Imputation Method",
+                options=imputation_options,
+                index=0,
+                help="For Simple imputation, mean will be used for numeric and most frequent "
+                    "for categorical features. Other methods may be added in the future."
+            )
+        with subcol2:
+            st.write("")
+            if st.button(
+                "⚙️",
+                help=("Change method's parameters. Only some parameters for certain methods are currently "
+                "available, the remaining will use default values."),
+                key="imputation_method_params"
+            ):
+                if method == "Simple":
+                    st.toast("No parameters available for this method!")
+                else:
+                    _set_parameters_for_method(method, function='impute')
 
     columns_to_impute = _get_columns_to_impute()
 
@@ -365,12 +508,13 @@ def show_missing_data():
                 state.imputed_df = impute_missing_values(
                     df=state.df,
                     features_to_impute=columns_to_impute,
-                    imputation_method=method
+                    imputation_method=method,
+                    params=state.get("imputation_parameters", {})
                 )
             except Exception as e:
                 log.error("[Data Issues] Error during imputation: %s", str(e))
                 st.error("An error occurred during imputation. "
-                         "Try another method!\nError details: {str(e)}")
+                         f"Try another method!\nError details: {str(e)}")
                 return
 
     if "imputed_df" in st.session_state:

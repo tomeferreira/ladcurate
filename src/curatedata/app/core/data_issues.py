@@ -22,8 +22,12 @@ N_JOBS = config["imputation"]["n_jobs"]
 def impute_missing_values(
         df: pd.DataFrame,
         features_to_impute: list[str],
-        imputation_method: str
+        imputation_method: str,
+        params: dict | None = None
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
+
+    if params is None:
+        params = {}
 
     df_to_impute = df.copy()
 
@@ -49,10 +53,14 @@ def impute_missing_values(
 
     if imputation_method == "MICE":
         method = IterativeImputer()
+        method.set_params(**params)
     elif imputation_method == "missForest":
-        method = IterativeImputer(estimator=RandomForestRegressor(n_jobs=N_JOBS))
+        random_forest_params = {k: v for k, v in params.items() if k in ["n_estimators", "max_depth", "min_samples_leaf"]}
+        remaining_params = {k: v for k, v in params.items() if k not in random_forest_params}
+        method = IterativeImputer(estimator=RandomForestRegressor(n_jobs=N_JOBS, **random_forest_params), **remaining_params)
     elif imputation_method == "KNN":
         method = KNNImputer()
+        method.set_params(**params)
     elif imputation_method == "Simple":
         method = ColumnTransformer(
             transformers=[
@@ -63,6 +71,7 @@ def impute_missing_values(
         )
     elif imputation_method == "GAIN":
         method = WrapperGAIN()
+        method.set_params(**params)
     else:
         raise ValueError(f"Imputation method '{imputation_method}' not supported.")
 
@@ -103,7 +112,8 @@ def impute_missing_values(
         operation = "Missing Data Imputation",
         operation_specific_logs = {
             "features_imputed": features_to_impute,
-            "imputation_method": imputation_method
+            "imputation_method": imputation_method,
+            "parameters": params
         },
         reason = "User Triggered"
     )
@@ -113,7 +123,8 @@ def impute_missing_values(
         label = "After Missing Data Imputation",
         transformation = {
             "features_imputed": features_to_impute,
-            "imputation_method": imputation_method
+            "imputation_method": imputation_method,
+            "parameters": params
         }
     )
 
@@ -123,9 +134,11 @@ def oversample_data(
         df: pd.DataFrame,
         target_column: str,
         oversampling_method: str = "SMOTE",
-        params: dict = {}
+        params: dict | None = None
     ) -> pd.DataFrame:
 
+    if params is None:
+        params = {}
     smote_pars = {k: v for k, v in params.items() if k in ["sampling_strategy", "k_neighbors"]}
 
     numeric_features = get_numeric_features(df, dtype=st.session_state.columns)
