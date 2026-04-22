@@ -4,6 +4,7 @@ import logging
 
 from src.curatedata.app.helpers import handle_dataset_change
 from src.curatedata.app.core.data_issues import impute_missing_values, oversample_data
+from src.curatedata.utils.helpers import get_categorical_features
 
 log = logging.getLogger("streamlit_app")
 
@@ -96,14 +97,27 @@ def show_missing_data():
 def show_imbalanced_data():
     st.subheader("Imbalanced Data")
 
+    categorical_features = get_categorical_features(st.session_state.df, dtype=st.session_state.columns)
+
+    if len(categorical_features) == 0:
+        st.info("No categorical features detected in the dataset.")
+        return
+
+    elif len(categorical_features) == 1:
+        st.info("Only one categorical feature detected in the dataset. "
+                "Assuming it is the oversampling target variable.")
+        col = categorical_features[0]
+    else:
+        col = st.selectbox(
+            "Select the target variable for oversampling",
+            options=categorical_features,
+            index=0
+        )
+
     target_information = st.session_state.report.variables.get(
-        st.session_state["target_column"],
+        col,
         None
     )
-
-    if target_information is None:
-        st.info("No target variable detected in the dataset.")
-        return
 
     if target_information["n_distinct"] <= 1:
         st.info("Target variable has only one distinct value.")
@@ -154,10 +168,10 @@ def show_imbalanced_data():
 
     if st.button("Oversample Data"):
         with st.spinner("Oversampling data..."):
-            log.info("[Data Issues] Oversampling data for target variable: %s", st.session_state["target_column"])
+            log.info("[Data Issues] Oversampling data for variable: %s", col)
             st.session_state.oversampled_df = oversample_data(
                 df=st.session_state.df,
-                target_column=st.session_state["target_column"],
+                target_column=col,
                 oversampling_method="SMOTE",
                 sampling_strategy=st.session_state.sampling_strategy if st.session_state.sampling_strategy != "custom" else st.session_state.custom_sampling_strategy
             )

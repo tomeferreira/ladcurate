@@ -20,8 +20,8 @@ def impute_missing_values(
 
     df_to_impute = df.copy()
 
-    numeric_fetaures = get_numeric_features(df_to_impute)
-    categorical_features = get_categorical_features(df_to_impute)
+    numeric_fetaures = get_numeric_features(df_to_impute, dtype=st.session_state.columns)
+    categorical_features = get_categorical_features(df_to_impute, dtype=st.session_state.columns)
 
     label_mappings = {}
     for col in categorical_features:
@@ -99,10 +99,10 @@ def oversample_data(
         sampling_strategy: str | float = "auto"
     ) -> pd.DataFrame:
 
-    numeric_features = get_numeric_features(df)
+    numeric_features = get_numeric_features(df, dtype=st.session_state.columns)
     numeric_features = [f for f in numeric_features if f != target_column]
 
-    categorical_features = get_categorical_features(df)
+    categorical_features = get_categorical_features(df, dtype=st.session_state.columns)
     categorical_features = [f for f in categorical_features if f != target_column]
 
     dataset_to_oversample = df.copy()

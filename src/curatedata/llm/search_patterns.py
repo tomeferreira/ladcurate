@@ -77,6 +77,7 @@ def get_not_detected_patterns(
     dataset: pd.DataFrame,
     mode = "cluster",
     detection_method = None,
+    columns: dict | None = None
 ) -> list:
     if detection_method is None:
         if mode == "cluster":
@@ -99,8 +100,8 @@ def get_not_detected_patterns(
         print(f"Pattern '{pattern['description']}' detected in all samples.")
         return []
 
-    continuous_features = get_numeric_features(df_not_detected)
-    categorical_features = get_categorical_features(df_not_detected)
+    continuous_features = get_numeric_features(df_not_detected, dtype=columns)
+    categorical_features = get_categorical_features(df_not_detected, dtype=columns)
 
     if mode == "cluster":
         preprocessed_not_detected, _, _, _ = _preprocess_features(

@@ -10,19 +10,31 @@ def load_config() -> dict:
     return config
 
 @typechecked
-def get_categorical_features(df: pd.DataFrame, max_unique: int = 5) -> list[str]:
-    categorical = df.select_dtypes(
-        include=["object", "category", "string", "bool"]
-    ).columns.tolist()
+def get_categorical_features(
+    df: pd.DataFrame,
+    max_unique: int = 5,
+    dtype: dict | None = None
+) -> list[str]:
+    if dtype is not None:
+        categorical = []
+        for col, col_content in dtype.items():
+            if col_content.get("type") in ["Categorical", "Binary"]:
+                if col not in df.columns:
+                    continue
+                categorical.append(col)
+    else:
+        categorical = df.select_dtypes(
+            include=["object", "category", "string", "bool"]
+        ).columns.tolist()
 
-    for col in df.select_dtypes(include=["integer"]).columns:
-        if df[col].nunique() <= max_unique:
-            categorical.append(col)
+        for col in df.select_dtypes(include=["integer"]).columns:
+            if df[col].nunique() <= max_unique:
+                categorical.append(col)
 
     return categorical
 
 @typechecked
-def get_numeric_features(df: pd.DataFrame) -> list[str]:
-    categorical = set(get_categorical_features(df))
+def get_numeric_features(df: pd.DataFrame, dtype: dict | None = None) -> list[str]:
+    categorical = set(get_categorical_features(df, dtype=dtype))
     numeric = df.select_dtypes(include=["number"]).columns
     return [col for col in numeric if col not in categorical]

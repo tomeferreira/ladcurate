@@ -3,54 +3,44 @@
     "Features": {
         "RI": {
             "type": "Continuous Real",
-            "description": "Refractive index",
-            "is_target": false
+            "description": "Refractive index"
         },
         "Na": {
             "type": "Continuous Real",
-            "description": "Sodium - weight percent in corresponding oxide",
-            "is_target": false
+            "description": "Sodium - weight percent in corresponding oxide"
         },
         "Mg": {
             "type": "Continuous Real",
-            "description": "Magnesium - weight percent in corresponding oxide",
-            "is_target": false
+            "description": "Magnesium - weight percent in corresponding oxide"
         },
         "Al": {
             "type": "Continuous Real",
-            "description": "Aluminum - weight percent in corresponding oxide",
-            "is_target": false
+            "description": "Aluminum - weight percent in corresponding oxide"
         },
         "Si": {
             "type": "Continuous Real",
-            "description": "Silicon - weight percent in corresponding oxide",
-            "is_target": false
+            "description": "Silicon - weight percent in corresponding oxide"
         },
         "K": {
             "type": "Continuous Real",
-            "description": "Potassium - weight percent in corresponding oxide",
-            "is_target": false
+            "description": "Potassium - weight percent in corresponding oxide"
         },
         "Ca": {
             "type": "Continuous Real",
-            "description": "Calcium - weight percent in corresponding oxide",
-            "is_target": false
+            "description": "Calcium - weight percent in corresponding oxide"
         },
         "Ba": {
             "type": "Continuous Real",
-            "description": "Barium - weight percent in corresponding oxide",
-            "is_target": false
+            "description": "Barium - weight percent in corresponding oxide"
         },
         "Fe": {
             "type": "Continuous Real",
-            "description": "Iron - weight percent in corresponding oxide",
-            "is_target": false
+            "description": "Iron - weight percent in corresponding oxide"
         },
         "Type_of_glass": {
             "type": "Categorical",
             "description": "Target class indicating the type of glass",
-            "categories": "1 - building windows float processed, 2 - building windows non-float processed, 3 - vehicle windows float processed, 5 - containers, 6 - tableware, 7 - headlamps",
-            "is_target": true
+            "categories": "1 - building windows float processed, 2 - building windows non-float processed, 3 - vehicle windows float processed, 5 - containers, 6 - tableware, 7 - headlamps"
         }
     }
 }

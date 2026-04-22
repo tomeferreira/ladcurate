@@ -17,8 +17,8 @@ def show_visualisation():
     st.title("Visualisation")
     st.markdown("### Custom Visualisation")
 
-    numeric_cols = get_numeric_features(st.session_state.df)
-    categorical_cols = get_categorical_features(st.session_state.df)
+    numeric_cols = get_numeric_features(st.session_state.df, dtype=st.session_state.columns)
+    categorical_cols = get_categorical_features(st.session_state.df, dtype=st.session_state.columns)
 
     plot_type = st.selectbox("Plot Type", ["Scatter Plot", "Histogram", "Box Plot", "Bar Chart"])
 
