@@ -57,10 +57,30 @@ def show_missing_data():
 
     st.markdown("#### Select Features to Impute")
 
-    with st.popover("ℹ️"):
-        st.write(
-            "Untreated missing data will be filled "
-            "with -9999 to allow other tools to function."
+    col1,col2 = st.columns([0.5, 0.5])
+
+    imputation_options = [
+        "MICE",
+        "missForest",
+        "KNN",
+        "GAIN",
+        "Simple"
+    ]
+
+    with col1:
+        st.write("")
+        with st.popover("ℹ️"):
+            st.write(
+                "Untreated missing data will be automatically filled "
+                "before being used by other tools to allow them to function."
+            )
+    with col2:
+        method = st.selectbox(
+            "Select Imputation Method",
+            options=imputation_options,
+            index=0,
+            help="For Simple imputation, mean will be used for numeric and most frequent "
+                "for categorical features. Other methods may be added in the future."
         )
 
     columns_to_impute = _get_columns_to_impute()
@@ -71,11 +91,17 @@ def show_missing_data():
             return
         with st.spinner("Imputing missing values..."):
             log.info("[Data Issues] Imputing missing values for features: %s", columns_to_impute)
-            state.imputed_df = impute_missing_values(
-                df=state.df,
-                features_to_impute=columns_to_impute,
-                imputation_method="MICE"
-            )
+            try:
+                state.imputed_df = impute_missing_values(
+                    df=state.df,
+                    features_to_impute=columns_to_impute,
+                    imputation_method=method
+                )
+            except Exception as e:
+                log.error("[Data Issues] Error during imputation: %s", str(e))
+                st.error("An error occurred during imputation. "
+                         "Try another method!\nError details: {str(e)}")
+                return
 
     if "imputed_df" in st.session_state:
         st.markdown("#### Imputed Dataset")

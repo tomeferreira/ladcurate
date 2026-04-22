@@ -46,6 +46,10 @@ class WrapperGAIN(ImputerWrapper):
         dataset.iloc[:, :] = self._model.predict(test_data)[:, :]
         return dataset
 
+    def fit_transform(self, dataset):
+        self.fit(dataset)
+        return self.transform(dataset)
+
     def cleanup(self):
         """Explicitly free TensorFlow resources created by the underlying model.
 

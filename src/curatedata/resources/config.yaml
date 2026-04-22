@@ -27,3 +27,5 @@ llm_agents:
   problems: "openai/gpt-oss-120b:free"
   pattern: "openai/gpt-oss-120b:free"
   generate_samples: "arcee-ai/trinity-large-preview:free"
+imputation:
+  n_jobs: 1

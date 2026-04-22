@@ -2,8 +2,11 @@ import streamlit as st
 import pandas as pd
 
 from sklearn.experimental import enable_iterative_imputer
-from sklearn.impute import IterativeImputer
+from sklearn.impute import IterativeImputer, KNNImputer, SimpleImputer
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestRegressor
 from imblearn.over_sampling import SMOTENC, SMOTE
+from src.curatedata.data_issues.imputation.custom_techniques.gain_wrapper import WrapperGAIN
 
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.utils.preprocessing import (apply_types, normalize, one_hot_encode,
@@ -11,6 +14,8 @@ from src.curatedata.utils.preprocessing import (apply_types, normalize, one_hot_
 from src.curatedata.utils.helpers import get_categorical_features, get_numeric_features
 
 config = load_config()
+
+N_JOBS = config["imputation"]["n_jobs"]
 
 def impute_missing_values(
         df: pd.DataFrame,
@@ -31,66 +36,86 @@ def impute_missing_values(
         df_to_impute[col] = df_to_impute[col].map({v: k for k, v in label_mappings[col].items()})
 
     df_to_impute, scaler = normalize(df_to_impute, numeric_fetaures)
-    df_to_impute, encoded_columns, encoder = one_hot_encode(df_to_impute, categorical_features)
-    dtypes_to_cast = {
-        col: (str(df[col].dtype) if col not in encoded_columns else "Int64")
-        for col in features_to_impute
-    }
+    if imputation_method != "Simple":
+        df_to_impute, encoded_columns, encoder = one_hot_encode(df_to_impute, categorical_features)
+        dtypes_to_cast = {
+            col: (str(df[col].dtype) if col not in encoded_columns else "Int64")
+            for col in features_to_impute
+        }
+    else:
+        dtypes_to_cast = {col: str(df[col].dtype) for col in features_to_impute}
 
     if imputation_method == "MICE":
-
-        imputed_array = IterativeImputer().fit_transform(df_to_impute)
-        imputed_df_aux = pd.DataFrame(
-            imputed_array,
-            columns=df_to_impute.columns,
-            index=df_to_impute.index
+        method = IterativeImputer()
+    elif imputation_method == "missForest":
+        method = IterativeImputer(estimator=RandomForestRegressor(n_jobs=N_JOBS))
+    elif imputation_method == "KNN":
+        method = KNNImputer()
+    elif imputation_method == "Simple":
+        method = ColumnTransformer(
+            transformers=[
+                ("num", SimpleImputer(strategy="mean"), numeric_fetaures),
+                ("cat", SimpleImputer(strategy="most_frequent"), categorical_features),
+            ],
+            remainder="passthrough"
         )
-        imputed_df_aux = reverse_one_hot_encode(imputed_df_aux, encoder, categorical_features)
-        imputed_df_aux = denormalize(imputed_df_aux, scaler, numeric_fetaures)
-
-        for col in categorical_features:
-            if col in label_mappings:
-                col_numeric = pd.to_numeric(imputed_df_aux[col], errors="coerce")
-                if not col_numeric.isnull().any():
-                    imputed_df_aux[col] = (
-                        col_numeric
-                        .round()
-                        .astype("Int64")
-                        .map(label_mappings[col])
-                        .astype(object)
-                    )
-
-        imputed_df_aux[features_to_impute] = apply_types(imputed_df_aux[features_to_impute], dtypes_to_cast)
-
-        imputed_df = df.copy()
-        imputed_df[features_to_impute] = imputed_df_aux[features_to_impute]
-
-
-        return_df = df.copy()
-        return_df[features_to_impute] = imputed_df[features_to_impute]
-
-        st.session_state.logger.log_transformation(
-            operation = "Missing Data Imputation",
-            operation_specific_logs = {
-                "features_imputed": features_to_impute,
-                "imputation_method": imputation_method
-            },
-            reason = "User Triggered"
-        )
-
-        st.session_state.logger.save_dataset_version(
-            df = return_df,
-            label = "After Missing Data Imputation",
-            transformation = {
-                "features_imputed": features_to_impute,
-                "imputation_method": imputation_method
-            }
-        )
-
-        return return_df
+    elif imputation_method == "GAIN":
+        method = WrapperGAIN()
     else:
         raise ValueError(f"Imputation method '{imputation_method}' not supported.")
 
+    imputed_array = method.fit_transform(df_to_impute)
+
+    imputed_df_aux = pd.DataFrame(
+        imputed_array,
+        columns=df_to_impute.columns,
+        index=df_to_impute.index
+    )
+
+    if imputation_method != "Simple":
+        imputed_df_aux = reverse_one_hot_encode(imputed_df_aux, encoder, categorical_features)
+    imputed_df_aux = denormalize(imputed_df_aux, scaler, numeric_fetaures)
+
+    for col in categorical_features:
+        if col in label_mappings:
+            col_numeric = pd.to_numeric(imputed_df_aux[col], errors="coerce")
+            if not col_numeric.isnull().any():
+                imputed_df_aux[col] = (
+                    col_numeric
+                    .round()
+                    .astype("Int64")
+                    .map(label_mappings[col])
+                    .astype(object)
+                )
+
+    imputed_df_aux[features_to_impute] = apply_types(imputed_df_aux[features_to_impute], dtypes_to_cast)
+
+    imputed_df = df.copy()
+    imputed_df[features_to_impute] = imputed_df_aux[features_to_impute]
+
+
+    return_df = df.copy()
+    return_df[features_to_impute] = imputed_df[features_to_impute]
+
+    st.session_state.logger.log_transformation(
+        operation = "Missing Data Imputation",
+        operation_specific_logs = {
+            "features_imputed": features_to_impute,
+            "imputation_method": imputation_method
+        },
+        reason = "User Triggered"
+    )
+
+    st.session_state.logger.save_dataset_version(
+        df = return_df,
+        label = "After Missing Data Imputation",
+        transformation = {
+            "features_imputed": features_to_impute,
+            "imputation_method": imputation_method
+        }
+    )
+
+    return return_df
 
 def oversample_data(
         df: pd.DataFrame,
