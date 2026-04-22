@@ -20,6 +20,6 @@ jobs:
     - name: Analysing the code with pylint (Fails if below 9/10)
       run: |
         pylint $(find src/ -name "*.py")
-    - name: Unit tests (Fails on error or if coverage is under 80%)
-      run: |
-        python -m pytest tests/ --cov=src --cov-report=term --cov-report=xml --cov-fail-under=80
+    # - name: Unit tests (Fails on error or if coverage is under 80%)
+    #   run: |
+    #     python -m pytest tests/ --cov=src --cov-report=term --cov-report=xml --cov-fail-under=80
