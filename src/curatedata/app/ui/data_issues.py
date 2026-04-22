@@ -97,7 +97,10 @@ def show_missing_data():
 def show_imbalanced_data():
     st.subheader("Imbalanced Data")
 
-    categorical_features = get_categorical_features(st.session_state.df, dtype=st.session_state.columns)
+    categorical_features = get_categorical_features(
+        st.session_state.df,
+        dtype=st.session_state.columns
+    )
 
     if len(categorical_features) == 0:
         st.info("No categorical features detected in the dataset.")
@@ -108,6 +111,8 @@ def show_imbalanced_data():
                 "Assuming it is the oversampling target variable.")
         col = categorical_features[0]
     else:
+        st.info("Please address missing data issues before oversampling.")
+
         col = st.selectbox(
             "Select the target variable for oversampling",
             options=categorical_features,
@@ -127,9 +132,13 @@ def show_imbalanced_data():
         st.success("No imbalance detected in the target variable.")
         return
 
-    st.warning("Imbalance detected in the target variable.")
+    imbal = min(
+        target_information["value_counts_without_nan"].values
+        )/max(
+            target_information["value_counts_without_nan"].values
+        )
 
-    imbal = min(target_information["value_counts_without_nan"].values)/max(target_information["value_counts_without_nan"].values)
+    col1, col2 = st.columns([0.5, 0.5])
 
     general_data = pd.DataFrame({
         "Number of Labels": [target_information["n_distinct"]],
@@ -140,14 +149,16 @@ def show_imbalanced_data():
             )]
     })
 
-    st.dataframe(general_data, hide_index=True)
+    with col1:
+        st.dataframe(general_data, hide_index=True)
 
     category_data = pd.DataFrame(
         target_information["value_counts_without_nan"].items(),
         columns=["Category", "Count"]
     ).sort_values("Count", ascending=False).reset_index(drop=True)
 
-    st.dataframe(category_data, hide_index=True)
+    with col2:
+        st.dataframe(category_data, hide_index=True)
 
     st.session_state.sampling_strategy = st.selectbox(
         "Select Oversampling Strategy",
@@ -157,24 +168,66 @@ def show_imbalanced_data():
     if st.session_state.sampling_strategy == "custom":
         st.session_state.custom_sampling_strategy = st.number_input(
             "Desired Imbalance Ratio (Minority Class Count / Majority Class Count)",
-            min_value=float(round(imbal, 2) + 0.01), # Added 0.01 to ensure the custom ratio is greater than the current imbalance ratio
+            min_value=float(round(imbal, 2) + 0.01),
+            # Added 0.01 to ensure the custom ratio is greater than the current imbalance ratio
             value=float(1.0),
             step=float(0.01)
         )
 
     if st.session_state.df.isna().sum().sum() > 0:
-        st.info("Please address missing data issues before oversampling.")
-        return
+        if "oversample" in st.session_state and st.session_state.oversample:
+            pass
+        else:
+            st.warning("If you wish to oversample anyway, missing values will be treatead "
+                       "as min-1/ a different category. Oversampling results may be negatively "
+                       "impacted.")
+            if st.button("Oversample Data"):
+                st.session_state.oversample = True
+                st.rerun()
+            return
 
-    if st.button("Oversample Data"):
+    if st.button("Oversample Data") \
+        or ("oversample" in st.session_state and st.session_state.oversample):
         with st.spinner("Oversampling data..."):
             log.info("[Data Issues] Oversampling data for variable: %s", col)
+            if "oversample" in st.session_state and st.session_state.oversample:
+                log.info("[Data Issues] Oversampling initiated despite presence of missing values.")
+                df = st.session_state.df.copy()
+                sentinels = {}
+                for col in df:
+                    if col in categorical_features:
+                        df[col] = df[col].fillna("__MISSING__")
+                    else:
+                        if df[col].isna().sum() > 0:
+                            sentinel = df[col].min() - 1
+                            sentinels[col] = sentinel
+                            df[col] = df[col].fillna(sentinel)
+            else:
+                log.info("[Data Issues] No missing values detected. Proceeding with oversampling.")
+                df = st.session_state.df
             st.session_state.oversampled_df = oversample_data(
-                df=st.session_state.df,
+                df=df,
                 target_column=col,
                 oversampling_method="SMOTE",
-                sampling_strategy=st.session_state.sampling_strategy if st.session_state.sampling_strategy != "custom" else st.session_state.custom_sampling_strategy
+                sampling_strategy=st.session_state.sampling_strategy
+                                  if st.session_state.sampling_strategy != "custom"
+                                  else st.session_state.custom_sampling_strategy
             )
+            if "oversample" in st.session_state and st.session_state.oversample:
+                log.info("[Data Issues] Oversampling completed with missing "
+                         "values treated as min-1/__MISSING__.")
+                log.info("[Data Issues] Transforming oversampled data to original "
+                         "format by replacing min-1/__MISSING__ with NaN.")
+                for col in st.session_state.oversampled_df:
+                    if col in categorical_features:
+                        st.session_state.oversampled_df[col] = (
+                            st.session_state.oversampled_df[col].replace("__MISSING__", pd.NA)
+                        )
+                for col, sentinel in sentinels.items():
+                    st.session_state.oversampled_df[col] = (
+                        st.session_state.oversampled_df[col].replace(sentinel, pd.NA)
+                    )
+            st.session_state.oversample = False
 
     if "oversampled_df" in st.session_state:
         st.markdown("#### Oversampled Dataset")
