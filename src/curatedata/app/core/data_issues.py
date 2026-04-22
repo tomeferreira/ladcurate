@@ -2,8 +2,13 @@ import streamlit as st
 import pandas as pd
 
 from sklearn.experimental import enable_iterative_imputer
-from sklearn.impute import IterativeImputer
-from imblearn.over_sampling import SMOTENC, SMOTE
+from sklearn.impute import IterativeImputer, KNNImputer, SimpleImputer
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestRegressor
+from imblearn.over_sampling import SMOTENC, SMOTE, SVMSMOTE, RandomOverSampler
+from imblearn.combine import SMOTEENN, SMOTETomek
+from imblearn.under_sampling import EditedNearestNeighbours, TomekLinks
+from src.curatedata.data_issues.imputation.custom_techniques.gain_wrapper import WrapperGAIN
 
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.utils.preprocessing import (apply_types, normalize, one_hot_encode,
@@ -12,11 +17,17 @@ from src.curatedata.utils.helpers import get_categorical_features, get_numeric_f
 
 config = load_config()
 
+N_JOBS = config["imputation"]["n_jobs"]
+
 def impute_missing_values(
         df: pd.DataFrame,
         features_to_impute: list[str],
-        imputation_method: str
+        imputation_method: str,
+        params: dict | None = None
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
+
+    if params is None:
+        params = {}
 
     df_to_impute = df.copy()
 
@@ -31,73 +42,104 @@ def impute_missing_values(
         df_to_impute[col] = df_to_impute[col].map({v: k for k, v in label_mappings[col].items()})
 
     df_to_impute, scaler = normalize(df_to_impute, numeric_fetaures)
-    df_to_impute, encoded_columns, encoder = one_hot_encode(df_to_impute, categorical_features)
-    dtypes_to_cast = {
-        col: (str(df[col].dtype) if col not in encoded_columns else "Int64")
-        for col in features_to_impute
-    }
+    if imputation_method != "Simple":
+        df_to_impute, encoded_columns, encoder = one_hot_encode(df_to_impute, categorical_features)
+        dtypes_to_cast = {
+            col: (str(df[col].dtype) if col not in encoded_columns else "Int64")
+            for col in features_to_impute
+        }
+    else:
+        dtypes_to_cast = {col: str(df[col].dtype) for col in features_to_impute}
 
     if imputation_method == "MICE":
-
-        imputed_array = IterativeImputer().fit_transform(df_to_impute)
-        imputed_df_aux = pd.DataFrame(
-            imputed_array,
-            columns=df_to_impute.columns,
-            index=df_to_impute.index
+        method = IterativeImputer()
+        method.set_params(**params)
+    elif imputation_method == "missForest":
+        random_forest_params = {k: v for k, v in params.items() if k in ["n_estimators", "max_depth", "min_samples_leaf"]}
+        remaining_params = {k: v for k, v in params.items() if k not in random_forest_params}
+        method = IterativeImputer(estimator=RandomForestRegressor(n_jobs=N_JOBS, **random_forest_params), **remaining_params)
+    elif imputation_method == "KNN":
+        method = KNNImputer()
+        method.set_params(**params)
+    elif imputation_method == "Simple":
+        method = ColumnTransformer(
+            transformers=[
+                ("num", SimpleImputer(strategy="mean"), numeric_fetaures),
+                ("cat", SimpleImputer(strategy="most_frequent"), categorical_features),
+            ],
+            remainder="passthrough"
         )
-        imputed_df_aux = reverse_one_hot_encode(imputed_df_aux, encoder, categorical_features)
-        imputed_df_aux = denormalize(imputed_df_aux, scaler, numeric_fetaures)
-
-        for col in categorical_features:
-            if col in label_mappings:
-                col_numeric = pd.to_numeric(imputed_df_aux[col], errors="coerce")
-                if not col_numeric.isnull().any():
-                    imputed_df_aux[col] = (
-                        col_numeric
-                        .round()
-                        .astype("Int64")
-                        .map(label_mappings[col])
-                        .astype(object)
-                    )
-
-        imputed_df_aux[features_to_impute] = apply_types(imputed_df_aux[features_to_impute], dtypes_to_cast)
-
-        imputed_df = df.copy()
-        imputed_df[features_to_impute] = imputed_df_aux[features_to_impute]
-
-
-        return_df = df.copy()
-        return_df[features_to_impute] = imputed_df[features_to_impute]
-
-        st.session_state.logger.log_transformation(
-            operation = "Missing Data Imputation",
-            operation_specific_logs = {
-                "features_imputed": features_to_impute,
-                "imputation_method": imputation_method
-            },
-            reason = "User Triggered"
-        )
-
-        st.session_state.logger.save_dataset_version(
-            df = return_df,
-            label = "After Missing Data Imputation",
-            transformation = {
-                "features_imputed": features_to_impute,
-                "imputation_method": imputation_method
-            }
-        )
-
-        return return_df
+    elif imputation_method == "GAIN":
+        method = WrapperGAIN()
+        method.set_params(**params)
     else:
         raise ValueError(f"Imputation method '{imputation_method}' not supported.")
 
+    imputed_array = method.fit_transform(df_to_impute)
+
+    imputed_df_aux = pd.DataFrame(
+        imputed_array,
+        columns=df_to_impute.columns,
+        index=df_to_impute.index
+    )
+
+    if imputation_method != "Simple":
+        imputed_df_aux = reverse_one_hot_encode(imputed_df_aux, encoder, categorical_features)
+    imputed_df_aux = denormalize(imputed_df_aux, scaler, numeric_fetaures)
+
+    for col in categorical_features:
+        if col in label_mappings:
+            col_numeric = pd.to_numeric(imputed_df_aux[col], errors="coerce")
+            if not col_numeric.isnull().any():
+                imputed_df_aux[col] = (
+                    col_numeric
+                    .round()
+                    .astype("Int64")
+                    .map(label_mappings[col])
+                    .astype(object)
+                )
+
+    imputed_df_aux[features_to_impute] = apply_types(imputed_df_aux[features_to_impute], dtypes_to_cast)
+
+    imputed_df = df.copy()
+    imputed_df[features_to_impute] = imputed_df_aux[features_to_impute]
+
+
+    return_df = df.copy()
+    return_df[features_to_impute] = imputed_df[features_to_impute]
+
+    st.session_state.logger.log_transformation(
+        operation = "Missing Data Imputation",
+        operation_specific_logs = {
+            "features_imputed": features_to_impute,
+            "imputation_method": imputation_method,
+            "parameters": params
+        },
+        reason = "User Triggered"
+    )
+
+    st.session_state.logger.save_dataset_version(
+        df = return_df,
+        label = "After Missing Data Imputation",
+        transformation = {
+            "features_imputed": features_to_impute,
+            "imputation_method": imputation_method,
+            "parameters": params
+        }
+    )
+
+    return return_df
 
 def oversample_data(
         df: pd.DataFrame,
         target_column: str,
         oversampling_method: str = "SMOTE",
-        sampling_strategy: str | float = "auto"
+        params: dict | None = None
     ) -> pd.DataFrame:
+
+    if params is None:
+        params = {}
+    smote_pars = {k: v for k, v in params.items() if k in ["sampling_strategy", "k_neighbors"]}
 
     numeric_features = get_numeric_features(df, dtype=st.session_state.columns)
     numeric_features = [f for f in numeric_features if f != target_column]
@@ -112,41 +154,71 @@ def oversample_data(
     y = dataset_to_oversample[target_column]
 
     categorical_indices = [x.columns.get_loc(col) for col in categorical_features]
-    if oversampling_method == "SMOTE":
-        if categorical_features:
-            smote = SMOTENC(
-                categorical_features=categorical_indices,
-                sampling_strategy=sampling_strategy
-            )
+    if oversampling_method in ["SMOTE", "RandomOverSampler"]:
+        if oversampling_method == "SMOTE":
+            if categorical_features:
+                method = SMOTENC(
+                    categorical_features=categorical_indices,
+                    **smote_pars
+                )
+            else:
+                method = SMOTE(**params)
         else:
-            smote = SMOTE(sampling_strategy=sampling_strategy)
+            method = RandomOverSampler(**params)
 
-        x_resampled, y_resampled = smote.fit_resample(x, y)
+        x_resampled, y_resampled = method.fit_resample(x, y)
 
         return_df = pd.concat([x_resampled, y_resampled], axis=1)
-        return_df = denormalize(return_df, scaler, numeric_features)
+    elif oversampling_method in ["SMOTE-ENN", "SMOTE-Tomek", "SVM-SMOTE"]:
+        df_encoded, _, encoder = one_hot_encode(pd.concat([x, y], axis=1), categorical_features)
+        x = df_encoded.drop(columns=[target_column])
+        y = df_encoded[target_column]
+        if oversampling_method == "SMOTE-ENN":
+            enn_pars = {k: v for k, v in params.items() if k in ["sampling_strategy","n_neighbors", "kind_sel"]}
+            method = SMOTEENN(
+                smote=SMOTE(**smote_pars),
+                enn=EditedNearestNeighbours(**enn_pars)
+            )
+        elif oversampling_method == "SMOTE-Tomek":
+            tomek_pars = {k: v for k, v in params.items() if k in ["sampling_strategy"]}
+            method = SMOTETomek(
+                smote=SMOTE(**smote_pars),
+                tomek=TomekLinks(**tomek_pars)
+            )
+        elif oversampling_method == "SVM-SMOTE":
+            method = SVMSMOTE(
+                **smote_pars
+            )
+        else:
+            raise ValueError(f"Oversampling method '{oversampling_method}' not supported.")
+        x_resampled, y_resampled = method.fit_resample(x, y)
+        return_df = pd.concat([x_resampled, y_resampled], axis=1)
+        return_df = reverse_one_hot_encode(return_df, encoder, categorical_features)
+    else:
+        raise ValueError(f"Oversampling method '{oversampling_method}' not supported.")
+    return_df = denormalize(return_df, scaler, numeric_features)
 
-        types = df.dtypes.to_dict()
-        return_df = apply_types(return_df, types)
+    types = df.dtypes.to_dict()
+    return_df = apply_types(return_df, types)
 
-        st.session_state.logger.log_transformation(
-            operation = "Oversampling",
-            operation_specific_logs = {
-                "target_column": target_column,
-                "sampling_strategy": sampling_strategy,
-                "imputation_method": oversampling_method
-            },
-            reason = "User Triggered"
-        )
+    st.session_state.logger.log_transformation(
+        operation = "Oversampling",
+        operation_specific_logs = {
+            "target_column": target_column,
+            "params": params,
+            "imputation_method": oversampling_method
+        },
+        reason = "User Triggered"
+    )
 
-        st.session_state.logger.save_dataset_version(
-            df = return_df,
-            label = "After Oversampling",
-            transformation = {
-                "target_column": target_column,
-                "sampling_strategy": sampling_strategy,
-                "imputation_method": oversampling_method
-            }
-        )
+    st.session_state.logger.save_dataset_version(
+        df = return_df,
+        label = "After Oversampling",
+        transformation = {
+            "target_column": target_column,
+            "params": params,
+            "imputation_method": oversampling_method
+        }
+    )
 
     return return_df
