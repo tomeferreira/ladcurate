@@ -43,7 +43,24 @@ class DataCard():
         self.save_path = save_path
         self.stats = None
 
-        self.markdown={}
+        self.markdown={
+            "summary": "",
+            "authorship": "",
+            "dataset_overview": "",
+            "example_of_data_points": "",
+            "motivations_intentions": "",
+            "access_retention_wipeout": "",
+            "provenance": "",
+            "human_and_other_sensitive_attributes": "",
+            "extended_use": "",
+            "transformations": "",
+            "annotations_labeling": "",
+            "validation_types": "",
+            "sampling_methods": "",
+            "known_applications_benchmarks": "",
+            "terms_of_art": "",
+            "reflections_on_data": ""
+        }
 
         os.makedirs(save_path, exist_ok=True)
 
@@ -302,6 +319,10 @@ class DataCard():
             self,
             authorship_info: dict
         ) -> None:
+        if not authorship_info["display"]:
+            self.markdown["authorship"] = ""
+            return
+
         parts = []
         parts.append("## Authorship\n\n")
 
@@ -391,8 +412,11 @@ class DataCard():
             self,
             dataset_overview_info: dict
         ) -> None:
-        parts = []
+        if not dataset_overview_info["display"]:
+            self.markdown["dataset_overview"] = ""
+            return
 
+        parts = []
         parts.append("## Dataset Overview\n\n")
 
         if "data_subjects" in dataset_overview_info:
@@ -602,6 +626,9 @@ class DataCard():
             self,
             example_data_points_info: dict
         ) -> None:
+        if not example_data_points_info["display"]:
+            self.markdown["example_of_data_points"] = ""
+            return
         parts = []
         parts.append("## Example of Data Points\n\n")
 
@@ -656,6 +683,10 @@ class DataCard():
             self,
             motivations_and_intentions_info: dict
         ) -> None:
+        if not motivations_and_intentions_info["display"]:
+            self.markdown["motivations_intentions"] = ""
+            return
+
         parts = []
         parts.append("## Motivations & Intentions\n\n")
 
@@ -725,6 +756,10 @@ class DataCard():
             self,
             access_retention_and_wipeout_info: dict
         ) -> None:
+        if not access_retention_and_wipeout_info["display"]:
+            self.markdown["access_retention_wipeout"] = ""
+            return
+
         parts = []
         parts.append("## Access, Retention, & Wipeout\n\n")
 
@@ -862,6 +897,10 @@ class DataCard():
             self,
             provenance_info: dict
         ) -> None:
+        if not provenance_info["display"]:
+            self.markdown["provenance"] = ""
+            return
+
         parts = []
         parts.append("## Provenance\n\n")
 
@@ -1079,6 +1118,10 @@ class DataCard():
             self,
             human_and_other_sensitive_attributes_info: dict
         ) -> None:
+        if not human_and_other_sensitive_attributes_info["display"]:
+            self.markdown["human_and_other_sensitive_attributes"] = ""
+            return
+
         parts = []
         parts.append("## Human and Other Sensitive Attributes\n\n")
 
@@ -1203,6 +1246,10 @@ class DataCard():
             self,
             extended_use_info: dict
         ) -> None:
+        if not extended_use_info["display"]:
+            self.markdown["extended_use"] = ""
+            return
+
         parts = []
         parts.append("## Extended Use\n\n")
 
@@ -1357,6 +1404,9 @@ class DataCard():
             self,
             transformations_info: dict
         ) -> None:
+        if not transformations_info["display"]:
+            self.markdown["transformations"] = ""
+            return
         parts = []
         parts.append("## Transformations\n\n")
 
@@ -1474,6 +1524,10 @@ class DataCard():
             self,
             annotations_and_labeling_info: dict
         ) -> None:
+        if not annotations_and_labeling_info["display"]:
+            self.markdown["annotations_labeling"] = ""
+            return
+
         parts = []
         parts.append("## Annotations & Labeling\n\n")
 
@@ -1614,6 +1668,10 @@ class DataCard():
             self,
             validation_types_info: dict
         ) -> None:
+        if not validation_types_info["display"]:
+            self.markdown["validation_types"] = ""
+            return
+
         parts = []
         parts.append("## Validation Types\n\n")
 
@@ -1720,6 +1778,9 @@ class DataCard():
             self,
             sampling_methods_info: dict
         ) -> None:
+        if not sampling_methods_info["display"]:
+            self.markdown["sampling_methods"] = ""
+            return
         parts = []
         parts.append("## Sampling Methods\n\n")
 
@@ -1770,6 +1831,10 @@ class DataCard():
             self,
             known_applications_and_benchmarks_info: dict
         ) -> None:
+        if not known_applications_and_benchmarks_info["display"]:
+            self.markdown["known_applications_benchmarks"] = ""
+            return
+
         parts = []
         parts.append("## Known Applications & Benchmarks\n\n")
 

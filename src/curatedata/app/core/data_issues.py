@@ -14,6 +14,7 @@ from src.curatedata.utils.helpers import load_config
 from src.curatedata.utils.preprocessing import (apply_types, normalize, one_hot_encode,
                                                 denormalize, reverse_one_hot_encode)
 from src.curatedata.utils.helpers import get_categorical_features, get_numeric_features
+from helpers import make_dictionary_for_custom_transformation
 
 config = load_config()
 
@@ -222,3 +223,31 @@ def oversample_data(
     )
 
     return return_df
+
+def fill_transformation_for_card(
+        transformation_name:str,
+        transformation_key:str,
+        fields_transformed: list[str] | None = None,
+        method_used: str | None = None,
+    ):
+    if transformation_name not in st.session_state.card_json["transformations"]["synopsis"]["types_applied"]:
+        st.session_state.card_json["transformations"]["synopsis"]["types_applied"].append(transformation_name)
+        if "transformation_type_options" not in st.session_state:
+            st.session_state.transformation_type_options = []
+        if transformation_name not in st.session_state.transformation_type_options:
+            st.session_state.transformation_type_options.append(transformation_name)
+    ###
+    ###Fields Transformed e Libraries and methods
+    ###
+    if transformation_key not in st.session_state.card_json["transformations"]["breakdown"].keys():
+        if "custom_transformations" not in st.session_state:
+            st.session_state.custom_transformations = []
+        st.session_state.custom_transformations.append(transformation_key)
+        st.session_state.card_json["transformations"]["breakdown"][transformation_key] = make_dictionary_for_custom_transformation()
+
+    if fields_transformed is not None:
+        for field in fields_transformed:
+            st.session_state.card_json["transformations"]["breakdown"][transformation_key]["fields"].append({"name": field, "count":""})
+    if method_used is not None:
+        st.session_state.card_json["transformations"]["breakdown"][transformation_key]["methods"]["platforms"].append({"name": method_used, "description":""})
+

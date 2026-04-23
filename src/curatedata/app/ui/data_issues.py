@@ -3,7 +3,7 @@ import pandas as pd
 import logging
 
 from src.curatedata.app.helpers import handle_dataset_change
-from src.curatedata.app.core.data_issues import impute_missing_values, oversample_data
+from src.curatedata.app.core.data_issues import impute_missing_values, oversample_data, fill_transformation_for_card
 from src.curatedata.utils.helpers import get_categorical_features
 
 log = logging.getLogger("streamlit_app")
@@ -434,6 +434,12 @@ def _render_oversampled_result():
                 st.session_state.pop("oversampled_df", None)
                 st.session_state.changed = True
                 log.info("[Data Issues] Oversampled data accepted.")
+                fill_transformation_for_card(
+                    transformation_name="Oversampling",
+                    transformation_key="oversampling",
+                    fields_transformed=[st.session_state.imb_target_col],
+                    method_used=st.session_state.imb_method
+                )
                 handle_dataset_change()
     with col2:
         if st.button("Reject Oversampled Data"):
@@ -527,6 +533,12 @@ def show_missing_data():
                 state.pop("imputed_df", None)
                 log.info("[Data Issues] Missing values imputed successfully.")
                 state.changed = True
+                fill_transformation_for_card(
+                    transformation_name="Cleaning Missing Values",
+                    transformation_key="cleaning_missing_values",
+                    fields_transformed=columns_to_impute,
+                    method_used=method
+                )
                 handle_dataset_change()
         with col2:
             if st.button("Reject Imputed Data"):
