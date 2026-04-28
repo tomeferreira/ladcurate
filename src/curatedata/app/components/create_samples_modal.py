@@ -53,7 +53,7 @@ def create_samples_modal(
                 columns=state.df.columns.tolist(),
                 num_samples=num_samples,
                 logger=state.logger,
-                temperature=0.1,
+                temperature=0,
                 verbose=False,
                 max_retries=5
             )

@@ -4,6 +4,7 @@ import pandas as pd
 
 from components.caption_notes import show_caption, show_notes
 from helpers import make_dictionary_for_custom_transformation
+from src.curatedata.app.core.data_card_editor import card_filler_agent_dialog
 
 log = logging.getLogger("streamlit_app")
 state = st.session_state
@@ -3372,7 +3373,7 @@ def show_human_and_other_sensitive_attributes_tab():
                 }
             )
             st.rerun()
-         
+
 def show_extended_use_tab():
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Extended Use")
@@ -3399,7 +3400,7 @@ def show_transformations_tab():
         width='stretch'
     )
 
-    st.info("Fill this section if any transformations were applied in the"
+    st.info("Fill this section if any transformations were applied in the "
             "creation of your dataset.")
 
     card_transformations = state.card_json["transformations"]
@@ -3604,7 +3605,7 @@ def show_annotations_labeling_tab():
         width='stretch'
     )
 
-    st.info("Fill this section if any human or algorithmic annotation tasks were"
+    st.info("Fill this section if any human or algorithmic annotation tasks were "
             "performed in the creation of your dataset.")
 
     card_annotations_labeling = state.card_json["annotations_labeling"]
@@ -4817,7 +4818,13 @@ def show_reflections_on_data_tab():
         st.rerun()
 
 def show_data_card_editor():
-    st.title("Data Card Editor")
+    col1, col2 = st.columns([0.8,0.2])
+    with col1:
+        st.title("Data Card Editor")
+    with col2:
+        st.write("")
+        st.write("")
+        st.button("Card Filler Agent", on_click=card_filler_agent_dialog, key="card_filler_agent_button")
     (summary_tab, authorship_tab, dataset_overview_tab, example_of_data_points_tab,
         motivations_intentions_tab, access_retention_wipeout_tab, provenance_tab,
         human_and_other_sensitive_attributes_tab, extended_use_tab, transformations_tab,

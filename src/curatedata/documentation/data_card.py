@@ -1951,13 +1951,19 @@ class DataCard():
     #       JSON to MD         #
     ############################
 
-    def json_to_md(
+    def save_json(
             self,
             card_json: dict
         ) -> None:
         output_json = Path(self.save_path) / f"{self.dataset_name}.json"
         with output_json.open("w", encoding="utf-8") as f:
             json.dump(card_json, f, indent=4)
+
+    def json_to_md(
+            self,
+            card_json: dict
+        ) -> None:
+        self.save_json(card_json)
 
         card_json = self._sanitize_card_json(card_json)
 
@@ -2032,6 +2038,9 @@ class DataCard():
 
     def get_markdown(self) -> dict:
         return self.rendered
+
+    def get_json_path(self) -> str:
+        return str(Path(self.save_path) / f"{self.dataset_name}.json")
 
     ############################
     #       Finalising         #

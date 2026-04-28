@@ -64,11 +64,12 @@ kagglesdk==0.1.14
 kaleido==1.2.0
 keras==3.13.2
 kiwisolver==1.4.9
-langchain-core==1.2.18
+langchain==1.2.15
+langchain-core==1.3.1
 langchain-openai==1.1.11
-langgraph==1.0.10
+langgraph==1.1.9
 langgraph-checkpoint==4.0.1
-langgraph-prebuilt==1.0.8
+langgraph-prebuilt==1.0.10
 langgraph-sdk==0.3.10
 langsmith==0.7.16
 libclang==18.1.1
@@ -90,6 +91,7 @@ namex==0.1.0
 narwhals==2.16.0
 nest-asyncio==1.6.0
 networkx==3.6.1
+nh3==0.3.4
 numba==0.62.1
 numpy==2.3.5
 openai==2.26.0
@@ -107,7 +109,6 @@ platformdirs==4.5.1
 playwright==1.58.0
 plotly==6.5.2
 pluggy==1.6.0
-problexity==0.5.11
 prompt_toolkit==3.0.52
 protobuf==6.33.3
 psutil==7.2.2
@@ -125,9 +126,6 @@ Pygments==2.19.2
 pylint==4.0.4
 pyparsing==3.3.1
 pyphen==0.17.2
-PySide6==6.10.2
-PySide6_Addons==6.10.2
-PySide6_Essentials==6.10.2
 pytest==9.0.2
 pytest-cov==7.0.0
 pytest-timeout==2.4.0

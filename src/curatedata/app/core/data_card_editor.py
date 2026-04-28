@@ -1,5 +1,14 @@
+import json
+import logging
 import streamlit as st
+from jsonschema import validate, ValidationError
 
+from src.curatedata.llm.card_filler_agent.agent import make_agent, run_session
+import src.curatedata.llm.card_filler_agent.tools as t
+from src.curatedata.utils.helpers import load_config
+
+config = load_config()
+log = logging.getLogger("streamlit_app")
 
 def get_dataset_snapshot(state):
     desc = state.report.table
@@ -60,3 +69,111 @@ def get_data_fields(state):
         }
         for feature, vals in state.columns.items()
     ]
+
+@st.dialog("Card Filler Agent", width='medium')
+def card_filler_agent_dialog():
+
+    with st.spinner("Saving card / Initializing agent..."):
+        st.session_state.card.save_json(st.session_state.card_json)
+        if "card_filler_agent" not in st.session_state:
+            st.session_state.card_filler_agent = make_agent(
+                card_path=st.session_state.card.get_json_path(),
+                report=st.session_state.report_str,
+                log_file="agent_execution.log" # Alterar para funcionar com o logger que estamos a usar
+            )
+
+    if "agent_message_count" not in st.session_state:
+        st.session_state.agent_message_count = 0
+
+    if "agent_session_history" not in st.session_state:
+        st.session_state.agent_session_history = []
+
+    if "agent_session_ended" not in st.session_state:
+        st.session_state.agent_session_ended = False
+
+    st.write("This agent will attempt to fill in missing fields in the Data Card "
+            "based on the current contents of the card and the dataset statistics.")
+    for turn in st.session_state.agent_session_history:
+        with st.chat_message("user"):
+            st.write(turn["user"])
+        with st.chat_message("assistant"):
+            st.info(turn["agent"])
+
+    if not st.session_state.agent_session_ended:
+        user_input = st.chat_input(
+            "Message the agent…" if st.session_state.agent_message_count !=0
+            else "Fill in all missing fields in the Data Card based on the current information.",
+            key="agent_chat_input",
+        )
+
+        if user_input:
+            with st.chat_message("user"):
+                st.write(user_input)
+
+            with st.chat_message("assistant"):
+                with st.spinner("Working on it..."):
+                    while True:
+                        response = run_session(
+                            st.session_state.card_filler_agent, user_input
+                        )
+                        try:
+                            print("Validating agent response...")
+                            with open(
+                                config["paths"]["schemas"]["card"],
+                                "r",
+                                encoding="utf-8"
+                            ) as f:
+                                schema = json.load(f)
+                            with open(
+                                st.session_state.card.get_json_path(),
+                                "r",
+                                encoding="utf-8"
+                            ) as f:
+                                card = json.load(f)
+
+                            validate(instance=card, schema=schema)
+                            st.session_state.card_json = card
+                            break
+                        except (ValidationError, json.JSONDecodeError) as e:
+                            log.info("Agent response did not produce a valid card JSON. Prompting "
+                                     "agent to fix the JSON. Error: %s", str(e))
+                            user_input = ("The JSON you produced is not valid according to the "
+                                          "card schema. Please fix the JSON and only respond with "
+                                          "the corrected JSON. Do not include any explanations. "
+                                          "Here is the error message from the JSON validator: "
+                                          f"{str(e)}")
+                            continue
+
+                st.info(response)
+
+            st.session_state.agent_session_history.append(
+                {"user": user_input, "agent": response}
+            )
+
+        if st.session_state.agent_session_history:
+            if st.button("End session", key="end_agent_session"):
+                st.session_state.agent_session_ended = True
+        st.rerun()
+    else:
+        st.divider()
+        st.markdown("**Session complete.** Optional feedback:")
+        feedback = st.text_area(
+            "Feedback (press Enter or leave blank to skip)",
+            key="agent_feedback",
+        )
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("Submit feedback", key="submit_agent_feedback"):
+                if feedback.strip():
+                    t.add_feedback.invoke({
+                        "feedback": feedback.strip(),
+                        "affected_paths": [],
+                        "action_taken": "User provided end-of-session feedback.",
+                    })
+                    st.success("✓ Feedback saved to the Data Card.")
+                st.rerun()
+        with col2:
+            if st.button("Close", key="close_agent_dialog"):
+                for key in ("card_filler_agent", "agent_session_history", "agent_session_ended"):
+                    st.session_state.pop(key, None)
+                st.rerun()
