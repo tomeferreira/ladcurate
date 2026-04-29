@@ -2,6 +2,7 @@
 Logging module with structured logging for pipeline runs.
 """
 
+import time
 import json
 import logging
 import hashlib
@@ -17,13 +18,37 @@ def setup_run_logger(run_dir):
     logger.setLevel(logging.DEBUG)
 
     handler = logging.FileHandler(run_dir / "run.log", encoding="utf-8")
-    handler.setFormatter(logging.Formatter(
+    fmt = logging.Formatter(
         "%(asctime)s [%(levelname)s] %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S"
-    ))
+    )
+    handler.setFormatter(fmt)
 
+    ch = logging.StreamHandler()
+    ch.setLevel(logging.DEBUG)
+    ch.setFormatter(fmt)
+
+    logger.addHandler(ch)
     logger.addHandler(handler)
     return logger
+
+# --- Helpers ---
+
+def _truncate(text, max_chars: int = 300) -> str:
+    """Truncate long strings for readable log lines."""
+    text = str(text).strip().replace("\n", " ")
+    if len(text) <= max_chars:
+        return text
+    return text[:max_chars] + f"  …[+{len(text) - max_chars} chars]"
+
+
+def _elapsed(start: float | None) -> str:
+    if start is None:
+        return "?ms"
+    ms = (time.perf_counter() - start) * 1000
+    return f"{ms:.0f}ms" if ms < 1000 else f"{ms/1000:.2f}s"
+
+# --- Classes ---
 
 class RunLogger:
     """
@@ -42,14 +67,14 @@ class RunLogger:
         self.run_dir.mkdir(parents=True, exist_ok=True)
 
         self._write_json("run_summary.json", {
-            "run_id": run_id,
+            "run_id": self.run_id,
             "start_time": self.start_time,
             "end_time": None,
             "status": "running"
         })
 
         self.log = setup_run_logger(self.run_dir)
-        self.log.info("[Logger] Run started. Logging to: %s}", self.run_dir)
+        self.log.info("[Logger] Run started. Logging to: %s", self.run_dir)
 
     ##############################
     #   Utility/Helper Methods   #
@@ -105,6 +130,12 @@ class RunLogger:
         with open(full_path, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, default=str) + "\n")
 
+    def _write_text(self, relative_path: str, content: str):
+        """Writes plain text content to a file, overwriting if it exists."""
+        full_path = self.run_dir / relative_path
+        with open(full_path, "w", encoding="utf-8") as f:
+            f.write(content)
+
     def _generate_run_id(self) -> str:
         """Generates a unique run ID based on the current timestamp."""
         return "run_" + datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -149,7 +180,7 @@ class RunLogger:
             "card_filler": "data_card.md"
         }
         filename = filename_map.get(step, f"{step}_output.md")
-        self._write_json(f"datasets/{self.active_dataset_id}/{step}/{filename}", report)
+        self._write_text(f"datasets/{self.active_dataset_id}/{step}/{filename}", report)
         self.log.info("[Logger] %s report saved.", step)
 
     ###############################
@@ -237,13 +268,12 @@ class RunLogger:
         self,
         agent: str,
         tool: str,
-        arguments: dict,
+        arguments,
+        elapsed: str,
         result: dict,
-        reasoning: str = "",
-        iteration: int | None = None
+        reasoning: str = ""
     ):
         """Appends a tool call entry to the agent's tool_calls*.jsonl file."""
-        it_suffix = f"_{iteration}" if iteration is not None else ""
 
         entry = {
             "timestamp": datetime.now().isoformat(),
@@ -251,10 +281,11 @@ class RunLogger:
             "tool": tool,
             "arguments": arguments,
             "result": result,
+            "elapsed": elapsed,
             "reasoning": reasoning
         }
         self._append_jsonl(
-            f"datasets/{self.active_dataset_id}/{agent}/tool_calls{it_suffix}.jsonl",
+            f"datasets/{self.active_dataset_id}/{agent}/tool_calls.jsonl",
             entry
         )
 
@@ -264,10 +295,8 @@ class RunLogger:
         agent: str,
         llm_question: dict | None,
         response: dict,
-        iteration: int | None = None
     ):
-        """Appends a human feedback entry to the agent's human_feedback*.jsonl file."""
-        it_suffix = f"_{iteration}" if iteration is not None else ""
+        """Appends a human feedback entry to the agent's human_feedback.jsonl file."""
 
         entry = {
             "timestamp": datetime.now().isoformat(),
@@ -276,7 +305,7 @@ class RunLogger:
             "response": response
         }
         self._append_jsonl(
-            f"datasets/{self.active_dataset_id}/{agent}/human_feedback{it_suffix}.jsonl",
+            f"datasets/{self.active_dataset_id}/{agent}/human_feedback.jsonl",
             entry
         )
 
@@ -285,22 +314,160 @@ class AgentLoggerCallback(BaseCallbackHandler):
     """
     Logger callback to capture tool calls and human feedback during agent execution.
     """
-    def __init__(self, logger: RunLogger, agent: str):
-        self.logger = logger
-        self.agent = agent
-        self._pending_tool_calls = {}
+    def __init__(self, logger: RunLogger, agent: str, verbose: bool = False):
+        super().__init__()
 
-    def on_tool_start(self, serialized: dict, input_str: str, *, run_id, **kwargs):
+        self.logger = logger
+        self.log = logger.log
+        self.agent = agent
+        self.verbose = verbose
+        self._pending_tool_calls = {}
+        self._pending_llm_calls = {}
+        self._call_index = 0
+
+    # ── Tool events ───────────────────────────────────────────────────────────
+
+    def on_tool_start(
+        self,
+        serialized: dict,
+        inputs_str: str,
+        *,
+        run_id,
+        **kwargs
+    ) -> None:
+        self._call_index += 1
         self._pending_tool_calls[str(run_id)] = {
             "name": serialized.get("name", "unknown"),
-            "args": input_str
+            "start_time": time.perf_counter(),
+            "args": inputs_str
         }
+        self.log.info(
+            "[%03d] TOOL CALL  ▶  %s", self._call_index, serialized.get("name", "unknown")
+        )
+        if self.verbose:
+            self.log.debug("[%03d] TOOL INPUT  │  %s", self._call_index, inputs_str)
 
-    def on_tool_end(self, output, *, run_id, **kwargs):
+    def on_tool_end(
+        self,
+        output,
+        *,
+        run_id,
+        **kwargs
+    ) -> None:
         pending = self._pending_tool_calls.pop(str(run_id), None)
+        elapsed = _elapsed(pending["start_time"]) if pending else "?ms"
         self.logger.log_tool_call(
             agent=self.agent,
             tool=pending["name"] if pending else "unknown",
             arguments=pending["args"] if pending else {},
+            elapsed = elapsed,
             result=output if isinstance(output, dict) else {"output": str(output)}
         )
+        self.log.info(
+            f"[{self._call_index:03d}] TOOL END   ◀  {elapsed}"
+        )
+        if self.verbose:
+            self.log.debug("[%03d] TOOL OUTPUT │  %s", self._call_index, _truncate(output))
+
+    def on_tool_error(
+        self,
+        error: BaseException,
+        *,
+        run_id,
+        **kwargs
+    ) -> None:
+        pending = self._pending_tool_calls.pop(str(run_id), None)
+        elapsed = _elapsed(pending["start_time"]) if pending else "?ms"
+        self.log.error(
+            f"[{self._call_index:03d}] TOOL ERROR  ✗  {elapsed}  │  {error}"
+        )
+
+    # ── LLM events ────────────────────────────────────────────────────────────
+
+    def on_llm_start(
+        self,
+        serialized: dict,
+        prompts: list[str],
+        *,
+        run_id,
+        **kwargs
+    ) -> None:
+        self._call_index += 1
+        model = (
+            serialized.get("kwargs", {}).get("model_name")
+            or serialized.get("name", "llm")
+        )
+        self._pending_llm_calls[str(run_id)] = {
+            "model": model,
+            "start_time": time.perf_counter(),
+        }
+        self.log.info("[%03d] LLM CALL   ▶  %s", self._call_index, model)
+        if self.verbose and prompts:
+            self.log.debug("[%03d] LLM PROMPT  │  %s", self._call_index, _truncate(prompts[0]))
+
+    def on_llm_end(
+        self,
+        response,
+        *,
+        run_id,
+        **kwargs
+     ) -> None:
+        pending = self._pending_llm_calls.pop(str(run_id), None)
+        elapsed = _elapsed(pending["start_time"]) if pending else "?ms"
+
+        usage = {}
+        if response.llm_output:
+            usage = response.llm_output.get("token_usage", {})
+
+        usage_str = ""
+        if usage:
+            usage_str = (
+                f"  │  prompt={usage.get('prompt_tokens', '?')}  "
+                f"completion={usage.get('completion_tokens', '?')}  "
+                f"total={usage.get('total_tokens', '?')} tokens"
+            )
+
+        self.log.info(
+            f"[{self._call_index:03d}] LLM END    ◀  {elapsed}{usage_str}"
+        )
+
+    def on_llm_error(
+        self,
+        error: BaseException,
+        *,
+        run_id,
+        **kwargs
+    ) -> None:
+        pending = self._pending_llm_calls.pop(str(run_id), None)
+        elapsed = _elapsed(pending["start_time"]) if pending else "?ms"
+        self.log.error(
+            f"[{self._call_index:03d}] LLM ERROR  ✗  {elapsed}  │  {error}"
+        )
+
+    # ── Chain events (ReAct loop steps) ──────────────────────────────────────
+
+    def on_chain_start(
+        self,
+        serialized: dict,
+        inputs: dict,
+        *,
+        run_id,
+        **kwargs,
+    ) -> None:
+        if self.verbose:
+            self.log.debug("       CHAIN START  ┬ ")
+
+    def on_chain_end(
+        self,
+        outputs: dict,
+        *,
+        run_id,
+        **kwargs,
+    ) -> None:
+        if self.verbose:
+            self.log.debug("       CHAIN END    ┴")
+
+    # ── Session summary ───────────────────────────────────────────────────────
+
+    def summary(self) -> str:
+        return f"{self._call_index} total calls logged"

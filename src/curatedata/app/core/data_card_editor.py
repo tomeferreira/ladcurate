@@ -1,7 +1,7 @@
 import json
 import logging
 import streamlit as st
-from jsonschema import validate, ValidationError
+
 
 from src.curatedata.llm.card_filler_agent.agent import make_agent, run_session
 import src.curatedata.llm.card_filler_agent.tools as t
@@ -79,7 +79,8 @@ def card_filler_agent_dialog():
             st.session_state.card_filler_agent = make_agent(
                 card_path=st.session_state.card.get_json_path(),
                 report=st.session_state.report_str,
-                log_file="agent_execution.log" # Alterar para funcionar com o logger que estamos a usar
+                logger=st.session_state.logger,
+                verbose=True
             )
 
     if "agent_message_count" not in st.session_state:
@@ -113,36 +114,18 @@ def card_filler_agent_dialog():
             with st.chat_message("assistant"):
                 with st.spinner("Working on it..."):
                     while True:
-                        response = run_session(
-                            st.session_state.card_filler_agent, user_input
-                        )
-                        try:
-                            print("Validating agent response...")
-                            with open(
+                        with open(
                                 config["paths"]["schemas"]["card"],
                                 "r",
                                 encoding="utf-8"
                             ) as f:
                                 schema = json.load(f)
-                            with open(
-                                st.session_state.card.get_json_path(),
-                                "r",
-                                encoding="utf-8"
-                            ) as f:
-                                card = json.load(f)
-
-                            validate(instance=card, schema=schema)
-                            st.session_state.card_json = card
-                            break
-                        except (ValidationError, json.JSONDecodeError) as e:
-                            log.info("Agent response did not produce a valid card JSON. Prompting "
-                                     "agent to fix the JSON. Error: %s", str(e))
-                            user_input = ("The JSON you produced is not valid according to the "
-                                          "card schema. Please fix the JSON and only respond with "
-                                          "the corrected JSON. Do not include any explanations. "
-                                          "Here is the error message from the JSON validator: "
-                                          f"{str(e)}")
-                            continue
+                        response = run_session(
+                            agent=st.session_state.card_filler_agent,
+                            task=user_input,
+                            schema=schema,
+                            card_path=st.session_state.card.get_json_path()
+                        )
 
                 st.info(response)
 
