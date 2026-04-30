@@ -10,6 +10,16 @@ from src.curatedata.utils.helpers import load_config
 config = load_config()
 log = logging.getLogger("streamlit_app")
 
+def _on_dialog_dismiss():
+    _reset_card_widget_keys()
+    st.session_state.agent_dialog_just_closed = True
+    st.rerun()
+
+def _reset_card_widget_keys():
+    keys_to_clear = [k for k in st.session_state if k.startswith("data_editor_")]
+    for k in keys_to_clear:
+        del st.session_state[k]
+
 def get_dataset_snapshot(state):
     desc = state.report.table
     variables_desc = state.report.variables
@@ -70,7 +80,7 @@ def get_data_fields(state):
         for feature, vals in state.columns.items()
     ]
 
-@st.dialog("Card Filler Agent", width='medium')
+@st.dialog("Card Filler Agent", width='medium', on_dismiss=_on_dialog_dismiss)
 def card_filler_agent_dialog():
 
     with st.spinner("Saving card / Initializing agent..."):
@@ -108,24 +118,26 @@ def card_filler_agent_dialog():
         )
 
         if user_input:
+            st.session_state.agent_message_count += 1
             with st.chat_message("user"):
                 st.write(user_input)
 
             with st.chat_message("assistant"):
                 with st.spinner("Working on it..."):
-                    while True:
-                        with open(
-                                config["paths"]["schemas"]["card"],
-                                "r",
-                                encoding="utf-8"
-                            ) as f:
-                                schema = json.load(f)
-                        response = run_session(
-                            agent=st.session_state.card_filler_agent,
-                            task=user_input,
-                            schema=schema,
-                            card_path=st.session_state.card.get_json_path()
-                        )
+                    with open(
+                        config["paths"]["schemas"]["card"],
+                        "r",
+                        encoding="utf-8"
+                    ) as f:
+                        schema = json.load(f)
+                    response = run_session(
+                        agent=st.session_state.card_filler_agent,
+                        task=user_input,
+                        schema=schema,
+                        card_path=st.session_state.card.get_json_path()
+                    )
+                    with open(st.session_state.card.get_json_path(), "r", encoding="utf-8") as f:
+                        st.session_state.card_json = json.load(f)
 
                 st.info(response)
 
@@ -136,7 +148,6 @@ def card_filler_agent_dialog():
         if st.session_state.agent_session_history:
             if st.button("End session", key="end_agent_session"):
                 st.session_state.agent_session_ended = True
-        st.rerun()
     else:
         st.divider()
         st.markdown("**Session complete.** Optional feedback:")
@@ -144,19 +155,17 @@ def card_filler_agent_dialog():
             "Feedback (press Enter or leave blank to skip)",
             key="agent_feedback",
         )
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("Submit feedback", key="submit_agent_feedback"):
-                if feedback.strip():
-                    t.add_feedback.invoke({
-                        "feedback": feedback.strip(),
-                        "affected_paths": [],
-                        "action_taken": "User provided end-of-session feedback.",
-                    })
-                    st.success("✓ Feedback saved to the Data Card.")
-                st.rerun()
-        with col2:
-            if st.button("Close", key="close_agent_dialog"):
-                for key in ("card_filler_agent", "agent_session_history", "agent_session_ended"):
-                    st.session_state.pop(key, None)
-                st.rerun()
+        if st.button("Submit feedback", key="submit_agent_feedback"):
+            if feedback.strip():
+                t.add_feedback.invoke({
+                    "feedback": feedback.strip(),
+                    "affected_paths": [],
+                    "action_taken": "User provided end-of-session feedback.",
+                })
+                st.success("✓ Feedback saved to the Data Card.")
+            for key in ("card_filler_agent", "agent_session_history",
+                        "agent_session_ended", "agent_message_count"):
+                st.session_state.pop(key, None)
+            st.session_state.agent_dialog_just_closed = True
+            _reset_card_widget_keys()
+            st.rerun()

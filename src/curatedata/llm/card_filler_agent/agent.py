@@ -101,13 +101,16 @@ def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = 
             # Append the agent's last response + a correction request
             # so it has full context of what it did wrong
             last_agent_msg = result["messages"][-1]
-            messages = list(last_agent_msg) + [
-                HumanMessage(content=(
-                    f"The card JSON is now invalid. Validation error:\n{e}\n\n"
-                    "Please call set_card_field again to fix only the offending field(s). "
-                    "Do not rewrite the whole card."
-                ))
-            ]
+            messages = [
+                last_agent_msg,
+                HumanMessage(
+                    content=(
+                        f"The card JSON is now invalid. Validation error:\n{e}\n\n"
+                        "Please call set_card_field again to fix only the offending field(s). "
+                        "Do not rewrite the whole card."
+                        )
+                    )
+                ]
             if verbose:
                 print(f"Validation error, retrying... (attempt {n_try})\n{e}\n")
                 print(messages)
