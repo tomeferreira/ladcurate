@@ -24,6 +24,53 @@ def setup_simulated_federated():
         placeholder="Describe the context of this simulation..."
     )
 
+    if "columns" not in st.session_state.simulation_setup:
+        st.session_state.simulation_setup["columns"] = []
+
+    with st.expander("Features", expanded=True):
+        st.markdown(
+            "Add the features that the datasets will contain. "
+            "Additionally, provide a type, description and categories (when relevant)."
+        )
+        for col in st.session_state.simulation_setup["columns"]:
+            with st.expander(f"Feature: {col['name']}", expanded=False):
+                col["name"] = st.text_input(
+                    "Feature Name",
+                    value=col["name"],
+                    key=f"feature_name_{col['id']}"
+                )
+                col["type"] = st.selectbox(
+                    "Feature Type",
+                    ["Categorical", "Binary", "Continuous Real", "Continuous Integer"],
+                    key=f"feature_type_{col['id']}"
+                )
+                col["description"] = st.text_input(
+                    "Feature Description",
+                    value=col.get("description", ""),
+                    placeholder="Describe what this feature represents...",
+                    key=f"feature_desc_{col['id']}"
+                )
+
+                if col["type"] in ["Categorical", "Binary"]:
+                    col["categories"] = st.text_input(
+                        "Feature Categories",
+                        value=col.get("categories", ""),
+                        placeholder="List the categories for this feature "
+                                    "(e.g. 1=Healthy, 2=Patient)",
+                        key=f"feature_cats_{col['id']}"
+                    )
+        if st.button("Add Feature", type='secondary', width="stretch"):
+            st.session_state.simulation_setup["columns"].append(
+                {
+                    "name": f"Feature {len(st.session_state.simulation_setup['columns']) + 1}",
+                    "type": "Categorical",
+                    "description": "",
+                    "categories": "",
+                    "id": len(st.session_state.simulation_setup["columns"])
+                }
+            )
+            st.rerun()
+
     st.header("Simulated Federated Learning Environment Setup")
 
     with st.expander("Regional Nodes", expanded=True):

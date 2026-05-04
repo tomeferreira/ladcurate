@@ -107,50 +107,18 @@ def show_federated_sim():
         with tab_pattern:
             st.header("Data patterns")
             if "llm_patterns" not in st.session_state:
-                st.session_state.context_features = {
-                                                    "Age": {
-                                                        "type": "Continuous Integer",
-                                                        "description": "years"
-                                                    },
-                                                    "BMI": {
-                                                        "type": "Continuous Real",
-                                                        "description": "kg/m2"
-                                                    },
-                                                    "Glucose": {
-                                                        "type": "Continuous Integer",
-                                                        "description": "mg/dL"
-                                                    },
-                                                    "Insulin": {
-                                                        "type": "Continuous Real",
-                                                        "description": "µU/mL"
-                                                    },
-                                                    "HOMA": {
-                                                        "type":"Continuous Real",
-                                                        "description":""
-                                                    },
-                                                    "Leptin": {
-                                                        "type":"Continuous Real",
-                                                        "description":"(ng/mL)"
-                                                    },
-                                                    "Adiponectin": {
-                                                        "type":"Continuous Real",
-                                                        "description":"µg/mL"
-                                                    },
-                                                    "Resistin": {
-                                                        "type":"Continuous Real",
-                                                        "description":"ng/mL"
-                                                    },
-                                                    "MCP.1": {
-                                                        "type":"Continuous Real",
-                                                        "description":"pg/dL"
-                                                    },
-                                                    "Classification": {
-                                                        "type":"Binary",
-                                                        "description":"Target class, measures condition of patient",
-                                                        "categories": "1=Healthy controls, 2=Patients"
-                                                    }
-                                                }
                 with st.spinner("Getting expected patterns..."):
+                    if "context_features" not in st.session_state:
+                        context_features = [
+                            (
+                                f"{col["name"]} -> {col['type']} ({col['description']} {{{col['categories']}}})"
+                                if col["type"] in ["Categorical", "Binary"]
+                                else
+                                f"{col["name"]} -> {col['type']} ({col['description']})"
+                            )
+                            for col in st.session_state.simulation_setup["columns"]
+                        ]
+                        st.session_state.context_features = "; ".join(context_features)
                     st.session_state.llm_patterns = get_patterns(
                         dataset_name=st.session_state.simulation_setup["dataset_name"],
                         context={
