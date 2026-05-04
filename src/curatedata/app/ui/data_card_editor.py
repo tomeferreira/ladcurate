@@ -4818,8 +4818,8 @@ def show_reflections_on_data_tab():
         st.rerun()
 
 def show_data_card_editor():
-    # if st.session_state.pop("agent_dialog_just_closed", False):
-    #     st.rerun()
+    if st.session_state.pop("agent_dialog_just_closed", False):
+        st.rerun()
     col1, col2 = st.columns([0.8,0.2])
     with col1:
         st.title("Data Card Editor")

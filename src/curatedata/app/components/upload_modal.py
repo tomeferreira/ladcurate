@@ -50,12 +50,6 @@ def upload_modal():
             "}\n"
             "```"
         )
-        st.warning(
-            "There can only be one target variable. If multiple features are marked as target, "
-            "the first one will be used as the target and the others will be treated as regular "
-            "features. If no feature is marked as target, the system will choose the last feature "
-            "as the target variable by default."
-            )
 
         context_file = st.file_uploader(
             "Select a Context File",

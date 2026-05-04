@@ -106,7 +106,7 @@ def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = 
                 HumanMessage(
                     content=(
                         f"The card JSON is now invalid. Validation error:\n{e}\n\n"
-                        "Please call set_card_field again to fix only the offending field(s). "
+                        "Please call set_card_field again to fix only the wrongly formated field(s). "
                         "Do not rewrite the whole card."
                         )
                     )

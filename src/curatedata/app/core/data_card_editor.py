@@ -11,14 +11,13 @@ config = load_config()
 log = logging.getLogger("streamlit_app")
 
 def _on_dialog_dismiss():
-    _reset_card_widget_keys()
     st.session_state.agent_dialog_just_closed = True
     st.rerun()
 
 def _reset_card_widget_keys():
     keys_to_clear = [k for k in st.session_state if k.startswith("data_editor_")]
     for k in keys_to_clear:
-        del st.session_state[k]
+        st.session_state.pop(k, None)
 
 def get_dataset_snapshot(state):
     desc = state.report.table
@@ -83,6 +82,16 @@ def get_data_fields(state):
 @st.dialog("Card Filler Agent", width='medium', on_dismiss=_on_dialog_dismiss)
 def card_filler_agent_dialog():
 
+    # --- Load JSON Card Schema ---
+    with open(
+        config["paths"]["schemas"]["card"],
+        "r",
+        encoding="utf-8"
+    ) as f:
+        schema = json.load(f)
+
+    # --- Logic start ---
+
     with st.spinner("Saving card / Initializing agent..."):
         st.session_state.card.save_json(st.session_state.card_json)
         if "card_filler_agent" not in st.session_state:
@@ -104,6 +113,7 @@ def card_filler_agent_dialog():
 
     st.write("This agent will attempt to fill in missing fields in the Data Card "
             "based on the current contents of the card and the dataset statistics.")
+
     for turn in st.session_state.agent_session_history:
         with st.chat_message("user"):
             st.write(turn["user"])
@@ -124,12 +134,6 @@ def card_filler_agent_dialog():
 
             with st.chat_message("assistant"):
                 with st.spinner("Working on it..."):
-                    with open(
-                        config["paths"]["schemas"]["card"],
-                        "r",
-                        encoding="utf-8"
-                    ) as f:
-                        schema = json.load(f)
                     response = run_session(
                         agent=st.session_state.card_filler_agent,
                         task=user_input,
@@ -155,7 +159,7 @@ def card_filler_agent_dialog():
             "Feedback (press Enter or leave blank to skip)",
             key="agent_feedback",
         )
-        if st.button("Submit feedback", key="submit_agent_feedback"):
+        if st.button("Submit feedback", key="submit_agent_feedback", width='stretch'):
             if feedback.strip():
                 t.add_feedback.invoke({
                     "feedback": feedback.strip(),
