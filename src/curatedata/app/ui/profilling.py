@@ -4,18 +4,17 @@ import matplotlib.pyplot as plt
 import logging
 import pandas as pd
 
-from helpers import handle_dataset_rollback
 from core.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns,
                             find_undetected_patterns, get_numeric_feature_stats,
                             get_categorical_feature_stats, create_feature_histogram,
                             create_interactions_plot, generate_missing_data_figure,
                             get_automatic_problems)
 from components.create_samples_modal import create_samples_modal
+from components.patterns import get_patterns_html
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 from src.curatedata.llm.prompt_problems import get_data_problems
-from src.curatedata.utils.helpers import get_numeric_features
+from src.curatedata.utils.helpers import get_numeric_features, load_config, sort_patterns_by_occurrence
 from src.curatedata.plotting.patterns import plot_pattern_ranges
-from src.curatedata.utils.helpers import load_config
 
 log = logging.getLogger("streamlit_app")
 config = load_config()
@@ -72,13 +71,7 @@ def _delete_pattern(
     return dataset
 
 def _format_context_checking(context_checking_results: list[dict]) -> None:
-
-    occurrence_order = {"COMMON": 0, "UNCOMMON": 1, "RARE": 2}
-
-    sorted_items = sorted(
-        context_checking_results,
-        key=lambda item: occurrence_order[item["occurrence"]]
-    )
+    sorted_items = sort_patterns_by_occurrence(context_checking_results)
 
     found = [item for item in sorted_items if item["matching_rows"]]
     not_found = [item for item in sorted_items if not item["matching_rows"]]
@@ -127,74 +120,10 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
                     ):
                         create_samples_modal(pattern=pattern)
 
-                # --- Occurrence badge + details ---
-                if pattern["occurrence"] == "COMMON":
-                    color = "#2ca24c"
-                elif pattern["occurrence"] == "UNCOMMON":
-                    color = "#e6a23c"
-                elif pattern["occurrence"] == "RARE":
-                    color = "#e83838"
-                else:
-                    raise ValueError(f"Unknown occurrence type: {pattern['occurrence']}")
-
-                features_items = "".join(
-                    f"<li>{format_feature(name, val)}</li>"
-                    for name, val in pattern["features"].items()
-                )
-
-                html = (
-                    "<div style='display: flex; align-items: center; gap: 20px;'>"
-
-                    # Badge
-                    f"<div style='"
-                    f"min-width: 120px; height: 120px; "
-                    f"border: 4px solid {color}; border-radius: 50%;"
-                    f"display: flex; align-items: center; justify-content: center;"
-                    f"color: {color}; font-weight: bold; font-size: 20px;'>"
-                    f"{pattern['occurrence']}"
-                    f"</div>"
-
-                    # Details
-                    "<div style='display: flex; flex-direction: column; gap: 4px;'>"
-                    f"<p style='margin: 0;'>Count: {pattern['count']}</p>"
-                    f"<p style='margin: 0;'>Percentage: {round(pattern['percentage'], 2)}%</p>"
-                    "<p style='margin: 0;'>Features:</p>"
-                    f"<ul style='margin: 0;'>{features_items}</ul>"
-                    "</div>"
-
-                    "</div>"
-                )
-
-                # --- Matching rows table ---
-                if pattern["matching_rows"]:
-                    headers = pattern["matching_rows"][0].keys()
-                    table_html = (
-                        "<details style='margin-top: 12px;'>"
-                        "<summary style='cursor: pointer; font-weight: bold;'>"
-                        "Matching Rows (up to 5)</summary>"
-                        "<table style='border-collapse: collapse; "
-                        "margin-top: 6px; font-size: 13px;'>"
-                        "<tr>"
-                    )
-                    for col in headers:
-                        table_html += (
-                            f"<th style='border: 1px solid #555; "
-                            f"padding: 4px 10px; text-align: left;"
-                            f"background-color: #2a2a2a;'>{col}</th>"
-                        )
-                    table_html += "</tr>"
-                    for row in pattern["matching_rows"]:
-                        table_html += "<tr>"
-                        for val in row.values():
-                            table_html += "<td style='border: 1px solid #555;"
-                            table_html += f"padding: 4px 10px;'>{val}</td>"
-                        table_html += "</tr>"
-                    table_html += "</table></details>"
-                    html += table_html
+                with html_col:
+                    st.markdown(get_patterns_html(pattern, after_search=True), unsafe_allow_html=True)
 
                 counter+=1
-
-                html_col.markdown(html, unsafe_allow_html=True)
 
 def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
     key = f"{i}_pattern_{j}"
@@ -554,7 +483,7 @@ def render_patterns():
         )
 
     _format_context_checking(state.context_report)
-    st.markdown("---")
+    st.divider()
     st.markdown("### Searching for Undetected Patterns")
 
     operation_df = st.session_state.df.copy().fillna(-9999)
@@ -844,7 +773,7 @@ def show_profiling():
         render_duplicate_rows()
     with sample_tab:
         render_sample_data()
-    with problems_tab:
-        render_problems()
+    # with problems_tab:
+    #     render_problems()
     with patterns_tab:
         render_patterns()

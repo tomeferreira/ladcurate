@@ -38,3 +38,11 @@ def get_numeric_features(df: pd.DataFrame, dtype: dict | None = None) -> list[st
     categorical = set(get_categorical_features(df, dtype=dtype))
     numeric = df.select_dtypes(include=["number"]).columns
     return [col for col in numeric if col not in categorical]
+
+def sort_patterns_by_occurrence(context_checking_results):
+    occurrence_order = {"COMMON": 0, "UNCOMMON": 1, "RARE": 2}
+
+    return sorted(
+        context_checking_results,
+        key=lambda item: occurrence_order[item["occurrence"]]
+    )
