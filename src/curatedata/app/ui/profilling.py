@@ -541,7 +541,6 @@ def render_patterns():
                     "Features": st.session_state.context_features
                 },
                 logger = st.session_state.logger,
-                report = st.session_state.report_str,
                 dataset = st.session_state.df
             )
             state.llm_patterns = llm_patterns

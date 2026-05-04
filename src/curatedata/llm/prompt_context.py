@@ -21,8 +21,7 @@ def get_context_patterns(
           dataset_name: str,
           context: dict,
           logger: RunLogger,
-          temperature = 0.1,
-          report: str | None = None,
+          temperature = 0,
           verbose: bool = False,
           max_retries: int = 5
     ) -> dict:
@@ -35,17 +34,10 @@ def get_context_patterns(
     user_prompt = Template(user_prompt_template)
     system_prompt = Template(system_prompt_template).render()
 
-    if report is not None:
-        user_prompt = user_prompt.render(
-            context=context["Context"],
-            features=context["Features"],
-            report=report
-        )
-    else:
-        user_prompt = user_prompt.render(
-            context=context["Context"],
-            features=context["Features"]
-        )
+    user_prompt = user_prompt.render(
+        context=context["Context"],
+        features=context["Features"]
+    )
 
     pattern_schema_path = config["paths"]["schemas"]["pattern"]
     with open(pattern_schema_path, "r", encoding="utf-8") as f:
@@ -154,6 +146,5 @@ if __name__ == "__main__":
         "bccoimbra",
         context,
         logger,
-        report=None,
         verbose=True
     )

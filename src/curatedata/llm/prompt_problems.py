@@ -29,7 +29,7 @@ def get_data_problems(
           dataset_name: str,
           context: dict,
           logger: RunLogger,
-          temperature: float = 0.1,
+          temperature: float = 0,
           report: str | None = None,
           verbose: bool = False,
           max_retries: int = 5

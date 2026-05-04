@@ -22,7 +22,7 @@ def create_samples(
         columns: list[str],
         num_samples: int,
         logger: RunLogger,
-        temperature = 0.1,
+        temperature = 0,
         verbose: bool = False,
         max_retries: int = 5
     ) -> pd.DataFrame:

@@ -4,7 +4,6 @@ import plotly.express as px
 import pandas as pd
 import missingno as msno
 from sklearn.cluster import HDBSCAN, DBSCAN, OPTICS
-from sklearn.tree import DecisionTreeClassifier
 
 from src.curatedata.llm.prompt_context import get_context_patterns
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset, get_not_detected_patterns
@@ -51,15 +50,13 @@ def generate_context_patterns(
         dataset_name: str,
         context: dict,
         logger: RunLogger,
-        report: str,
         dataset: pd.DataFrame
     ) -> tuple[dict, list]:
     llm_patterns = get_context_patterns(
         llm_model=llm_model,
         dataset_name=dataset_name,
         context=context,
-        logger=logger,
-        report=report
+        logger=logger
     )
 
     context_report = search_patterns_in_dataset(

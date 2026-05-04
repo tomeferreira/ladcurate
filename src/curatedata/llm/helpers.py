@@ -31,7 +31,7 @@ def static_llm_call(
             llm_model: str,
             system_prompt: str,
             user_prompt: str,
-            temperature: float = 0.1
+            temperature: float = 0
         ) -> str:
     llm = ChatOpenAI(
         model=llm_model,
