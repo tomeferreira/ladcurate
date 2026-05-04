@@ -164,7 +164,7 @@ if __name__ == "__main__":
         dataset_name="bccoimbra",
         context=dataset_info,
         logger=logger,
-        temperature=0.1,
+        temperature=0,
         report=report,
         verbose=True
     )

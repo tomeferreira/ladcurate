@@ -1,4 +1,5 @@
 *.pyc
+*.log
 .env
 save_datasets.py
 .coverage

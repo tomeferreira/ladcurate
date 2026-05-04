@@ -2,6 +2,7 @@ paths:
   prompts:
     advisor_system: "src\\curatedata\\resources\\prompts\\agents\\advisor\\system_prompt.txt"
     advisor_user: "src\\curatedata\\resources\\prompts\\agents\\advisor\\user_prompt.txt"
+    card_filler_role: "src\\curatedata\\resources\\prompts\\agents\\card_filler\\role.md"
     check_card_system: "src\\curatedata\\resources\\prompts\\check_card\\system_prompt.txt"
     check_card_user: "src\\curatedata\\resources\\prompts\\check_card\\user_prompt.txt"
     compare_cards_system: "src\\curatedata\\resources\\prompts\\compare_cards\\system_prompt.txt"
@@ -27,5 +28,6 @@ llm_agents:
   problems: "openai/gpt-oss-120b:free"
   pattern: "openai/gpt-oss-120b:free"
   generate_samples: "arcee-ai/trinity-large-preview:free"
+  card_filler: "openai/gpt-oss-120b:free"
 imputation:
   n_jobs: 1

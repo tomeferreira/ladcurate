@@ -1,5 +1,23 @@
+import json
+import logging
 import streamlit as st
 
+
+from src.curatedata.llm.card_filler_agent.agent import make_agent, run_session
+import src.curatedata.llm.card_filler_agent.tools as t
+from src.curatedata.utils.helpers import load_config
+
+config = load_config()
+log = logging.getLogger("streamlit_app")
+
+def _on_dialog_dismiss():
+    st.session_state.agent_dialog_just_closed = True
+    st.rerun()
+
+def _reset_card_widget_keys():
+    keys_to_clear = [k for k in st.session_state if k.startswith("data_editor_")]
+    for k in keys_to_clear:
+        st.session_state.pop(k, None)
 
 def get_dataset_snapshot(state):
     desc = state.report.table
@@ -60,3 +78,98 @@ def get_data_fields(state):
         }
         for feature, vals in state.columns.items()
     ]
+
+@st.dialog("Card Filler Agent", width='medium', on_dismiss=_on_dialog_dismiss)
+def card_filler_agent_dialog():
+
+    # --- Load JSON Card Schema ---
+    with open(
+        config["paths"]["schemas"]["card"],
+        "r",
+        encoding="utf-8"
+    ) as f:
+        schema = json.load(f)
+
+    # --- Logic start ---
+
+    with st.spinner("Saving card / Initializing agent..."):
+        st.session_state.card.save_json(st.session_state.card_json)
+        if "card_filler_agent" not in st.session_state:
+            st.session_state.card_filler_agent = make_agent(
+                card_path=st.session_state.card.get_json_path(),
+                report=st.session_state.report_str,
+                logger=st.session_state.logger,
+                verbose=True
+            )
+
+    if "agent_message_count" not in st.session_state:
+        st.session_state.agent_message_count = 0
+
+    if "agent_session_history" not in st.session_state:
+        st.session_state.agent_session_history = []
+
+    if "agent_session_ended" not in st.session_state:
+        st.session_state.agent_session_ended = False
+
+    st.write("This agent will attempt to fill in missing fields in the Data Card "
+            "based on the current contents of the card and the dataset statistics.")
+
+    for turn in st.session_state.agent_session_history:
+        with st.chat_message("user"):
+            st.write(turn["user"])
+        with st.chat_message("assistant"):
+            st.info(turn["agent"])
+
+    if not st.session_state.agent_session_ended:
+        user_input = st.chat_input(
+            "Message the agent…" if st.session_state.agent_message_count !=0
+            else "Fill in all missing fields in the Data Card based on the current information.",
+            key="agent_chat_input",
+        )
+
+        if user_input:
+            st.session_state.agent_message_count += 1
+            with st.chat_message("user"):
+                st.write(user_input)
+
+            with st.chat_message("assistant"):
+                with st.spinner("Working on it..."):
+                    response = run_session(
+                        agent=st.session_state.card_filler_agent,
+                        task=user_input,
+                        schema=schema,
+                        card_path=st.session_state.card.get_json_path()
+                    )
+                    with open(st.session_state.card.get_json_path(), "r", encoding="utf-8") as f:
+                        st.session_state.card_json = json.load(f)
+
+                st.info(response)
+
+            st.session_state.agent_session_history.append(
+                {"user": user_input, "agent": response}
+            )
+
+        if st.session_state.agent_session_history:
+            if st.button("End session", key="end_agent_session"):
+                st.session_state.agent_session_ended = True
+    else:
+        st.divider()
+        st.markdown("**Session complete.** Optional feedback:")
+        feedback = st.text_area(
+            "Feedback (press Enter or leave blank to skip)",
+            key="agent_feedback",
+        )
+        if st.button("Submit feedback", key="submit_agent_feedback", width='stretch'):
+            if feedback.strip():
+                t.add_feedback.invoke({
+                    "feedback": feedback.strip(),
+                    "affected_paths": [],
+                    "action_taken": "User provided end-of-session feedback.",
+                })
+                st.success("✓ Feedback saved to the Data Card.")
+            for key in ("card_filler_agent", "agent_session_history",
+                        "agent_session_ended", "agent_message_count"):
+                st.session_state.pop(key, None)
+            st.session_state.agent_dialog_just_closed = True
+            _reset_card_widget_keys()
+            st.rerun()
