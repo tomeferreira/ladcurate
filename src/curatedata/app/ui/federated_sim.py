@@ -145,7 +145,7 @@ def show_federated_sim():
             show_data_issues(node)
         elif st.session_state.page == "Data Card Editor":
             log.info("[General] Showing data card editor page.")
-            show_data_card_editor()
+            show_data_card_editor(node)
         elif st.session_state.page == "Data Card":
             log.info("[General] Showing data card page.")
             show_data_card()

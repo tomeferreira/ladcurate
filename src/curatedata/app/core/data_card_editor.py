@@ -80,7 +80,7 @@ def get_data_fields(state):
     ]
 
 @st.dialog("Card Filler Agent", width='medium', on_dismiss=_on_dialog_dismiss)
-def card_filler_agent_dialog():
+def card_filler_agent_dialog(state):
 
     # --- Load JSON Card Schema ---
     with open(
@@ -93,65 +93,65 @@ def card_filler_agent_dialog():
     # --- Logic start ---
 
     with st.spinner("Saving card / Initializing agent..."):
-        st.session_state.card.save_json(st.session_state.card_json)
-        if "card_filler_agent" not in st.session_state:
-            st.session_state.card_filler_agent = make_agent(
-                card_path=st.session_state.card.get_json_path(),
-                report=st.session_state.report_str,
-                logger=st.session_state.logger,
+        state["card"].save_json(state["card_json"])
+        if "card_filler_agent" not in state:
+            state["card_filler_agent"] = make_agent(
+                card_path=state["card"].get_json_path(),
+                report=state["report_str"],
+                logger=state["logger"],
                 verbose=True
             )
 
-    if "agent_message_count" not in st.session_state:
-        st.session_state.agent_message_count = 0
+    if "agent_message_count" not in state:
+        state["agent_message_count"] = 0
 
-    if "agent_session_history" not in st.session_state:
-        st.session_state.agent_session_history = []
+    if "agent_session_history" not in state:
+        state["agent_session_history"] = []
 
-    if "agent_session_ended" not in st.session_state:
-        st.session_state.agent_session_ended = False
+    if "agent_session_ended" not in state:
+        state["agent_session_ended"] = False
 
     st.write("This agent will attempt to fill in missing fields in the Data Card "
             "based on the current contents of the card and the dataset statistics.")
 
-    for turn in st.session_state.agent_session_history:
+    for turn in state["agent_session_history"]:
         with st.chat_message("user"):
             st.write(turn["user"])
         with st.chat_message("assistant"):
             st.info(turn["agent"])
 
-    if not st.session_state.agent_session_ended:
+    if not state["agent_session_ended"]:
         user_input = st.chat_input(
-            "Message the agent…" if st.session_state.agent_message_count !=0
+            "Message the agent…" if state["agent_message_count"] !=0
             else "Fill in all missing fields in the Data Card based on the current information.",
             key="agent_chat_input",
         )
 
         if user_input:
-            st.session_state.agent_message_count += 1
+            state["agent_message_count"] += 1
             with st.chat_message("user"):
                 st.write(user_input)
 
             with st.chat_message("assistant"):
                 with st.spinner("Working on it..."):
                     response = run_session(
-                        agent=st.session_state.card_filler_agent,
+                        agent=state["card_filler_agent"],
                         task=user_input,
                         schema=schema,
-                        card_path=st.session_state.card.get_json_path()
+                        card_path=state["card"].get_json_path()
                     )
-                    with open(st.session_state.card.get_json_path(), "r", encoding="utf-8") as f:
-                        st.session_state.card_json = json.load(f)
+                    with open(state["card"].get_json_path(), "r", encoding="utf-8") as f:
+                        state["card_json"] = json.load(f)
 
                 st.info(response)
 
-            st.session_state.agent_session_history.append(
+            state["agent_session_history"].append(
                 {"user": user_input, "agent": response}
             )
 
-        if st.session_state.agent_session_history:
+        if state["agent_session_history"]:
             if st.button("End session", key="end_agent_session"):
-                st.session_state.agent_session_ended = True
+                state["agent_session_ended"] = True
     else:
         st.divider()
         st.markdown("**Session complete.** Optional feedback:")
@@ -169,7 +169,7 @@ def card_filler_agent_dialog():
                 st.success("✓ Feedback saved to the Data Card.")
             for key in ("card_filler_agent", "agent_session_history",
                         "agent_session_ended", "agent_message_count"):
-                st.session_state.pop(key, None)
+                state.pop(key, None)
             st.session_state.agent_dialog_just_closed = True
             _reset_card_widget_keys()
             st.rerun()

@@ -235,17 +235,17 @@ def fill_transformation_for_card(
     ):
     if transformation_name not in state["card_json"]["transformations"]["synopsis"]["types_applied"]:
         state["card_json"]["transformations"]["synopsis"]["types_applied"].append(transformation_name)
-        if "transformation_type_options" not in st.session_state:
-            st.session_state.transformation_type_options = []
-        if transformation_name not in st.session_state.transformation_type_options:
-            st.session_state.transformation_type_options.append(transformation_name)
+        if "transformation_type_options" not in state:
+            state["transformation_type_options"] = []
+        if transformation_name not in state["transformation_type_options"]:
+            state["transformation_type_options"].append(transformation_name)
     ###
     ###Fields Transformed e Libraries and methods
     ###
     if transformation_key not in state["card_json"]["transformations"]["breakdown"].keys():
-        if "custom_transformations" not in st.session_state:
-            st.session_state.custom_transformations = []
-        st.session_state.custom_transformations.append(transformation_key)
+        if "custom_transformations" not in state:
+            state["custom_transformations"] = []
+        state["custom_transformations"].append(transformation_key)
         state["card_json"]["transformations"]["breakdown"][transformation_key] = make_dictionary_for_custom_transformation()
 
     if fields_transformed is not None:
