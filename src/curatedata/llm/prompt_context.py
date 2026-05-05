@@ -23,6 +23,7 @@ def get_context_patterns(
           logger: RunLogger,
           temperature = 0,
           verbose: bool = False,
+          path: str | None = None,
           max_retries: int = 5
     ) -> dict:
 
@@ -127,7 +128,7 @@ def get_context_patterns(
         "type": "initial"
     }
 
-    logger.log_step_json_report(step="patterns", report=log)
+    logger.log_step_json_report(step="patterns", path=path, report=log)
 
     return data_dict
 

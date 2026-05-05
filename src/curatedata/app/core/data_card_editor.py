@@ -27,8 +27,8 @@ def get_dataset_snapshot(state):
         "number_of_rows": str(desc["n"]),
         "number_of_features": str(desc["n_var"]),
         "number_of_classes": 
-            str(variables_desc[st.session_state.df.columns[-1]]["n_distinct"]) \
-            if variables_desc[st.session_state.df.columns[-1]]["type"] in ["Categorical", "Binary"]\
+            str(variables_desc[st.session_state.dataset.columns[-1]]["n_distinct"]) \
+            if variables_desc[st.session_state.dataset.columns[-1]]["type"] in ["Categorical", "Binary"]\
             else "N/A",
         "missing_values_count": str(desc["n_cells_missing"]),
         "missing_values_percentage": str(round(desc["p_cells_missing"] * 100, 3)),

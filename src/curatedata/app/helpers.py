@@ -32,10 +32,10 @@ def handle_dataset_rollback(version_num: int):
     state.pop("undetected_patterns", None)
     state.pop("context_report", None)
     state.pop("method_chosen_and_params", None)
-    state.df = state.logger.load_dataset_version(version_num)
+    state.dataset = state.logger.load_dataset_version(version_num)
     #### TEMP Solution (Idealmente davamos load do report da versão correspondente)
     report, state.report_str = get_ydataprofiling_report_summary(
-        state.df,
+        state.dataset,
         schema = {
             key: "categorical" if col["type"] in ["Categorical", "Binary"]
                 else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
@@ -66,7 +66,7 @@ def handle_dataset_change(reset_report: bool = True, dataset_changed: bool = Tru
         state.pop("report", None)
         state.pop("report_str", None)
         report, state.report_str = get_ydataprofiling_report_summary(
-            state.df,
+            state.dataset,
             schema = {
                 key: "categorical" if col["type"] in ["Categorical", "Binary"]
                     else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]

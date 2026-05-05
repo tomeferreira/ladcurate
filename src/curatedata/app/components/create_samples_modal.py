@@ -50,7 +50,7 @@ def create_samples_modal(
                         "Features": st.session_state.context_features
                     },
                 report=state.report_str,
-                columns=state.df.columns.tolist(),
+                columns=state.dataset.columns.tolist(),
                 num_samples=num_samples,
                 logger=state.logger,
                 temperature=0,
@@ -67,11 +67,11 @@ def create_samples_modal(
             if st.button("Accept Samples"):
                 with st.spinner("Adding samples to dataset..."):
                     log.info("Accepting samples and adding to dataset.")
-                    state.df = pd.concat([state.df, state.generated_samples], ignore_index=True)
-                st.dataframe(state.df)
+                    state.dataset = pd.concat([state.dataset, state.generated_samples], ignore_index=True)
+                st.dataframe(state.dataset)
                 st.success(f"Added {len(state.generated_samples)} samples to the dataset.")
                 state.pop("generated_samples", None)
-                state.logger.save_dataset_version(state.df, "after_adding_samples")
+                state.logger.save_dataset_version(state.dataset, "after_adding_samples")
                 log.info("Logged new dataset version after adding samples.")
                 handle_dataset_change(reset_report=True)
         with col2:

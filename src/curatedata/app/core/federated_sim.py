@@ -13,5 +13,6 @@ def get_patterns(
         llm_model=config["llm_agents"]["pattern"],
         dataset_name=dataset_name,
         context=context,
-        logger=st.session_state.logger
+        path="patterns.json",
+        logger=st.session_state.simulation_setup["general_logger"]
     )

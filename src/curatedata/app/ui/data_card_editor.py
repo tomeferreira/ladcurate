@@ -2373,11 +2373,11 @@ def show_example_of_data_points_tab():
 
     with st.expander("Data Point(s)", expanded=True):
 
-        df = state.df
+        df = state.dataset
         options = [None] + list(df.index)
 
         st.dataframe(
-            state.df,
+            state.dataset,
             width='stretch'
         )
 

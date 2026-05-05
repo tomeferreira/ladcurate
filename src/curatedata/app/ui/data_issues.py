@@ -49,7 +49,7 @@ def _set_parameters_for_method(method, imbal:int | None = None, function:str = '
             "k_neighbors": {
                 "default": 5,
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": st.session_state.dataset.shape[0],
                 "step": 1,
                 "can_be_none": False
             },
@@ -64,14 +64,14 @@ def _set_parameters_for_method(method, imbal:int | None = None, function:str = '
             "k_neighbors": {
                 "default": 5,
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": st.session_state.dataset.shape[0],
                 "step": 1,
                 "can_be_none": False
             },
             "n_neighbors": {
                 "default": 3,
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": st.session_state.dataset.shape[0],
                 "step": 1,
                 "can_be_none": False
             },
@@ -91,7 +91,7 @@ def _set_parameters_for_method(method, imbal:int | None = None, function:str = '
             "k_neighbors": {
                 "default": 5,
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": st.session_state.dataset.shape[0],
                 "step": 1,
                 "can_be_none": False
             },
@@ -106,14 +106,14 @@ def _set_parameters_for_method(method, imbal:int | None = None, function:str = '
             "k_neighbors": {
                 "default": 5,
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": st.session_state.dataset.shape[0],
                 "step": 1,
                 "can_be_none": False
             },
             "m_neighbors": {
                 "default": 10,
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": st.session_state.dataset.shape[0],
                 "step": 1,
                 "can_be_none": False
             },
@@ -193,7 +193,7 @@ def _set_parameters_for_method(method, imbal:int | None = None, function:str = '
             "n_neighbors": {
                 "default": 5,
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": st.session_state.dataset.shape[0],
                 "step": 1,
                 "can_be_none": False
             },
@@ -316,7 +316,7 @@ def _render_target_and_method_selectors(categorical_features):
     if len(categorical_features) == 1:
         st.info("Only one categorical feature detected. Assuming it is the target variable.")
         st.session_state.imb_target_col = categorical_features[0]
-    if st.session_state.df.isna().sum().sum() > 0:
+    if st.session_state.dataset.isna().sum().sum() > 0:
         st.info("Please address missing data issues before oversampling.")
     
     col1, col2 = st.columns(2)
@@ -374,7 +374,7 @@ def _render_imbalance_summary(target_info):
 
 
 def _check_missing_values_guard():
-    has_missing = st.session_state.df.isna().sum().sum() > 0
+    has_missing = st.session_state.dataset.isna().sum().sum() > 0
     already_confirmed = st.session_state.get("oversample") or "oversampled_df" in st.session_state
     if has_missing and not already_confirmed:
         st.warning(
@@ -390,7 +390,7 @@ def _check_missing_values_guard():
 
 def _run_oversampling(target_col, method, categorical_features):
     with st.spinner("Oversampling data..."):
-        df = st.session_state.df.copy()
+        df = st.session_state.dataset.copy()
         sentinels = {}
 
         if st.session_state.get("oversample"):
@@ -430,7 +430,7 @@ def _render_oversampled_result():
     with col1:
         if st.button("Accept Oversampled Data"):
             with st.spinner("Accepting..."):
-                st.session_state.df = st.session_state.oversampled_df
+                st.session_state.dataset = st.session_state.oversampled_df
                 st.session_state.pop("oversampled_df", None)
                 st.session_state.changed = True
                 log.info("[Data Issues] Oversampled data accepted.")
@@ -454,7 +454,7 @@ def _render_oversampled_result():
 def show_missing_data():
     st.subheader("Missing Data")
 
-    if st.session_state.df.isnull().sum().sum() == 0:
+    if st.session_state.dataset.isnull().sum().sum() == 0:
         st.success("No missing data detected in the dataset.")
         return
 
@@ -512,7 +512,7 @@ def show_missing_data():
             log.info("[Data Issues] Imputing missing values for features: %s", columns_to_impute)
             try:
                 state.imputed_df = impute_missing_values(
-                    df=state.df,
+                    df=state.dataset,
                     features_to_impute=columns_to_impute,
                     imputation_method=method,
                     params=state.get("imputation_parameters", {})
@@ -529,7 +529,7 @@ def show_missing_data():
         col1, col2 = st.columns(2)
         with col1:
             if st.button("Accept Imputed Data"):
-                state.df = state.imputed_df
+                state.dataset = state.imputed_df
                 state.pop("imputed_df", None)
                 log.info("[Data Issues] Missing values imputed successfully.")
                 state.changed = True
@@ -550,7 +550,7 @@ def show_imbalanced_data():
     st.subheader("Imbalanced Data")
 
     categorical_features = get_categorical_features(
-        st.session_state.df,
+        st.session_state.dataset,
         dtype=st.session_state.columns
     )
 

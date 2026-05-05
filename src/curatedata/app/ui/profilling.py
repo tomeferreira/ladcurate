@@ -105,7 +105,7 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
                         key=f"remove_{counter}",
                         help="Remove samples matching this pattern"
                     ):
-                        _delete_pattern(st.session_state.df, pattern)
+                        _delete_pattern(st.session_state.dataset, pattern)
                         st.session_state.context_report = _ignore_pattern(
                             st.session_state.context_report,
                             pattern
@@ -158,7 +158,7 @@ def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
                 key=f"{i}_remove_{j}",
                 help="Remove samples matching this pattern"
             ):
-                _delete_pattern(st.session_state.df, pattern)
+                _delete_pattern(st.session_state.dataset, pattern)
                 st.session_state.undetected_patterns = _ignore_undetected_pattern(
                     st.session_state.undetected_patterns,
                     pattern
@@ -197,13 +197,13 @@ def _undetected_pattern_config_modal():
             "min_cluster_size": {
                 "default": 5,
                 "min": 2,
-                "max": st.session_state.df.shape[0],
+                "max": st.session_state.dataset.shape[0],
                 "can_be_none": False
             },
             "min_samples": {
                 "default": None,
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": st.session_state.dataset.shape[0],
                 "can_be_none": True
             },
             "cluster_selection_epsilon": {
@@ -216,7 +216,7 @@ def _undetected_pattern_config_modal():
             "max_cluster_size": {
                 "default": None,
                 "min": 2,
-                "max": st.session_state.df.shape[0],
+                "max": st.session_state.dataset.shape[0],
                 "can_be_none": True
             },
             "metric": {
@@ -265,7 +265,7 @@ def _undetected_pattern_config_modal():
             "min_samples": {
                 "default": "min_samples",
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": st.session_state.dataset.shape[0],
                 "can_be_none": False
             },
             "metric": {
@@ -298,7 +298,7 @@ def _undetected_pattern_config_modal():
             "min_samples": {
                 "default": 5,
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": st.session_state.dataset.shape[0],
                 "can_be_none": False
             },
             "max_eps": {
@@ -470,7 +470,7 @@ def render_patterns():
                     "Features": st.session_state.context_features
                 },
                 logger = st.session_state.logger,
-                dataset = st.session_state.df
+                dataset = st.session_state.dataset
             )
             state.llm_patterns = llm_patterns
             state.context_report = context_report
@@ -479,14 +479,14 @@ def render_patterns():
     if "context_report" not in state:
         state.context_report = search_patterns_in_dataset(
             state.llm_patterns["patterns"],
-            state.df.copy()
+            state.dataset.copy()
         )
 
     _format_context_checking(state.context_report)
     st.divider()
     st.markdown("### Searching for Undetected Patterns")
 
-    operation_df = st.session_state.df.copy().fillna(-9999)
+    operation_df = st.session_state.dataset.copy().fillna(-9999)
 
     if "method_chosen_and_params" not in st.session_state:
         st.session_state.method_chosen_and_params = {
@@ -606,11 +606,11 @@ def render_problems():
         st.session_state.pop("problems_report", None)
         st.rerun()
 
-def render_overview():
+def render_overview(state):
 
     log.info("[Data Profiling] Rendering dataset overview.")
 
-    desc = st.session_state.report.table
+    desc = state["report"].table
     overview_data, variable_data = get_overview(desc)
 
     col1, col2 = st.columns(2)
@@ -641,13 +641,13 @@ def render_overview():
 
     log.info("[Data Profiling] Dataset overview rendered.")
 
-def render_features():
+def render_features(state):
 
     log.info("[Data Profiling] Rendering feature statistics.")
 
     st.markdown("### Feature Statistics")
-    desc = st.session_state.report.variables
-    df = st.session_state.df
+    desc = state["report"].variables
+    df = state["dataset"]
 
     for feature, stats in desc.items():
         st.markdown(f"#### {feature}")
@@ -668,12 +668,12 @@ def render_features():
 
     log.info("[Data Profiling] Feature statistics rendered.")
 
-def render_interactions():
+def render_interactions(state):
     log.info("[Data Profiling] Rendering feature interactions.")
 
     st.markdown("### Feature Interactions")
 
-    numeric_cols = get_numeric_features(st.session_state.df)
+    numeric_cols = get_numeric_features(state["dataset"])
     if len(numeric_cols) < 2:
         st.warning("Need at least 2 numeric features for interaction plots.")
         return
@@ -682,26 +682,26 @@ def render_interactions():
     feature1 = c1.selectbox("Feature 1", numeric_cols, index=0)
     feature2 = c2.selectbox("Feature 2", numeric_cols, index=1)
 
-    fig = create_interactions_plot(st.session_state.df, feature1, feature2)
+    fig = create_interactions_plot(state["dataset"], feature1, feature2)
     st.plotly_chart(fig, width="stretch")
 
     log.info("[Data Profiling] Feature interactions rendered.")
 
-def render_correlations():
+def render_correlations(state):
     log.info("[Data Profiling] Rendering correlations.")
 
     st.markdown("### Correlations")
-    fig = create_correlation_heatmap(st.session_state.report.correlations["auto"])
+    fig = create_correlation_heatmap(state["report"].correlations["auto"])
     st.pyplot(fig)
     plt.close(fig)
 
     log.info("[Data Profiling] Correlations rendered.")
 
-def render_missing_data():
+def render_missing_data(state):
     log.info("[Data Profiling] Rendering missing data analysis.")
 
     st.markdown("### Missing Data Analysis")
-    df = st.session_state.df
+    df = state["dataset"]
 
     if df.isnull().sum().sum() == 0:
         st.success("No missing data found in this dataset.")
@@ -728,12 +728,12 @@ def render_missing_data():
 
     log.info("[Data Profiling] Missing data analysis rendered.")
 
-def render_duplicate_rows():
+def render_duplicate_rows(state):
     log.info("[Data Profiling] Rendering duplicate rows analysis.")
 
     st.markdown("### Duplicate Rows Analysis")
 
-    dupes = st.session_state.df[st.session_state.df.duplicated()]
+    dupes = state["dataset"][state["dataset"].duplicated()]
     if dupes.empty:
         st.success("No duplicate rows found in this dataset.")
     else:
@@ -742,15 +742,15 @@ def render_duplicate_rows():
 
     log.info("[Data Profiling] Duplicate rows analysis rendered.")
 
-def render_sample_data():
+def render_sample_data(state):
     log.info("[Data Profiling] Rendering sample data.")
 
     st.markdown("### Sample Data")
-    st.dataframe(st.session_state.df.head(10), width="stretch")
+    st.dataframe(state["dataset"].head(10), width="stretch")
 
     log.info("[Data Profiling] Sample data rendered.")
 
-def show_profiling():
+def show_profiling(state = st.session_state, patterns = None):
     st.title("Data Profiling")
 
     (overview_tab, problems_tab, patterns_tab, feature_tab,
@@ -760,20 +760,20 @@ def show_profiling():
     ])
 
     with overview_tab:
-        render_overview()
+        render_overview(state)
     with feature_tab:
-        render_features()
+        render_features(state)
     with interactions_tab:
-        render_interactions()
+        render_interactions(state)
     with corr_tab:
-        render_correlations()
+        render_correlations(state)
     with md_tab:
-        render_missing_data()
+        render_missing_data(state)
     with dr_tab:
-        render_duplicate_rows()
+        render_duplicate_rows(state)
     with sample_tab:
-        render_sample_data()
-    # with problems_tab:
-    #     render_problems()
+        render_sample_data(state)
+    with problems_tab:
+        render_problems()
     with patterns_tab:
         render_patterns()

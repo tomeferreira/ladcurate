@@ -140,7 +140,7 @@ def upload_modal():
                     label = "Initial Version"
                 )
 
-                state.df = df
+                state.dataset = df
                 state.pop("card_json", None)
                 state.pop("llm_patterns", None)
                 _init_card_json()

@@ -20,9 +20,6 @@ from src.curatedata.utils.helpers import load_config
 log = logging.getLogger("streamlit_app")
 config = load_config()
 
-if "logger" not in st.session_state:
-    st.session_state.logger = RunLogger()
-
 st.set_page_config(
     page_title="Curate Data",
     layout="wide",
@@ -65,7 +62,7 @@ st.markdown("""
 
 def _reset_dataset():
     state = st.session_state
-    state.df = state.df.copy()
+    state.dataset = state.dataset.copy()
     state.changed = False
     state.logger.log_transformation(
             operation = "Dataset Reset",
@@ -75,6 +72,8 @@ def _reset_dataset():
     handle_dataset_rollback(1)
 
 if st.session_state.get("mode","") == "single":
+    if "logger" not in st.session_state:
+        st.session_state.logger = RunLogger()
 
     with st.sidebar:
         st.markdown("## Curate Data")
@@ -87,7 +86,7 @@ if st.session_state.get("mode","") == "single":
         if st.button("Show current session state"):
             show_session_state()
 
-        if "df" in st.session_state:
+        if "dataset" in st.session_state:
             st.divider()
             st.markdown("### Navigate")
             st.session_state.page = st.radio(
@@ -103,7 +102,7 @@ if st.session_state.get("mode","") == "single":
         if "changed" in st.session_state and st.session_state.changed:
             st.button("Reset Dataset", on_click=_reset_dataset)
 
-        if "df" in st.session_state:
+        if "dataset" in st.session_state:
 
             card = st.file_uploader(
                 "Upload Card",
@@ -134,7 +133,7 @@ if st.session_state.get("mode","") == "single":
                     except ValidationError as e:
                         st.error(f"Invalid card format: {e.message}")
 
-            csv = st.session_state.df.to_csv(index=False)
+            csv = st.session_state.dataset.to_csv(index=False)
 
             st.download_button(
                 label="Download CSV",
@@ -143,7 +142,7 @@ if st.session_state.get("mode","") == "single":
                 mime="text/csv"
             )
 
-    if "df" not in st.session_state:
+    if "dataset" not in st.session_state:
         st.markdown("")
         st.markdown(
             "<h1 style='text-align:center;'>Curate Data</h1>",
