@@ -1,5 +1,6 @@
 import streamlit as st
 import pandas as pd
+import numpy as np
 import logging
 
 from src.curatedata.app.helpers import handle_dataset_change
@@ -43,13 +44,13 @@ def _get_columns_to_impute():
     return selected_rows["Feature"].tolist()
 
 @st.dialog("⚙️ Parameter Choice", width="medium")
-def _set_parameters_for_method(method, imbal:int | None = None, function:str = 'oversample'):
+def _set_parameters_for_method(state, method, imbal:int | None = None, function:str = 'oversample'):
     if method == "SMOTE":
         parameters = {
             "k_neighbors": {
                 "default": 5,
                 "min": 1,
-                "max": st.session_state.dataset.shape[0],
+                "max": state["dataset"].shape[0],
                 "step": 1,
                 "can_be_none": False
             },
@@ -64,14 +65,14 @@ def _set_parameters_for_method(method, imbal:int | None = None, function:str = '
             "k_neighbors": {
                 "default": 5,
                 "min": 1,
-                "max": st.session_state.dataset.shape[0],
+                "max": state["dataset"].shape[0],
                 "step": 1,
                 "can_be_none": False
             },
             "n_neighbors": {
                 "default": 3,
                 "min": 1,
-                "max": st.session_state.dataset.shape[0],
+                "max": state["dataset"].shape[0],
                 "step": 1,
                 "can_be_none": False
             },
@@ -91,7 +92,7 @@ def _set_parameters_for_method(method, imbal:int | None = None, function:str = '
             "k_neighbors": {
                 "default": 5,
                 "min": 1,
-                "max": st.session_state.dataset.shape[0],
+                "max": state["dataset"].shape[0],
                 "step": 1,
                 "can_be_none": False
             },
@@ -106,14 +107,14 @@ def _set_parameters_for_method(method, imbal:int | None = None, function:str = '
             "k_neighbors": {
                 "default": 5,
                 "min": 1,
-                "max": st.session_state.dataset.shape[0],
+                "max": state["dataset"].shape[0],
                 "step": 1,
                 "can_be_none": False
             },
             "m_neighbors": {
                 "default": 10,
                 "min": 1,
-                "max": st.session_state.dataset.shape[0],
+                "max": state["dataset"].shape[0],
                 "step": 1,
                 "can_be_none": False
             },
@@ -193,7 +194,7 @@ def _set_parameters_for_method(method, imbal:int | None = None, function:str = '
             "n_neighbors": {
                 "default": 5,
                 "min": 1,
-                "max": st.session_state.dataset.shape[0],
+                "max": state["dataset"].shape[0],
                 "step": 1,
                 "can_be_none": False
             },
@@ -310,13 +311,13 @@ def _set_parameters_for_method(method, imbal:int | None = None, function:str = '
 def _reset_oversampling_parameters():
     st.session_state.pop("oversampling_parameters", None)
 
-def _render_target_and_method_selectors(categorical_features):
+def _render_target_and_method_selectors(state, categorical_features):
     imbalance_options = ["SMOTE", "RandomOverSampler", "SVM-SMOTE", "SMOTE-ENN", "SMOTE-Tomek"]
 
     if len(categorical_features) == 1:
         st.info("Only one categorical feature detected. Assuming it is the target variable.")
         st.session_state.imb_target_col = categorical_features[0]
-    if st.session_state.dataset.isna().sum().sum() > 0:
+    if state["dataset"].isna().sum().sum() > 0:
         st.info("Please address missing data issues before oversampling.")
     
     col1, col2 = st.columns(2)
@@ -344,16 +345,15 @@ def _render_target_and_method_selectors(categorical_features):
                     st.toast("No parameters available for this method!")
                 elif method in imbalance_options:
                     imbal = _get_imbalance_ratio(
-                        st.session_state.report.variables.get(st.session_state.imb_target_col)
+                        state["report"].variables.get(st.session_state.imb_target_col)
                     )
-                    _set_parameters_for_method(method, imbal)
+                    _set_parameters_for_method(state, method, imbal)
                 else:
                     st.toast("No parameters available for this method yet!")
 
 def _get_imbalance_ratio(target_info):
     counts = target_info["value_counts_without_nan"].values
     return min(counts) / max(counts)
-
 
 def _render_imbalance_summary(target_info):
     imbal = _get_imbalance_ratio(target_info)
@@ -372,10 +372,9 @@ def _render_imbalance_summary(target_info):
             hide_index=True
         )
 
-
-def _check_missing_values_guard():
-    has_missing = st.session_state.dataset.isna().sum().sum() > 0
-    already_confirmed = st.session_state.get("oversample") or "oversampled_df" in st.session_state
+def _check_missing_values_guard(state):
+    has_missing = state["dataset"].isna().sum().sum() > 0
+    already_confirmed = st.session_state.get("oversample") or "oversampled_df" in state
     if has_missing and not already_confirmed:
         st.warning(
             "Missing values detected. Oversampling anyway will treat them as "
@@ -387,10 +386,9 @@ def _check_missing_values_guard():
         return False
     return True
 
-
-def _run_oversampling(target_col, method, categorical_features):
+def _run_oversampling(state, target_col, method, categorical_features):
     with st.spinner("Oversampling data..."):
-        df = st.session_state.dataset.copy()
+        df = state["dataset"].copy()
         sentinels = {}
 
         if st.session_state.get("oversample"):
@@ -402,7 +400,8 @@ def _run_oversampling(target_col, method, categorical_features):
                     sentinel = df[col_name].min() - 1
                     sentinels[col_name] = sentinel
                     df[col_name] = df[col_name].fillna(sentinel)
-        st.session_state.oversampled_df = oversample_data(
+        state["oversampled_df"] = oversample_data(
+            state=state,
             df=df,
             target_column=target_col,
             oversampling_method=method,
@@ -411,28 +410,27 @@ def _run_oversampling(target_col, method, categorical_features):
 
         # Restore sentinel values back to NaN
         for col_name, sentinel in sentinels.items():
-            st.session_state.oversampled_df[col_name] = (
-                st.session_state.oversampled_df[col_name].replace(sentinel, pd.NA)
+            state["oversampled_df"][col_name] = (
+                state["oversampled_df"][col_name].replace(sentinel, np.nan)
             )
         for col_name in categorical_features:
-            st.session_state.oversampled_df[col_name] = (
-                st.session_state.oversampled_df[col_name].replace("__MISSING__", pd.NA)
+            state["oversampled_df"][col_name] = (
+                state["oversampled_df"][col_name].replace("__MISSING__", pd.NA)
             )
 
         st.session_state.oversample = False
         log.info("[Data Issues] Oversampling complete for variable: %s", target_col)
 
-
-def _render_oversampled_result():
+def _render_oversampled_result(state):
     st.markdown("#### Oversampled Dataset")
-    st.dataframe(st.session_state.oversampled_df)
+    st.dataframe(state["oversampled_df"])
     col1, col2 = st.columns(2)
     with col1:
         if st.button("Accept Oversampled Data"):
             with st.spinner("Accepting..."):
-                st.session_state.dataset = st.session_state.oversampled_df
-                st.session_state.pop("oversampled_df", None)
-                st.session_state.changed = True
+                state["dataset"] = state["oversampled_df"]
+                state.pop("oversampled_df", None)
+                state["changed"] = True
                 log.info("[Data Issues] Oversampled data accepted.")
                 fill_transformation_for_card(
                     transformation_name="Oversampling",
@@ -440,10 +438,10 @@ def _render_oversampled_result():
                     fields_transformed=[st.session_state.imb_target_col],
                     method_used=st.session_state.imb_method
                 )
-                handle_dataset_change()
+                handle_dataset_change(state=state)
     with col2:
         if st.button("Reject Oversampled Data"):
-            st.session_state.pop("oversampled_df", None)
+            state.pop("oversampled_df", None)
             log.info("[Data Issues] Oversampled data rejected.")
             st.rerun()
 
@@ -451,14 +449,12 @@ def _render_oversampled_result():
 #  Main UI Functions #
 ######################
 
-def show_missing_data():
+def show_missing_data(state):
     st.subheader("Missing Data")
 
-    if st.session_state.dataset.isnull().sum().sum() == 0:
+    if state["dataset"].isnull().sum().sum() == 0:
         st.success("No missing data detected in the dataset.")
         return
-
-    state = st.session_state
 
     st.markdown("#### Select Features to Impute")
 
@@ -500,7 +496,7 @@ def show_missing_data():
                 if method == "Simple":
                     st.toast("No parameters available for this method!")
                 else:
-                    _set_parameters_for_method(method, function='impute')
+                    _set_parameters_for_method(state, method, function='impute')
 
     columns_to_impute = _get_columns_to_impute()
 
@@ -511,11 +507,12 @@ def show_missing_data():
         with st.spinner("Imputing missing values..."):
             log.info("[Data Issues] Imputing missing values for features: %s", columns_to_impute)
             try:
-                state.imputed_df = impute_missing_values(
-                    df=state.dataset,
+                state["imputed_df"] = impute_missing_values(
+                    state=state,
+                    df=state["dataset"].copy(),
                     features_to_impute=columns_to_impute,
                     imputation_method=method,
-                    params=state.get("imputation_parameters", {})
+                    params=st.session_state.get("imputation_parameters", {})
                 )
             except Exception as e:
                 log.error("[Data Issues] Error during imputation: %s", str(e))
@@ -523,47 +520,48 @@ def show_missing_data():
                          f"Try another method!\nError details: {str(e)}")
                 return
 
-    if "imputed_df" in st.session_state:
+    if "imputed_df" in state:
         st.markdown("#### Imputed Dataset")
-        st.dataframe(st.session_state.imputed_df)
+        st.dataframe(state["imputed_df"])
         col1, col2 = st.columns(2)
         with col1:
             if st.button("Accept Imputed Data"):
-                state.dataset = state.imputed_df
+                state["dataset"] = state["imputed_df"].copy()
                 state.pop("imputed_df", None)
                 log.info("[Data Issues] Missing values imputed successfully.")
-                state.changed = True
+                state["changed"] = True
                 fill_transformation_for_card(
                     transformation_name="Cleaning Missing Values",
                     transformation_key="cleaning_missing_values",
                     fields_transformed=columns_to_impute,
-                    method_used=method
+                    method_used=method,
+                    state=state
                 )
-                handle_dataset_change()
+                handle_dataset_change(state=state)
         with col2:
             if st.button("Reject Imputed Data"):
                 state.pop("imputed_df", None)
                 st.info("Imputed data rejected.")
                 st.rerun()
 
-def show_imbalanced_data():
+def show_imbalanced_data(state):
     st.subheader("Imbalanced Data")
 
     categorical_features = get_categorical_features(
-        st.session_state.dataset,
-        dtype=st.session_state.columns
+        state["dataset"],
+        dtype=state["columns"]
     )
 
     if len(categorical_features) == 0:
         st.info("No categorical features detected in the dataset.")
         return
 
-    _render_target_and_method_selectors(categorical_features)
+    _render_target_and_method_selectors(state, categorical_features)
 
     target_col = st.session_state.get("imb_target_col", categorical_features[0])
     method = st.session_state.get("imb_method", "SMOTE")
 
-    target_info = st.session_state.report.variables.get(target_col)
+    target_info = state["report"].variables.get(target_col)
 
     if target_info["n_distinct"] <= 1:
         st.info("Target variable has only one distinct value.")
@@ -574,21 +572,21 @@ def show_imbalanced_data():
 
     _render_imbalance_summary(target_info)
 
-    if not _check_missing_values_guard():
+    if not _check_missing_values_guard(state):
         return
 
     if st.button("Oversample Data") or st.session_state.get("oversample"):
-        _run_oversampling(target_col, method, categorical_features)
+        _run_oversampling(state, target_col, method, categorical_features)
 
-    if "oversampled_df" in st.session_state:
-        _render_oversampled_result()
+    if "oversampled_df" in state:
+        _render_oversampled_result(state)
 
-def show_data_issues():
+def show_data_issues(state = st.session_state):
     st.title("Data Issues")
 
     missing_data_tab, imbalanced_data_tab = st.tabs(["Missing Data", "Imbalanced Data"])
 
     with missing_data_tab:
-        show_missing_data()
+        show_missing_data(state)
     with imbalanced_data_tab:
-        show_imbalanced_data()
+        show_imbalanced_data(state)

@@ -20,27 +20,27 @@ def _reset_card_widget_keys():
         st.session_state.pop(k, None)
 
 def get_dataset_snapshot(state):
-    desc = state.report.table
-    variables_desc = state.report.variables
+    desc = state["report"].table
+    variables_desc = state["report"].variables
     return {
         "size_of_dataset": f"{desc["memory_size"]} Bytes",
         "number_of_rows": str(desc["n"]),
         "number_of_features": str(desc["n_var"]),
         "number_of_classes": 
-            str(variables_desc[st.session_state.dataset.columns[-1]]["n_distinct"]) \
-            if variables_desc[st.session_state.dataset.columns[-1]]["type"] in ["Categorical", "Binary"]\
+            str(variables_desc[state["dataset"].columns[-1]]["n_distinct"]) \
+            if variables_desc[state["dataset"].columns[-1]]["type"] in ["Categorical", "Binary"]\
             else "N/A",
         "missing_values_count": str(desc["n_cells_missing"]),
         "missing_values_percentage": str(round(desc["p_cells_missing"] * 100, 3)),
         "duplicate_rows_count": str(desc["n_duplicates"]),
         "duplicate_rows_percentage": str(round(desc["p_duplicates"], 3)),
-        "caption": state.card_json["dataset_overview"]["dataset_snapshot"]["caption"],
-        "notes": state.card_json["dataset_overview"]["dataset_snapshot"]["notes"]
+        "caption": state["card_json"]["dataset_overview"]["dataset_snapshot"]["caption"],
+        "notes": state["card_json"]["dataset_overview"]["dataset_snapshot"]["notes"]
     }
 
 def get_description_statistics(state):
-    desc = state.report.table
-    variables_desc = state.report.variables
+    desc = state["report"].table
+    variables_desc = state["report"].variables
     return {
             feature: {
                 "count":
@@ -76,7 +76,7 @@ def get_data_fields(state):
                 (f" Categories: {vals.get('categories', '')}" if vals.get("categories") else "")
             ),
         }
-        for feature, vals in state.columns.items()
+        for feature, vals in state["columns"].items()
     ]
 
 @st.dialog("Card Filler Agent", width='medium', on_dismiss=_on_dialog_dismiss)

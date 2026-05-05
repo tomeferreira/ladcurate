@@ -455,38 +455,37 @@ def _undetected_pattern_config_modal():
                  " Triggering recalculation.")
         st.rerun()
 
-def render_patterns():
+def render_patterns(state):
     st.markdown("## Data Patterns")
-    state = st.session_state
 
     if "llm_patterns" not in state:
         with st.spinner("Checking data context..."):
             log.info("[Data Profiling] Starting context pattern generation")
             llm_patterns, context_report = generate_context_patterns(
                 llm_model = config["llm_agents"]["pattern"],
-                dataset_name = st.session_state.card_json["summary"]["dataset_name"],
+                dataset_name = state["card_json"]["summary"]["dataset_name"],
                 context = {
-                    "Context": st.session_state.card_json["summary"]["dataset_description"],
-                    "Features": st.session_state.context_features
+                    "Context": state["card_json"]["summary"]["dataset_description"],
+                    "Features": state["context_features"]
                 },
-                logger = st.session_state.logger,
-                dataset = st.session_state.dataset
+                logger = state["logger"],
+                dataset = state["dataset"].copy()
             )
-            state.llm_patterns = llm_patterns
-            state.context_report = context_report
+            state["llm_patterns"] = llm_patterns
+            state["context_report"] = context_report
             log.info("[Data Profiling] Context pattern generation completed")
 
     if "context_report" not in state:
-        state.context_report = search_patterns_in_dataset(
-            state.llm_patterns["patterns"],
-            state.dataset.copy()
+        state["context_report"] = search_patterns_in_dataset(
+            state["llm_patterns"]["patterns"],
+            state["dataset"].copy()
         )
 
-    _format_context_checking(state.context_report)
+    _format_context_checking(state["context_report"])
     st.divider()
     st.markdown("### Searching for Undetected Patterns")
 
-    operation_df = st.session_state.dataset.copy().fillna(-9999)
+    operation_df = state["dataset"].copy().fillna(-9999)
 
     if "method_chosen_and_params" not in st.session_state:
         st.session_state.method_chosen_and_params = {
@@ -504,19 +503,19 @@ def render_patterns():
                      " parameters: %s", st.session_state.method_chosen_and_params["method"],
                     st.session_state.method_chosen_and_params["params"]
                 )
-            state.undetected_patterns = find_undetected_patterns(
-                state.llm_patterns["patterns"],
+            state["undetected_patterns"] = find_undetected_patterns(
+                state["llm_patterns"]["patterns"],
                 operation_df.copy(),
                 method_chosen_and_params=st.session_state.method_chosen_and_params
             )
             log.info("[Data Profiling] Undetected pattern search completed.")
 
-    save_patterns = state.context_report.copy()
+    save_patterns = state["context_report"].copy()
 
     if "undetected_selections" not in st.session_state:
         st.session_state.undetected_selections = {}
 
-    for i, (pattern_desc, undetected_patterns) in enumerate(state.undetected_patterns.items()):
+    for i, (pattern_desc, undetected_patterns) in enumerate(state["undetected_patterns"].items()):
         with st.expander(f"{pattern_desc}", expanded=False):
 
             if not undetected_patterns:
@@ -524,7 +523,7 @@ def render_patterns():
                 continue
 
             parent_pattern = next(
-                (p for p in state.llm_patterns["patterns"] if p["description"] == pattern_desc),
+                (p for p in state["llm_patterns"]["patterns"] if p["description"] == pattern_desc),
                 None
             )
 
@@ -554,9 +553,9 @@ def render_patterns():
                 st.success(f"{len(selected)} pattern(s) selected.")
                 save_patterns.extend(selected)
 
-    st.session_state.card_json["dataset_overview"]["patterns"] = save_patterns
+    st.session_state["card_json"]["dataset_overview"]["patterns"] = save_patterns
 
-def render_problems():
+def render_problems(state):
     """Placeholder for problem detection and visualization."""
     st.markdown("### Data Problems")
 
@@ -564,7 +563,7 @@ def render_problems():
 
     log.info("[Data Profiling] Starting automatic problem display.")
 
-    data = get_automatic_problems(st.session_state)
+    data = get_automatic_problems(state)
 
     st.dataframe(
         data,
@@ -581,22 +580,22 @@ def render_problems():
 
     st.markdown("#### LLM-based Problem Detection")
 
-    if "problems_report" not in st.session_state:
+    if "problems_report" not in state:
         with st.spinner("Detecting data problems..."):
             log.info("[Data Profiling] Starting LLM-based problem detection.")
-            st.session_state.problems_report = get_data_problems(
+            state["problems_report"] = get_data_problems(
                 llm_model=config["llm_agents"]["problems"],
-                dataset_name=st.session_state.card_json["summary"]["dataset_name"],
+                dataset_name=state["card_json"]["summary"]["dataset_name"],
                 context={
-                    "Context": st.session_state.card_json["summary"]["dataset_description"],
-                    "Features": st.session_state.context_features
+                    "Context": state["card_json"]["summary"]["dataset_description"],
+                    "Features": state["context_features"]
                     },
-                logger=st.session_state.logger,
-                report=st.session_state.report_str
+                logger=state["logger"],
+                report=state["report_str"]
             )
             log.info("[Data Profiling] LLM-based problem detection completed.")
 
-    for data_issue in st.session_state.problems_report["data_issues"]:
+    for data_issue in state["problems_report"]["data_issues"]:
         st.markdown(f"- **{data_issue["data_issue"]}**: {data_issue["reasoning"]}")
 
     # Devia dar opção de deixar um comentário ou algo do genero do porquê do rerun,
@@ -774,6 +773,6 @@ def show_profiling(state = st.session_state, patterns = None):
     with sample_tab:
         render_sample_data(state)
     with problems_tab:
-        render_problems()
+        render_problems(state)
     with patterns_tab:
-        render_patterns()
+        render_patterns(state)

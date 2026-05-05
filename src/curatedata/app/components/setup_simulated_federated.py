@@ -10,6 +10,7 @@ from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.loggers.loggers import FederatedSession
+from src.curatedata.documentation.data_card import DataCard
 
 config = load_config()
 log = logging.getLogger("streamlit_app")
@@ -292,16 +293,25 @@ def setup_simulated_federated():
                                 type='secondary',
                                 width="stretch"
                             ) and uploaded:
+                                local_node["dataset_name"] = st.session_state.simulation_setup["dataset_name"]
+                                local_node["context"] = st.session_state.simulation_setup["context"]
                                 local_node["dataset"] = load_dataset(uploaded)
-                                local_node["columns"] = st.session_state.simulation_setup["columns"]
+                                local_node["columns"] = {
+                                    col["name"]: {
+                                        "type": col["type"],
+                                        "description": col["description"],
+                                        "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] else None
+                                    }
+                                    for col in st.session_state.simulation_setup["columns"]
+                                }
                                 _init_card_json(local_node)
                                 report, local_node["report_str"] = get_ydataprofiling_report_summary(
                                     local_node["dataset"],
                                     schema = {
-                                        col["name"]: "categorical" if col["type"] in ["Categorical", "Binary"]
+                                        key: "categorical" if col["type"] in ["Categorical", "Binary"]
                                             else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
                                             else "unsupported"
-                                        for col in local_node["columns"]
+                                        for key, col in local_node["columns"].items()
                                     }
                                 )
                                 local_node["report"] = report.get_description()
@@ -313,6 +323,11 @@ def setup_simulated_federated():
                                     df = local_node["dataset"],
                                     label = "Initial Version"
                                 )
+                                local_node["card"] = DataCard(
+                                    dataset_name=local_node["dataset_name"]+f"_{reg_node["name"]}_{local_node['name']}",
+                                    card_path=local_node["logger"].get_current_dataset_save_dir()
+                                )
+                                local_node["is_setup"] = True
                                 node_log.info("[Node %s-%s][Uploading] Dataset loaded into DataFrame with shape: %s.",
                                         str(reg_node["id"]), str(local_node["id"]), str(local_node["dataset"].shape))
 

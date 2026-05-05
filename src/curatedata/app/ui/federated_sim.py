@@ -5,6 +5,7 @@ from jsonschema import validate, ValidationError
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated
 from src.curatedata.app.core.federated_sim import get_patterns
+from src.curatedata.app.helpers import handle_card_json_upload
 from src.curatedata.utils.helpers import sort_patterns_by_occurrence, load_config
 from src.curatedata.app.components.patterns import get_patterns_html
 
@@ -40,23 +41,14 @@ def show_federated_sim():
             with open(config["paths"]["templates"]["card_json"], "r", encoding="utf-8") as f:
                 node["card_json"] = json.load(f)
 
+        if "context_features" not in node:
+            node["context_features"] = st.session_state.simulation_setup["context_features"]
+
         log.info("[UI] Displaying interface for selected node: %s.", st.session_state.selected_node)
         st.markdown(
             f"<h1 style='text-align:center;'>Interface for {st.session_state.selected_node}</h1>",
             unsafe_allow_html=True
         )
-        from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
-        node["columns"] = st.session_state.simulation_setup["columns"]
-        report, node["report_str"] = get_ydataprofiling_report_summary(
-            node["dataset"],
-            schema = {
-                col["name"]: "categorical" if col["type"] in ["Categorical", "Binary"]
-                    else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
-                    else "unsupported"
-                for col in node["columns"]
-            }
-        )
-        node["report"] = report.get_description()
 
         st.markdown("""
 <style>
@@ -91,8 +83,9 @@ def show_federated_sim():
 
             st.divider()
 
-            # if "changed" in st.session_state and st.session_state.changed:
-            #     st.button("Reset Dataset", on_click=_reset_dataset)
+            if "changed" in node and node["changed"]:
+                # st.button("Reset Dataset", on_click=_reset_dataset)
+                pass
 
             if "dataset" in node:
 
@@ -120,7 +113,7 @@ def show_federated_sim():
 
                             node["card_json"] = card_json
                             st.session_state.last_uploaded_card = card.file_id
-                            # handle_card_json_upload()
+                            handle_card_json_upload(node)
 
                         except ValidationError as e:
                             st.error(f"Invalid card format: {e.message}")
@@ -149,7 +142,7 @@ def show_federated_sim():
             show_visualisation(node)
         elif st.session_state.page == "Data Issues":
             log.info("[General] Showing data issues page.")
-            show_data_issues()
+            show_data_issues(node)
         elif st.session_state.page == "Data Card Editor":
             log.info("[General] Showing data card editor page.")
             show_data_card_editor()
@@ -309,9 +302,9 @@ def show_federated_sim():
 
             with tab_pattern:
                 st.header("Data patterns")
-                if "llm_patterns" not in st.session_state:
+                if "llm_patterns" not in st.session_state.simulation_setup:
                     with st.spinner("Getting expected patterns..."):
-                        if "context_features" not in st.session_state:
+                        if "context_features" not in st.session_state.simulation_setup:
                             context_features = [
                                 (
                                     f"{col["name"]} -> {col['type']} ({col['description']} {{{col['categories']}}})"
@@ -321,12 +314,12 @@ def show_federated_sim():
                                 )
                                 for col in st.session_state.simulation_setup["columns"]
                             ]
-                            st.session_state.context_features = "; ".join(context_features)
+                            st.session_state.simulation_setup["context_features"] = "; ".join(context_features)
                         st.session_state.llm_patterns = get_patterns(
                             dataset_name=st.session_state.simulation_setup["dataset_name"],
                             context={
                                 "Context": st.session_state.simulation_setup["context"],
-                                "Features": st.session_state.context_features
+                                "Features": st.session_state.simulation_setup["context_features"]
                             }
                         )
                 sorted_items = sort_patterns_by_occurrence(
