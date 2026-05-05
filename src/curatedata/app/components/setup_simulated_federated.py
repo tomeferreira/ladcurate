@@ -325,7 +325,7 @@ def setup_simulated_federated():
                                 )
                                 local_node["card"] = DataCard(
                                     dataset_name=local_node["dataset_name"]+f"_{reg_node["name"]}_{local_node['name']}",
-                                    card_path=local_node["logger"].get_current_dataset_save_dir()
+                                    save_path=local_node["logger"].get_current_dataset_save_dir()
                                 )
                                 local_node["is_setup"] = True
                                 node_log.info("[Node %s-%s][Uploading] Dataset loaded into DataFrame with shape: %s.",

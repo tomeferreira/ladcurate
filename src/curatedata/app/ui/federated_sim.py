@@ -81,7 +81,10 @@ def show_federated_sim():
             else:
                 st.session_state.page = None
 
-            st.divider()
+            if st.button("Back to overview", type="primary"):
+                st.session_state.pop("selected_node", None)
+                st.session_state.pop("last_uploaded_card", None)
+                st.rerun()
 
             if "changed" in node and node["changed"]:
                 # st.button("Reset Dataset", on_click=_reset_dataset)
@@ -130,13 +133,9 @@ def show_federated_sim():
         if "page" not in st.session_state:
             st.session_state.page = "Data Profiling"
 
-        """
-        NOT YET WORKING CORRECTLY
-        """
-
         if st.session_state.page == "Data Profiling":
             log.info("[General] Showing data profiling page.")
-            show_profiling(node)
+            show_profiling(node) # Not fully working yet
         elif st.session_state.page == "Visualisation":
             log.info("[General] Showing visualisation page.")
             show_visualisation(node)
@@ -148,12 +147,8 @@ def show_federated_sim():
             show_data_card_editor(node)
         elif st.session_state.page == "Data Card":
             log.info("[General] Showing data card page.")
-            show_data_card()
+            show_data_card(node)
 
-        if st.button("Back to overview", type="primary"):
-            st.session_state.pop("selected_node", None)
-            st.session_state.pop("last_uploaded_card", None)
-            st.rerun()
     else:
         log.info("[UI] Displaying Simulated Federated Learning interface.")
 
