@@ -3,22 +3,114 @@ Streamlit function to setup the simulated federated learning environment.
 """
 import streamlit as st
 import logging
-import json
-from pathlib import Path
 
-from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.utils.helpers import load_config
-from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.loggers.loggers import FederatedSession
-from src.curatedata.documentation.data_card import DataCard
+
+from helpers import upload_dataset
 
 config = load_config()
 log = logging.getLogger("streamlit_app")
 
-def _init_card_json(node):
-    if "card_json" not in node:
-        with open(config["paths"]["templates"]["card_json"], "r", encoding="utf-8") as f:
-            node["card_json"] = json.load(f)
+def setup_environment():
+    with st.expander("Regional Nodes", expanded=True):
+        st.markdown(
+            "Add nodes to the simulated environment."
+        )
+
+        reg_id = 0
+
+        for reg_node in st.session_state.simulation_setup.get("regional_nodes", []):
+            with st.expander(f"{reg_node["name"]}", expanded=False):
+                col1, col2 = st.columns([0.8,0.2])
+                with col1:
+                    reg_node["name"] = st.text_input(
+                        "Regional Node Name",
+                        value=reg_node["name"],
+                        key=f"reg_name_{reg_node['id']}"
+                    )
+                with col2:
+                    st.write("")
+                    if st.button(
+                        f"Remove {reg_node['name']}",
+                        type='secondary',
+                        width="stretch"
+                    ):
+                        st.session_state.simulation_setup["regional_nodes"] = [
+                            rn for rn in st.session_state.simulation_setup["regional_nodes"]
+                            if rn["id"] != reg_node["id"]
+                        ]
+                        st.rerun()
+                st.divider()
+
+                st.markdown("Add local nodes to this regional node.")
+
+                local_id = 0
+
+                for local_node in reg_node.get(
+                    "local_nodes",
+                    []
+                ):
+                    node_id = f"reg_{reg_node['id']}_local_{local_node['id']}"
+                    node_log = logging.getLogger(f"streamlit_app_{node_id}")
+                    with st.expander(f"{local_node["name"]}", expanded=False):
+                        col1, col2 = st.columns([0.8,0.2])
+                        with col1:
+                            local_node["name"] = st.text_input(
+                                "Local Node Name",
+                                value=local_node["name"],
+                                key=f"local_name_{reg_node['id']}_{local_node['id']}"
+                            )
+                        with col2:
+                            st.write("")
+                            if st.button(
+                                f"Remove {local_node['name']}",
+                                key=f"remove_local_{reg_node['id']}_{local_node['id']}",
+                                type='secondary',
+                                width="stretch"
+                            ):
+                                reg_node["local_nodes"] = [
+                                    ln for ln in reg_node["local_nodes"]
+                                    if ln["id"] != local_node["id"]
+                                ]
+                                st.rerun()
+                        st.markdown(
+                            "This is a local node. You can add a dataset to this node."
+                        )
+
+                        upload_dataset(reg_node, local_node, node_id)
+                        if "dataset" in local_node:
+                            node_log.info("[Node %s-%s][Uploading] Dataset loaded into DataFrame with shape: %s.",
+                                        str(reg_node["id"]), str(local_node["id"]), str(local_node["dataset"].shape))
+                        
+                    local_id += 1
+                if st.button(
+                    f"Add Local Node to {reg_node["name"]}",
+                    type='secondary',
+                    width="stretch"
+                ):
+                    reg_node["local_nodes"].append(
+                        {
+                            "name": f"Local Node {local_id + 1}",
+                            "id": local_id,
+                            "is_setup": False
+                        }
+                    )
+                    st.rerun()
+            reg_id += 1
+        if st.button(
+            "Add Regional Node",
+            type='secondary',
+            width="stretch"
+        ):
+            st.session_state.simulation_setup["regional_nodes"].append(
+                {
+                    "name": f"Regional Node {reg_id + 1}",
+                    "id": reg_id,
+                    "local_nodes": []
+                }
+            )
+            st.rerun()
 
 def setup_simulated_federated():
 
@@ -237,128 +329,9 @@ def setup_simulated_federated():
 
     st.header("Simulated Federated Learning Environment Setup")
 
-    with st.expander("Regional Nodes", expanded=True):
-        st.markdown(
-            "Add nodes to the simulated environment."
-        )
+    st.info("This is only an initial setup, it will be possible to modify it later on.")
 
-        reg_id = 0
-
-        for reg_node in st.session_state.simulation_setup.get("regional_nodes", []):
-            with st.expander(f"{reg_node["name"]}", expanded=False):
-                reg_node["name"] = st.text_input(
-                    "Regional Node Name",
-                    value=reg_node["name"],
-                    key=f"reg_name_{reg_node['id']}"
-                )
-                st.divider()
-
-                st.markdown("Add local nodes to this regional node.")
-
-                local_id = 0
-
-                for local_node in reg_node.get(
-                    "local_nodes",
-                    []
-                ):
-                    node_id = f"reg_{reg_node['id']}_local_{local_node['id']}"
-                    node_log = logging.getLogger(f"streamlit_app_{node_id}")
-                    with st.expander(f"{local_node["name"]}", expanded=False):
-                        local_node["name"] = st.text_input(
-                            "Local Node Name",
-                            value=local_node["name"],
-                            key=f"local_name_{reg_node['id']}_{local_node['id']}"
-                        )
-
-                        st.markdown(
-                            "This is a local node. You can add a dataset to this node."
-                        )
-
-                        col1, col2 = st.columns([0.8,0.2])
-
-                        with col1:
-                            uploaded = st.file_uploader(
-                                "Select a Dataset",
-                                type=["csv", "json", "jsonl", "dta", "tsv", "xlsx", "xls",
-                                    "parquet", "hdf", "h5", "sas7bdat", "xpt", "pkl", "pickle"],
-                                key=f"dataset_upload_{reg_node['id']}_{local_node['id']}"
-                            )
-
-                        with col2:
-                            st.write("")
-                            st.write("")
-                            if st.button(
-                                "Load Dataset",
-                                key=f"load_dataset_{reg_node['id']}_{local_node['id']}",
-                                type='secondary',
-                                width="stretch"
-                            ) and uploaded:
-                                local_node["dataset_name"] = st.session_state.simulation_setup["dataset_name"]
-                                local_node["context"] = st.session_state.simulation_setup["context"]
-                                local_node["dataset"] = load_dataset(uploaded)
-                                local_node["columns"] = {
-                                    col["name"]: {
-                                        "type": col["type"],
-                                        "description": col["description"],
-                                        "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] else None
-                                    }
-                                    for col in st.session_state.simulation_setup["columns"]
-                                }
-                                _init_card_json(local_node)
-                                report, local_node["report_str"] = get_ydataprofiling_report_summary(
-                                    local_node["dataset"],
-                                    schema = {
-                                        key: "categorical" if col["type"] in ["Categorical", "Binary"]
-                                            else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
-                                            else "unsupported"
-                                        for key, col in local_node["columns"].items()
-                                    }
-                                )
-                                local_node["report"] = report.get_description()
-                                local_node["logger"] = st.session_state.simulation_setup["logger"].create_node_logger(
-                                    node_id = node_id
-                                )
-                                local_node["logger"].set_active_dataset(uploaded.getvalue(), Path(uploaded.name).stem)
-                                local_node["logger"].save_dataset_version(
-                                    df = local_node["dataset"],
-                                    label = "Initial Version"
-                                )
-                                local_node["card"] = DataCard(
-                                    dataset_name=local_node["dataset_name"]+f"_{reg_node["name"]}_{local_node['name']}",
-                                    save_path=local_node["logger"].get_current_dataset_save_dir()
-                                )
-                                local_node["is_setup"] = True
-                                node_log.info("[Node %s-%s][Uploading] Dataset loaded into DataFrame with shape: %s.",
-                                        str(reg_node["id"]), str(local_node["id"]), str(local_node["dataset"].shape))
-
-                    local_id += 1
-                if st.button(
-                    f"Add Local Node to {reg_node["name"]}",
-                    type='secondary',
-                    width="stretch"
-                ):
-                    reg_node["local_nodes"].append(
-                        {
-                            "name": f"Local Node {local_id + 1}",
-                            "id": local_id,
-                            "is_setup": False
-                        }
-                    )
-                    st.rerun()
-            reg_id += 1
-        if st.button(
-            "Add Regional Node",
-            type='secondary',
-            width="stretch"
-        ):
-            st.session_state.simulation_setup["regional_nodes"].append(
-                {
-                    "name": f"Regional Node {reg_id + 1}",
-                    "id": reg_id,
-                    "local_nodes": []
-                }
-            )
-            st.rerun()
+    setup_environment()
 
     if st.button("Finish Setup", type='primary', width="stretch"):
         st.session_state.setup_done = True

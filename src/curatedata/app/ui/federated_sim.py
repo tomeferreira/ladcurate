@@ -3,7 +3,7 @@ import logging
 import json
 from jsonschema import validate, ValidationError
 
-from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated
+from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
 from src.curatedata.app.core.federated_sim import get_patterns
 from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset
 from src.curatedata.utils.helpers import sort_patterns_by_occurrence, load_config
@@ -14,6 +14,7 @@ from ui.visualisation import show_visualisation
 from ui.data_issues import show_data_issues
 from ui.data_card_editor import show_data_card_editor
 from ui.data_card import show_data_card
+from helpers import upload_dataset
 
 config = load_config()
 log = logging.getLogger("streamlit_app")
@@ -43,6 +44,8 @@ def show_federated_sim():
 
         if "context_features" not in node:
             node["context_features"] = st.session_state.simulation_setup["context_features"]
+        if "llm_patterns" not in node:
+            node["llm_patterns"] = st.session_state.simulation_setup["llm_patterns"]
 
         log.info("[UI] Displaying interface for selected node: %s.", st.session_state.selected_node)
         st.markdown(
@@ -66,12 +69,15 @@ def show_federated_sim():
 </style>
 """, unsafe_allow_html=True)
 
+        if "dataset" not in node or node["dataset"] is None:
+            upload_dataset(reg_node, node, f"reg_{reg_node['id']}_local_{node['id']}")
+
         with st.sidebar:
             st.markdown("## Curate Data")
             st.markdown("Dataset Curation Framework")
             st.divider()
 
-            if "dataset" in node:
+            if "dataset" in node and node["dataset"] is not None:
                 st.markdown("### Navigate")
                 st.session_state.page = st.radio(
                     "Navigation",
@@ -87,10 +93,14 @@ def show_federated_sim():
                 st.rerun()
 
             if "changed" in node and node["changed"]:
-                st.button("Reset Dataset", on_click=lambda n=node: reset_dataset(state=n), type="secondary")
+                st.button(
+                    "Reset Dataset",
+                    on_click=lambda n=node: reset_dataset(state=n),
+                    type="secondary"
+                )
                 pass
 
-            if "dataset" in node:
+            if "dataset" in node and node["dataset"] is not None:
 
                 card = st.file_uploader(
                     "Upload Card",
@@ -135,7 +145,7 @@ def show_federated_sim():
 
         if st.session_state.page == "Data Profiling":
             log.info("[General] Showing data profiling page.")
-            show_profiling(node) # Not fully working yet
+            show_profiling(node)
         elif st.session_state.page == "Visualisation":
             log.info("[General] Showing visualisation page.")
             show_visualisation(node)
@@ -280,9 +290,8 @@ def show_federated_sim():
                     if st.button("Go to interface", type="primary"):
                         st.session_state.selected_node = selected_node
                         st.rerun()
-                st.markdown(
-                    "NOT YET IMPLEMENTED"
-                )
+                
+                setup_environment()
 
             with tab_report:
                 st.header("Report")
@@ -310,7 +319,7 @@ def show_federated_sim():
                                 for col in st.session_state.simulation_setup["columns"]
                             ]
                             st.session_state.simulation_setup["context_features"] = "; ".join(context_features)
-                        st.session_state.llm_patterns = get_patterns(
+                        st.session_state.simulation_setup["llm_patterns"] = get_patterns(
                             dataset_name=st.session_state.simulation_setup["dataset_name"],
                             context={
                                 "Context": st.session_state.simulation_setup["context"],
@@ -318,7 +327,7 @@ def show_federated_sim():
                             }
                         )
                 sorted_items = sort_patterns_by_occurrence(
-                    st.session_state.llm_patterns["patterns"]
+                    st.session_state.simulation_setup["llm_patterns"]["patterns"]
                 )
                 for pattern in sorted_items:
                     st.markdown(f"#### {pattern['description']}")

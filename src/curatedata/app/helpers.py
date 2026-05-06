@@ -1,13 +1,21 @@
 import streamlit as st
 import logging
+import json
+from pathlib import Path
 
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
+from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.utils.helpers import load_config
-
+from src.curatedata.documentation.data_card import DataCard
 from core.data_card_editor import get_dataset_snapshot, get_description_statistics, get_data_fields
 
 log = logging.getLogger("streamlit_app")
 config = load_config()
+
+def init_card_json(state = st.session_state):
+    if "card_json" not in state:
+        with open(config["paths"]["templates"]["card_json"], "r", encoding="utf-8") as f:
+            state["card_json"] = json.load(f)
 
 def auto_fill_card_json(state = st.session_state):
     state["card_json"]["dataset_overview"]["dataset_snapshot"] = get_dataset_snapshot(state)
@@ -124,3 +132,59 @@ def reset_dataset(state = st.session_state):
         )
     # Por agora fica sempre para o 1º, depois posso alterar
     handle_dataset_rollback(1)
+
+def upload_dataset(reg_node: dict, local_node: dict, node_id: int):
+    col1, col2 = st.columns([0.8,0.2])
+
+    with col1:
+        uploaded = st.file_uploader(
+            "Select a Dataset",
+            type=["csv", "json", "jsonl", "dta", "tsv", "xlsx", "xls",
+                "parquet", "hdf", "h5", "sas7bdat", "xpt", "pkl", "pickle"],
+            key=f"dataset_upload_{reg_node['id']}_{local_node['id']}"
+        )
+
+    with col2:
+        st.write("")
+        st.write("")
+        if st.button(
+            "Load Dataset",
+            key=f"load_dataset_{reg_node['id']}_{local_node['id']}",
+            type='secondary',
+            width="stretch"
+        ) and uploaded:
+            local_node["dataset_name"] = st.session_state.simulation_setup["dataset_name"]
+            local_node["context"] = st.session_state.simulation_setup["context"]
+            local_node["dataset"] = load_dataset(uploaded)
+            local_node["columns"] = {
+                col["name"]: {
+                    "type": col["type"],
+                    "description": col["description"],
+                    "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] else None
+                }
+                for col in st.session_state.simulation_setup["columns"]
+            }
+            init_card_json(local_node)
+            report, local_node["report_str"] = get_ydataprofiling_report_summary(
+                local_node["dataset"],
+                schema = {
+                    key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                        else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                        else "unsupported"
+                    for key, col in local_node["columns"].items()
+                }
+            )
+            local_node["report"] = report.get_description()
+            local_node["logger"] = st.session_state.simulation_setup["logger"].create_node_logger(
+                node_id = node_id
+            )
+            local_node["logger"].set_active_dataset(uploaded.getvalue(), Path(uploaded.name).stem)
+            local_node["logger"].save_dataset_version(
+                df = local_node["dataset"],
+                label = "Initial Version"
+            )
+            local_node["card"] = DataCard(
+                dataset_name=local_node["dataset_name"]+f"_{reg_node["name"]}_{local_node['name']}",
+                save_path=local_node["logger"].get_current_dataset_save_dir()
+            )
+            local_node["is_setup"] = True

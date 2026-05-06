@@ -128,8 +128,8 @@ def _format_context_checking(state, context_checking_results: list[dict]) -> Non
 def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int) -> bool:
     key = f"{i}_pattern_{j}"
 
-    if key not in st.session_state.undetected_selections:
-        st.session_state.undetected_selections[key] = False
+    if key not in state["undetected_selections"]:
+        state["undetected_selections"][key] = False
 
     with st.container(border=True):
         (check_col, pattern_col, occurrence_button,
@@ -176,9 +176,9 @@ def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int) -> boo
             selected = st.checkbox(
                 " ",
                 key=key,
-                value=st.session_state.undetected_selections[key]
+                value=state["undetected_selections"][key]
             )
-            st.session_state.undetected_selections[key] = selected
+            state["undetected_selections"][key] = selected
         with pattern_col:
             for feature, value in pattern["features"].items():
                 if isinstance(value, dict) and "min" in value and "max" in value:
@@ -512,8 +512,8 @@ def render_patterns(state):
 
     save_patterns = state["context_report"].copy()
 
-    if "undetected_selections" not in st.session_state:
-        st.session_state.undetected_selections = {}
+    if "undetected_selections" not in state:
+        state["undetected_selections"] = {}
 
     for i, (pattern_desc, undetected_patterns) in enumerate(state["undetected_patterns"].items()):
         with st.expander(f"{pattern_desc}", expanded=False):

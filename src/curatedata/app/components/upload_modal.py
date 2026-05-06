@@ -4,18 +4,13 @@ import logging
 from jsonschema import validate, ValidationError
 from pathlib import Path
 
-from src.curatedata.app.helpers import handle_dataset_change
+from src.curatedata.app.helpers import handle_dataset_change, init_card_json
 from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.documentation.data_card import DataCard
 from src.curatedata.utils.helpers import load_config
 
 config = load_config()
 log = logging.getLogger("streamlit_app")
-
-def _init_card_json():
-    if "card_json" not in st.session_state:
-        with open(config["paths"]["templates"]["card_json"], "r", encoding="utf-8") as f:
-            st.session_state.card_json = json.load(f)
 
 @st.dialog("📂 Load Dataset", width="large")
 def upload_modal():
@@ -143,7 +138,7 @@ def upload_modal():
                 state.dataset = df
                 state.pop("card_json", None)
                 state.pop("llm_patterns", None)
-                _init_card_json()
+                init_card_json()
                 state.card_json["summary"]["dataset_name"] = Path(uploaded.name).stem
                 state.card_json["summary"]["dataset_description"] = dataset_description
                 context_features = [
