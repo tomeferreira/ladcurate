@@ -114,3 +114,13 @@ def make_dictionary_for_custom_transformation():
         "human_oversight": "",
         "additional_considerations": ""
     }
+
+def reset_dataset(state = st.session_state):
+    state["dataset"] = state["logger"].load_dataset_version(1)
+    state["changed"] = False
+    state["logger"].log_transformation(
+            operation = "Dataset Reset",
+            reason = "User Triggered"
+        )
+    # Por agora fica sempre para o 1º, depois posso alterar
+    handle_dataset_rollback(1)

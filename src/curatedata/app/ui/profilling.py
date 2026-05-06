@@ -70,7 +70,7 @@ def _delete_pattern(
 
     return dataset
 
-def _format_context_checking(context_checking_results: list[dict]) -> None:
+def _format_context_checking(state, context_checking_results: list[dict]) -> None:
     sorted_items = sort_patterns_by_occurrence(context_checking_results)
 
     found = [item for item in sorted_items if item["matching_rows"]]
@@ -118,14 +118,14 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
                         key=f"create_{counter}",
                         help="Synthetically create samples for this pattern"
                     ):
-                        create_samples_modal(pattern=pattern)
+                        create_samples_modal(pattern=pattern, state=state)
 
                 with html_col:
                     st.markdown(get_patterns_html(pattern, after_search=True), unsafe_allow_html=True)
 
                 counter+=1
 
-def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
+def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int) -> bool:
     key = f"{i}_pattern_{j}"
 
     if key not in st.session_state.undetected_selections:
@@ -171,7 +171,7 @@ def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
                 key=f"{i}_create_{j}",
                 help="Synthetically create samples for this pattern"
             ):
-                create_samples_modal(pattern=pattern)
+                create_samples_modal(pattern=pattern, state=state)
         with check_col:
             selected = st.checkbox(
                 " ",
@@ -481,7 +481,7 @@ def render_patterns(state):
             state["dataset"].copy()
         )
 
-    _format_context_checking(state["context_report"])
+    _format_context_checking(state, state["context_report"])
     st.divider()
     st.markdown("### Searching for Undetected Patterns")
 
@@ -541,7 +541,7 @@ def render_patterns(state):
             selected = []
             for j, pattern in enumerate(undetected_patterns):
                 pattern["description"] = f"LLM-undetected pattern related to: {pattern_desc}"
-                checked = _render_undetected_pattern_card(pattern, i, j)
+                checked = _render_undetected_pattern_card(state, pattern, i, j)
                 if checked:
                     selected.append(pattern)
 
@@ -553,7 +553,7 @@ def render_patterns(state):
                 st.success(f"{len(selected)} pattern(s) selected.")
                 save_patterns.extend(selected)
 
-    st.session_state["card_json"]["dataset_overview"]["patterns"] = save_patterns
+    state["card_json"]["dataset_overview"]["patterns"] = save_patterns
 
 def render_problems(state):
     """Placeholder for problem detection and visualization."""

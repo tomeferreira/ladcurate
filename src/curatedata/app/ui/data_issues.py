@@ -436,7 +436,8 @@ def _render_oversampled_result(state):
                     transformation_name="Oversampling",
                     transformation_key="oversampling",
                     fields_transformed=[st.session_state.imb_target_col],
-                    method_used=st.session_state.imb_method
+                    method_used=st.session_state.imb_method,
+                    state=state
                 )
                 handle_dataset_change(state=state)
     with col2:

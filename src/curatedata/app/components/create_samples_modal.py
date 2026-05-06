@@ -20,10 +20,9 @@ def format_feature(name, value):
 
 @st.dialog("Create samples", width="large")
 def create_samples_modal(
+        state,
         pattern: dict
     ):
-
-    state = st.session_state
 
     for feature in pattern["features"]:
         st.markdown(f"#### {feature}")
@@ -41,39 +40,39 @@ def create_samples_modal(
             st.error("Please enter a number of samples.")
             return
         with st.spinner("Creating samples..."):
-            state.generated_samples = create_samples(
+            state["generated_samples"] = create_samples(
                 llm_model=config["llm_agents"]["generate_samples"],
-                dataset_name=state.card_json["summary"]["dataset_name"],
+                dataset_name=state["card_json"]["summary"]["dataset_name"],
                 pattern=pattern,
                 context={
-                        "Context": st.session_state.card_json["summary"]["dataset_description"],
-                        "Features": st.session_state.context_features
+                        "Context": state["card_json"]["summary"]["dataset_description"],
+                        "Features": state["context_features"]
                     },
-                report=state.report_str,
-                columns=state.dataset.columns.tolist(),
+                report=state["report_str"],
+                columns=state["dataset"].columns.tolist(),
                 num_samples=num_samples,
-                logger=state.logger,
+                logger=state["logger"],
                 temperature=0,
                 verbose=False,
                 max_retries=5
             )
-        log.info("Created samples:\n%s", state.generated_samples)
+        log.info("Created samples:\n%s", state["generated_samples"])
 
-    if "generated_samples" in state and not state.generated_samples.empty:
+    if "generated_samples" in state and not state["generated_samples"].empty:
         st.markdown("#### Created Samples")
-        st.dataframe(state.generated_samples)
+        st.dataframe(state["generated_samples"])
         col1, col2 = st.columns(2)
         with col1:
             if st.button("Accept Samples"):
                 with st.spinner("Adding samples to dataset..."):
                     log.info("Accepting samples and adding to dataset.")
-                    state.dataset = pd.concat([state.dataset, state.generated_samples], ignore_index=True)
-                st.dataframe(state.dataset)
-                st.success(f"Added {len(state.generated_samples)} samples to the dataset.")
+                    state["dataset"] = pd.concat([state["dataset"], state["generated_samples"]], ignore_index=True)
+                st.dataframe(state["dataset"])
+                st.success(f"Added {len(state["generated_samples"])} samples to the dataset.")
                 state.pop("generated_samples", None)
-                state.logger.save_dataset_version(state.dataset, "after_adding_samples")
+                state["logger"].save_dataset_version(state["dataset"], "after_adding_samples")
                 log.info("Logged new dataset version after adding samples.")
-                handle_dataset_change(reset_report=True)
+                handle_dataset_change(state, reset_report=True)
         with col2:
             if st.button("Reject Samples"):
                 log.info("Rejected generated samples for pattern: %s", pattern["description"])

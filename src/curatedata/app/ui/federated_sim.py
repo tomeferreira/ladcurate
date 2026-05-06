@@ -5,7 +5,7 @@ from jsonschema import validate, ValidationError
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated
 from src.curatedata.app.core.federated_sim import get_patterns
-from src.curatedata.app.helpers import handle_card_json_upload
+from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset
 from src.curatedata.utils.helpers import sort_patterns_by_occurrence, load_config
 from src.curatedata.app.components.patterns import get_patterns_html
 
@@ -87,7 +87,7 @@ def show_federated_sim():
                 st.rerun()
 
             if "changed" in node and node["changed"]:
-                # st.button("Reset Dataset", on_click=_reset_dataset)
+                st.button("Reset Dataset", on_click=lambda n=node: reset_dataset(state=n), type="secondary")
                 pass
 
             if "dataset" in node:

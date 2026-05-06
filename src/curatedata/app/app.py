@@ -13,7 +13,7 @@ from _development_only import show_session_state
 
 from components.upload_modal import upload_modal
 from ui.federated_sim import show_federated_sim
-from helpers import handle_dataset_rollback, handle_card_json_upload
+from helpers import reset_dataset, handle_card_json_upload
 from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.utils.helpers import load_config
 
@@ -60,17 +60,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-def _reset_dataset():
-    state = st.session_state
-    state.dataset = state.dataset.copy()
-    state.changed = False
-    state.logger.log_transformation(
-            operation = "Dataset Reset",
-            reason = "User Triggered"
-        )
-    # Por agora fica sempre para o 1º, depois posso alterar
-    handle_dataset_rollback(1)
-
 if st.session_state.get("mode","") == "single":
     if "logger" not in st.session_state:
         st.session_state.logger = RunLogger()
@@ -100,7 +89,7 @@ if st.session_state.get("mode","") == "single":
         st.divider()
 
         if "changed" in st.session_state and st.session_state.changed:
-            st.button("Reset Dataset", on_click=_reset_dataset)
+            st.button("Reset Dataset", on_click=reset_dataset)
 
         if "dataset" in st.session_state:
 
