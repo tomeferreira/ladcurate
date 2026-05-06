@@ -165,6 +165,8 @@ def upload_dataset(reg_node: dict, local_node: dict, node_id: int):
                 for col in st.session_state.simulation_setup["columns"]
             }
             init_card_json(local_node)
+            local_node["card_json"]["summary"]["dataset_name"] = local_node["dataset_name"]
+            local_node["card_json"]["summary"]["dataset_description"] = local_node["context"]
             report, local_node["report_str"] = get_ydataprofiling_report_summary(
                 local_node["dataset"],
                 schema = {

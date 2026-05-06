@@ -13,14 +13,14 @@ log = logging.getLogger("streamlit_app")
 #  Helper Functions  #
 ######################
 
-def _get_columns_to_impute():
+def _get_columns_to_impute(state):
     data = {
         "Feature": [],
         "Missing Values": [],
         "Missing Percentage": [],
         "Select": []
     }
-    for feature, stats in st.session_state.report.variables.items():
+    for feature, stats in state["report"].variables.items():
         if stats['n_missing'] > 0:
             data["Feature"].append(feature)
             data["Missing Values"].append(stats['n_missing'])
@@ -499,7 +499,7 @@ def show_missing_data(state):
                 else:
                     _set_parameters_for_method(state, method, function='impute')
 
-    columns_to_impute = _get_columns_to_impute()
+    columns_to_impute = _get_columns_to_impute(state)
 
     if st.button("Impute Missing Values"):
         if not columns_to_impute:
