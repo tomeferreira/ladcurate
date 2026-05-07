@@ -7,6 +7,7 @@ import logging
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.loggers.loggers import FederatedSession
 
+from core.federated_sim import CentralNode
 from helpers import upload_dataset
 
 config = load_config()
@@ -18,128 +19,99 @@ def setup_environment():
             "Add nodes to the simulated environment."
         )
 
-        reg_id = 0
-
-        for reg_node in st.session_state.simulation_setup.get("regional_nodes", []):
-            with st.expander(f"{reg_node["name"]}", expanded=False):
+        for reg_node in st.session_state.central_node.get_regional_nodes():
+            with st.expander(f"{reg_node.name}", expanded=False):
                 col1, col2 = st.columns([0.8,0.2])
                 with col1:
-                    reg_node["name"] = st.text_input(
+                    reg_node.name = st.text_input(
                         "Regional Node Name",
-                        value=reg_node["name"],
-                        key=f"reg_name_{reg_node['id']}"
+                        value=reg_node.name,
+                        key=f"reg_name_{reg_node.id}"
                     )
                 with col2:
                     st.write("")
                     if st.button(
-                        f"Remove {reg_node['name']}",
+                        f"Remove {reg_node.name}",
                         type='secondary',
                         width="stretch"
                     ):
-                        st.session_state.simulation_setup["regional_nodes"] = [
-                            rn for rn in st.session_state.simulation_setup["regional_nodes"]
-                            if rn["id"] != reg_node["id"]
-                        ]
+                        st.session_state.central_node.remove_regional_node(reg_node.id)
                         st.rerun()
                 st.divider()
 
                 st.markdown("Add local nodes to this regional node.")
 
-                local_id = 0
-
-                for local_node in reg_node.get(
-                    "local_nodes",
-                    []
-                ):
-                    node_id = f"reg_{reg_node['id']}_local_{local_node['id']}"
+                for local_node in reg_node.get_local_nodes():
+                    node_id = f"reg_{reg_node.id}_local_{local_node.id}"
                     node_log = logging.getLogger(f"streamlit_app_{node_id}")
-                    with st.expander(f"{local_node["name"]}", expanded=False):
+                    with st.expander(f"{local_node.name}", expanded=False):
                         col1, col2 = st.columns([0.8,0.2])
                         with col1:
-                            local_node["name"] = st.text_input(
+                            local_node.name = st.text_input(
                                 "Local Node Name",
-                                value=local_node["name"],
-                                key=f"local_name_{reg_node['id']}_{local_node['id']}"
+                                value=local_node.name,
+                                key=f"local_name_{reg_node.id}_{local_node.id}"
                             )
                         with col2:
                             st.write("")
                             if st.button(
-                                f"Remove {local_node['name']}",
-                                key=f"remove_local_{reg_node['id']}_{local_node['id']}",
+                                f"Remove {local_node.name}",
+                                key=f"remove_local_{reg_node.id}_{local_node.id}",
                                 type='secondary',
                                 width="stretch"
                             ):
-                                reg_node["local_nodes"] = [
-                                    ln for ln in reg_node["local_nodes"]
-                                    if ln["id"] != local_node["id"]
-                                ]
+                                reg_node.remove_local_node(local_node.id)
                                 st.rerun()
                         st.markdown(
                             "This is a local node. You can add a dataset to this node."
                         )
 
-                        upload_dataset(reg_node, local_node, node_id)
-                        if "dataset" in local_node:
+                        upload_dataset(local_node.state, node_id)
+                        if "dataset" in local_node.state and local_node.state["dataset"] is not None:
                             node_log.info("[Node %s-%s][Uploading] Dataset loaded into DataFrame with shape: %s.",
-                                        str(reg_node["id"]), str(local_node["id"]), str(local_node["dataset"].shape))
-                        
-                    local_id += 1
+                                        str(reg_node.id), str(local_node.id), str(local_node.state["dataset"].shape))
+
                 if st.button(
-                    f"Add Local Node to {reg_node["name"]}",
+                    f"Add Local Node to {reg_node.name}",
                     type='secondary',
                     width="stretch"
                 ):
-                    reg_node["local_nodes"].append(
-                        {
-                            "name": f"Local Node {local_id + 1}",
-                            "id": local_id,
-                            "is_setup": False
-                        }
-                    )
+                    reg_node.add_local_node()
                     st.rerun()
-            reg_id += 1
         if st.button(
             "Add Regional Node",
             type='secondary',
             width="stretch"
         ):
-            st.session_state.simulation_setup["regional_nodes"].append(
-                {
-                    "name": f"Regional Node {reg_id + 1}",
-                    "id": reg_id,
-                    "local_nodes": []
-                }
-            )
+            st.session_state.central_node.add_regional_node()
             st.rerun()
 
 def setup_simulated_federated():
 
-    if "simulation_setup" not in st.session_state:
-        st.session_state.simulation_setup = {
-            "regional_nodes": [],
-            "logger": FederatedSession()
-        }
-        st.session_state.simulation_setup["general_logger"] = (
-            st.session_state.simulation_setup["logger"].create_node_logger(node_id="")
+    if "central_node" not in st.session_state:
+        st.session_state.central_node = CentralNode()
+        st.session_state.central_node.state["logger"] = FederatedSession()
+        st.session_state.central_node.state["general_logger"] = (
+            st.session_state.central_node.state["logger"].create_node_logger(node_id="")
         )
 
     st.header("Problem Context")
 
-    st.session_state.simulation_setup["dataset_name"] = st.text_input(
+    st.session_state.central_node.state["dataset_name"] = st.text_input(
         "Problem / Dataset Name",
-        value=st.session_state.simulation_setup.get("dataset_name", ""),
+        value=st.session_state.central_node.state.get("dataset_name", ""),
         placeholder="What is the problem or dataset that this simulation will be based on?"
     )
 
-    st.session_state.simulation_setup["context"] = st.text_area(
+    st.session_state.central_node.state["context"] = st.text_area(
         "Description / Context",
-        value=st.session_state.simulation_setup.get("context", ""),
+        value=st.session_state.central_node.state.get("context", ""),
         placeholder="Describe the context of this simulation..."
     )
 
-    if "columns" not in st.session_state.simulation_setup:
-        # st.session_state.simulation_setup["columns"] = []
-        st.session_state.simulation_setup["columns"] = [
+    if "columns" not in st.session_state.central_node.state:
+        # st.session_state.central_node.state["columns"] = []
+        st.session_state.central_node.state["columns"] = [
             {
                 "name": "Attribute1",
                 "type": "Categorical",
@@ -287,7 +259,7 @@ def setup_simulated_federated():
             "Add the features that the datasets will contain. "
             "Additionally, provide a type, description and categories (when relevant)."
         )
-        for col in st.session_state.simulation_setup["columns"]:
+        for col in st.session_state.central_node.state["columns"]:
             with st.expander(f"Feature: {col['name']}", expanded=False):
                 col["name"] = st.text_input(
                     "Feature Name",
@@ -316,13 +288,13 @@ def setup_simulated_federated():
                         key=f"feature_cats_{col['id']}"
                     )
         if st.button("Add Feature", type='secondary', width="stretch"):
-            st.session_state.simulation_setup["columns"].append(
+            st.session_state.central_node.state["columns"].append(
                 {
-                    "name": f"Feature {len(st.session_state.simulation_setup['columns']) + 1}",
+                    "name": f"Feature {len(st.session_state.central_node.state['columns']) + 1}",
                     "type": "Categorical",
                     "description": "",
                     "categories": "",
-                    "id": len(st.session_state.simulation_setup["columns"])
+                    "id": len(st.session_state.central_node.state["columns"])
                 }
             )
             st.rerun()

@@ -7,7 +7,7 @@ from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.documentation.data_card import DataCard
-from core.data_card_editor import get_dataset_snapshot, get_description_statistics, get_data_fields
+from src.curatedata.app.core.data_card_editor import get_dataset_snapshot, get_description_statistics, get_data_fields
 
 log = logging.getLogger("streamlit_app")
 config = load_config()
@@ -133,7 +133,7 @@ def reset_dataset(state = st.session_state):
     # Por agora fica sempre para o 1º, depois posso alterar
     handle_dataset_rollback(1)
 
-def upload_dataset(reg_node: dict, local_node: dict, node_id: int):
+def upload_dataset(local_node: dict, node_id: int):
     col1, col2 = st.columns([0.8,0.2])
 
     with col1:
@@ -141,7 +141,7 @@ def upload_dataset(reg_node: dict, local_node: dict, node_id: int):
             "Select a Dataset",
             type=["csv", "json", "jsonl", "dta", "tsv", "xlsx", "xls",
                 "parquet", "hdf", "h5", "sas7bdat", "xpt", "pkl", "pickle"],
-            key=f"dataset_upload_{reg_node['id']}_{local_node['id']}"
+            key=f"dataset_upload_{node_id}"
         )
 
     with col2:
@@ -149,12 +149,12 @@ def upload_dataset(reg_node: dict, local_node: dict, node_id: int):
         st.write("")
         if st.button(
             "Load Dataset",
-            key=f"load_dataset_{reg_node['id']}_{local_node['id']}",
+            key=f"load_dataset_{node_id}",
             type='secondary',
             width="stretch"
         ) and uploaded:
-            local_node["dataset_name"] = st.session_state.simulation_setup["dataset_name"]
-            local_node["context"] = st.session_state.simulation_setup["context"]
+            local_node["dataset_name"] = st.session_state.central_node.state["dataset_name"]
+            local_node["context"] = st.session_state.central_node.state["context"]
             local_node["dataset"] = load_dataset(uploaded)
             local_node["columns"] = {
                 col["name"]: {
@@ -162,7 +162,7 @@ def upload_dataset(reg_node: dict, local_node: dict, node_id: int):
                     "description": col["description"],
                     "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] else None
                 }
-                for col in st.session_state.simulation_setup["columns"]
+                for col in st.session_state.central_node.state["columns"]
             }
             init_card_json(local_node)
             local_node["card_json"]["summary"]["dataset_name"] = local_node["dataset_name"]
@@ -177,7 +177,7 @@ def upload_dataset(reg_node: dict, local_node: dict, node_id: int):
                 }
             )
             local_node["report"] = report.get_description()
-            local_node["logger"] = st.session_state.simulation_setup["logger"].create_node_logger(
+            local_node["logger"] = st.session_state.central_node.state["logger"].create_node_logger(
                 node_id = node_id
             )
             local_node["logger"].set_active_dataset(uploaded.getvalue(), Path(uploaded.name).stem)
@@ -186,7 +186,7 @@ def upload_dataset(reg_node: dict, local_node: dict, node_id: int):
                 label = "Initial Version"
             )
             local_node["card"] = DataCard(
-                dataset_name=local_node["dataset_name"]+f"_{reg_node["name"]}_{local_node['name']}",
+                dataset_name=local_node["dataset_name"]+f"_{node_id}",
                 save_path=local_node["logger"].get_current_dataset_save_dir()
             )
             local_node["is_setup"] = True

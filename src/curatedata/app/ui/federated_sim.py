@@ -24,28 +24,24 @@ def show_federated_sim():
         reg_name = st.session_state.selected_node.split(" - ")[0]
         local_name = st.session_state.selected_node.split(" - ")[1]
         reg_node = next(
-            (reg_node for reg_node in st.session_state.simulation_setup.get(
-                "regional_nodes",
-                []
-            ) if reg_node["name"] == reg_name),
+            (reg_node for reg_node in st.session_state.central_node.get_regional_nodes()
+             if reg_node.name == reg_name),
             None
         )
         node = next(
-            (local_node for local_node in reg_node.get(
-                "local_nodes",
-                []
-            ) if local_node["name"] == local_name),
+            (local_node for local_node in reg_node.get_local_nodes()
+             if local_node.name == local_name),
             None
         )
 
-        if "card_json" not in node:
+        if "card_json" not in node.state:
             with open(config["paths"]["templates"]["card_json"], "r", encoding="utf-8") as f:
-                node["card_json"] = json.load(f)
+                node.state["card_json"] = json.load(f)
 
-        if "context_features" not in node:
-            node["context_features"] = st.session_state.simulation_setup["context_features"]
-        if "llm_patterns" not in node:
-            node["llm_patterns"] = st.session_state.simulation_setup["llm_patterns"]
+        if "context_features" not in node.state:
+            node.state["context_features"] = st.session_state.central_node.state["context_features"]
+        if "llm_patterns" not in node.state:
+            node.state["llm_patterns"] = st.session_state.central_node.state["llm_patterns"]
 
         log.info("[UI] Displaying interface for selected node: %s.", st.session_state.selected_node)
         st.markdown(
@@ -69,15 +65,15 @@ def show_federated_sim():
 </style>
 """, unsafe_allow_html=True)
 
-        if "dataset" not in node or node["dataset"] is None:
-            upload_dataset(reg_node, node, f"reg_{reg_node['id']}_local_{node['id']}")
+        if "dataset" not in node.state or node.state["dataset"] is None:
+            upload_dataset(node.state, f"reg_{reg_node.id}_local_{node.id}")
 
         with st.sidebar:
             st.markdown("## Curate Data")
             st.markdown("Dataset Curation Framework")
             st.divider()
 
-            if "dataset" in node and node["dataset"] is not None:
+            if "dataset" in node.state and node.state["dataset"] is not None:
                 st.markdown("### Navigate")
                 st.session_state.page = st.radio(
                     "Navigation",
@@ -92,15 +88,15 @@ def show_federated_sim():
                 st.session_state.pop("last_uploaded_card", None)
                 st.rerun()
 
-            if "changed" in node and node["changed"]:
+            if "changed" in node.state and node.state["changed"]:
                 st.button(
                     "Reset Dataset",
-                    on_click=lambda n=node: reset_dataset(state=n),
+                    on_click=lambda n=node: reset_dataset(state=n.state),
                     type="secondary"
                 )
                 pass
 
-            if "dataset" in node and node["dataset"] is not None:
+            if "dataset" in node.state and node.state["dataset"] is not None:
 
                 card = st.file_uploader(
                     "Upload Card",
@@ -124,19 +120,19 @@ def show_federated_sim():
                             card_json = json.load(card)
                             validate(instance=card_json, schema=schema)
 
-                            node["card_json"] = card_json
+                            node.state["card_json"] = card_json
                             st.session_state.last_uploaded_card = card.file_id
-                            handle_card_json_upload(node)
+                            handle_card_json_upload(node.state)
 
                         except ValidationError as e:
                             st.error(f"Invalid card format: {e.message}")
 
-                csv = node["dataset"].to_csv(index=False)
+                csv = node.state["dataset"].to_csv(index=False)
 
                 st.download_button(
                     label="Download CSV",
                     data=csv,
-                    file_name=f"{node["card_json"]["summary"]["dataset_name"]}.csv",
+                    file_name=f"{node.state["card_json"]["summary"]["dataset_name"]}.csv",
                     mime="text/csv"
                 )
 
@@ -145,19 +141,19 @@ def show_federated_sim():
 
         if st.session_state.page == "Data Profiling":
             log.info("[General] Showing data profiling page.")
-            show_profiling(node)
+            show_profiling(node.state)
         elif st.session_state.page == "Visualisation":
             log.info("[General] Showing visualisation page.")
-            show_visualisation(node)
+            show_visualisation(node.state)
         elif st.session_state.page == "Data Issues":
             log.info("[General] Showing data issues page.")
-            show_data_issues(node)
+            show_data_issues(node.state)
         elif st.session_state.page == "Data Card Editor":
             log.info("[General] Showing data card editor page.")
-            show_data_card_editor(node)
+            show_data_card_editor(node.state)
         elif st.session_state.page == "Data Card":
             log.info("[General] Showing data card page.")
-            show_data_card(node)
+            show_data_card(node.state)
 
     else:
         log.info("[UI] Displaying Simulated Federated Learning interface.")
@@ -193,16 +189,16 @@ def show_federated_sim():
                     general_data = {
                         "Metric": ["Nº of Regional Nodes", "Nº of Local Nodes", "Nº of Empty Local Nodes"],
                         "Value": [
-                            len(st.session_state.simulation_setup["regional_nodes"]),
+                            len(st.session_state.central_node.regional_nodes),
                             sum(
-                                len(reg_node.get("local_nodes", []))
-                                for reg_node in st.session_state.simulation_setup["regional_nodes"]
+                                len(reg_node.get_local_nodes())
+                                for reg_node in st.session_state.central_node.get_regional_nodes()
                             ),
                             sum(
                                 1
-                                for reg_node in st.session_state.simulation_setup["regional_nodes"]
-                                for local_node in reg_node.get("local_nodes", [])
-                                if not local_node.get("is_setup", False)
+                                for reg_node in st.session_state.central_node.get_regional_nodes()
+                                for local_node in reg_node.get_local_nodes()
+                                if not local_node.state.get("is_setup", False)
                             )
                         ]
                     }
@@ -236,27 +232,22 @@ def show_federated_sim():
                     region = st.selectbox(
                         "Select a regional node",
                         options=[
-                            reg_node["name"]
-                            for reg_node in st.session_state.simulation_setup.get(
-                                "regional_nodes",
-                                []
-                            )
+                            reg_node.name
+                            for reg_node in st.session_state.central_node.get_regional_nodes()
                         ]
                     )
 
                     region_node = next(
-                        (reg_node for reg_node in st.session_state.simulation_setup.get(
-                            "regional_nodes",
-                            []
-                        ) if reg_node["name"] == region),
+                        (reg_node for reg_node in st.session_state.central_node.get_regional_nodes()
+                          if reg_node.name == region),
                         None
                     )
 
                     data_region = {
-                        "Nodes": [node["name"] for node in region_node.get("local_nodes", [])],
+                        "Nodes": [node.name for node in region_node.get_local_nodes()],
                         "Status": [
-                            "✅ Set up" if node.get("is_setup", False) else "❌ Not set up"
-                            for node in region_node.get("local_nodes", [])
+                            "✅ Set up" if node.state.get("is_setup", False) else "❌ Not set up"
+                            for node in region_node.get_local_nodes()
                         ]
                     }
 
@@ -273,15 +264,9 @@ def show_federated_sim():
                     selected_node = st.selectbox(
                         "Select a node to go to its interface",
                         options=[
-                            f"{reg_node["name"]} - {local_node["name"]}"
-                            for reg_node in st.session_state.simulation_setup.get(
-                                "regional_nodes",
-                                []
-                            )
-                            for local_node in reg_node.get(
-                                "local_nodes",
-                                []
-                            )
+                            f"{reg_node.name} - {local_node.name}"
+                            for reg_node in st.session_state.central_node.get_regional_nodes()
+                            for local_node in reg_node.get_local_nodes()
                         ]
                     )
                 with col2:
@@ -306,9 +291,9 @@ def show_federated_sim():
 
             with tab_pattern:
                 st.header("Data patterns")
-                if "llm_patterns" not in st.session_state.simulation_setup:
+                if "llm_patterns" not in st.session_state.central_node.state:
                     with st.spinner("Getting expected patterns..."):
-                        if "context_features" not in st.session_state.simulation_setup:
+                        if "context_features" not in st.session_state.central_node.state:
                             context_features = [
                                 (
                                     f"{col["name"]} -> {col['type']} ({col['description']} {{{col['categories']}}})"
@@ -316,18 +301,18 @@ def show_federated_sim():
                                     else
                                     f"{col["name"]} -> {col['type']} ({col['description']})"
                                 )
-                                for col in st.session_state.simulation_setup["columns"]
+                                for col in st.session_state.central_node.state["columns"]
                             ]
-                            st.session_state.simulation_setup["context_features"] = "; ".join(context_features)
-                        st.session_state.simulation_setup["llm_patterns"] = get_patterns(
-                            dataset_name=st.session_state.simulation_setup["dataset_name"],
+                            st.session_state.central_node.state["context_features"] = "; ".join(context_features)
+                        st.session_state.central_node.state["llm_patterns"] = get_patterns(
+                            dataset_name=st.session_state.central_node.state["dataset_name"],
                             context={
-                                "Context": st.session_state.simulation_setup["context"],
-                                "Features": st.session_state.simulation_setup["context_features"]
+                                "Context": st.session_state.central_node.state["context"],
+                                "Features": st.session_state.central_node.state["context_features"]
                             }
                         )
                 sorted_items = sort_patterns_by_occurrence(
-                    st.session_state.simulation_setup["llm_patterns"]["patterns"]
+                    st.session_state.central_node.state["llm_patterns"]["patterns"]
                 )
                 for pattern in sorted_items:
                     st.markdown(f"#### {pattern['description']}")
