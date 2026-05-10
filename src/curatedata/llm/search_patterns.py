@@ -136,8 +136,6 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
     pattern_info = list()
 
     for pattern in patterns:
-        mask = pd.Series(True, index=dataset.index)
-
         mask = search_pattern_helper(pattern, dataset)
 
         count = mask.sum()

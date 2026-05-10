@@ -222,7 +222,7 @@ def show_federated_sim():
 
         if st.session_state.page == "Data Profiling":
             log.info("[General] Showing data profiling page.")
-            show_profiling(node.state)
+            show_profiling(node.state, node)
         elif st.session_state.page == "Visualisation":
             log.info("[General] Showing visualisation page.")
             show_visualisation(node.state)
@@ -356,7 +356,7 @@ def show_federated_sim():
                     if st.button("Go to interface", type="primary"):
                         st.session_state.selected_node = selected_node
                         st.rerun()
-                
+
                 setup_environment()
 
             with tab_pattern:
@@ -382,6 +382,8 @@ def show_federated_sim():
                             }
                         )
                         for reg_node in st.session_state.central_node.get_regional_nodes():
+                            reg_node.state["context_features"] = st.session_state.central_node.state["context_features"]
+                            reg_node.state["llm_patterns"] = st.session_state.central_node.state["llm_patterns"]
                             for local_node in reg_node.get_local_nodes():
                                 local_node.state["context_features"] = st.session_state.central_node.state["context_features"]
                                 local_node.state["llm_patterns"] = st.session_state.central_node.state["llm_patterns"]

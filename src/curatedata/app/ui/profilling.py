@@ -70,7 +70,7 @@ def _delete_pattern(
 
     return dataset
 
-def _format_context_checking(state, context_checking_results: list[dict]) -> None:
+def _format_context_checking(state, context_checking_results: list[dict], node = None) -> None:
     sorted_items = sort_patterns_by_occurrence(context_checking_results)
 
     found = [item for item in sorted_items if item["matching_rows"]]
@@ -88,17 +88,18 @@ def _format_context_checking(state, context_checking_results: list[dict]) -> Non
 
                 html_col, btn_col1, btn_col2, btn_col3 = st.columns([0.7, 0.1, 0.1, 0.1])
                 with btn_col1:
-                    if st.button(
-                        "👁 Ignore",
-                        key=f"ignore_{counter}",
-                        help="Ignore this pattern"
-                    ):
-                        st.session_state.context_report = _ignore_pattern(
-                            st.session_state.context_report,
-                            pattern
-                        )
-                        st.toast("Pattern ignored.", duration="short")
-                        st.rerun()
+                    if node is None:
+                        if st.button(
+                            "👁 Ignore",
+                            key=f"ignore_{counter}",
+                            help="Ignore this pattern"
+                        ):
+                            st.session_state.context_report = _ignore_pattern(
+                                st.session_state.context_report,
+                                pattern
+                            )
+                            st.toast("Pattern ignored.", duration="short")
+                            st.rerun()
                 with btn_col2:
                     if st.button(
                         "✖ Remove",
@@ -118,14 +119,14 @@ def _format_context_checking(state, context_checking_results: list[dict]) -> Non
                         key=f"create_{counter}",
                         help="Synthetically create samples for this pattern"
                     ):
-                        create_samples_modal(pattern=pattern, state=state)
+                        create_samples_modal(pattern=pattern, state=state, node=node)
 
                 with html_col:
                     st.markdown(get_patterns_html(pattern, after_search=True), unsafe_allow_html=True)
 
                 counter+=1
 
-def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int) -> bool:
+def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int, node = None) -> bool:
     key = f"{i}_pattern_{j}"
 
     if key not in state["undetected_selections"]:
@@ -171,7 +172,7 @@ def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int) -> boo
                 key=f"{i}_create_{j}",
                 help="Synthetically create samples for this pattern"
             ):
-                create_samples_modal(pattern=pattern, state=state)
+                create_samples_modal(pattern=pattern, state=state, node=node)
         with check_col:
             selected = st.checkbox(
                 " ",
@@ -455,7 +456,7 @@ def _undetected_pattern_config_modal():
                  " Triggering recalculation.")
         st.rerun()
 
-def render_patterns(state):
+def render_patterns(state, node = None):
     st.markdown("## Data Patterns")
 
     if "llm_patterns" not in state:
@@ -481,7 +482,7 @@ def render_patterns(state):
             state["dataset"].copy()
         )
 
-    _format_context_checking(state, state["context_report"])
+    _format_context_checking(state, state["context_report"], node)
     st.divider()
     st.markdown("### Searching for Undetected Patterns")
 
@@ -541,7 +542,7 @@ def render_patterns(state):
             selected = []
             for j, pattern in enumerate(undetected_patterns):
                 pattern["description"] = f"LLM-undetected pattern related to: {pattern_desc}"
-                checked = _render_undetected_pattern_card(state, pattern, i, j)
+                checked = _render_undetected_pattern_card(state, pattern, i, j, node)
                 if checked:
                     selected.append(pattern)
 
@@ -749,7 +750,7 @@ def render_sample_data(state):
 
     log.info("[Data Profiling] Sample data rendered.")
 
-def show_profiling(state = st.session_state, patterns = None):
+def show_profiling(state = st.session_state, node = None):
     st.title("Data Profiling")
 
     (overview_tab, problems_tab, patterns_tab, feature_tab,
@@ -775,4 +776,4 @@ def show_profiling(state = st.session_state, patterns = None):
     with problems_tab:
         render_problems(state)
     with patterns_tab:
-        render_patterns(state)
+        render_patterns(state, node)
