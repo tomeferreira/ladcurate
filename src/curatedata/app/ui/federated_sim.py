@@ -1,6 +1,8 @@
 import streamlit as st
 import logging
+import io
 import json
+import pickle
 from jsonschema import validate, ValidationError
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
@@ -339,7 +341,48 @@ def show_federated_sim():
                     )
 
             with tab_struct:
-                st.header("Environment structure")
+                col1, col2, col3 = st.columns([0.6, 0.3, 0.1])
+                with col1:
+                    st.header("Environment structure")
+                with col2:
+                    sub_col1, sub_col2 = st.columns([0.5, 0.5])
+                    with sub_col1:
+                        st.file_uploader(
+                            "Import environment",
+                            type=["pkl"],
+                            key="env_importer",
+                            help="Upload a pickle file containing a CentralNode object to restore a previously exported environment.",
+                            width="stretch"
+                        )
+                    with sub_col2:
+                        st.write("")
+                        st.write("")
+                        if st.button("Import environment", type="secondary", width="stretch"):
+                            if "env_importer" in st.session_state and st.session_state.env_importer is not None:
+                                try:
+                                    uploaded_file = st.session_state.env_importer
+                                    central_node = pickle.load(uploaded_file)
+                                    st.session_state.central_node = central_node
+                                    
+                                    st.success("Environment imported successfully!")
+                                except Exception as e:
+                                    st.error(f"Failed to import environment: {str(e)}")
+                            else:
+                                st.error("Please upload a valid pickle file containing a CentralNode object.")
+                with col3:
+                    st.write("")
+                    st.write("")
+                    buffer = io.BytesIO()
+                    pickle.dump(st.session_state.central_node, buffer)
+                    buffer.seek(0)
+                    st.download_button(
+                        label="Export environment",
+                        data=buffer,
+                        file_name="environment.pkl",
+                        mime="application/octet-stream",
+                        type="primary",
+                        width='stretch'
+                    )
                 col1, col2 = st.columns([0.9,0.1])
                 with col1:
                     selected_node = st.selectbox(

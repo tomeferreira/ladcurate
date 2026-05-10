@@ -3,6 +3,7 @@ Streamlit function to setup the simulated federated learning environment.
 """
 import streamlit as st
 import logging
+import pickle
 
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.loggers.loggers import FederatedSession
@@ -299,7 +300,35 @@ def setup_simulated_federated():
             )
             st.rerun()
 
-    st.header("Simulated Federated Learning Environment Setup")
+    col1, col2 = st.columns([0.6, 0.4])
+
+    with col1:
+        st.header("Simulated Federated Learning Environment Setup")
+    with col2:
+        sub_col1, sub_col2 = st.columns([0.5, 0.5])
+        with sub_col1:
+            st.file_uploader(
+                "Import environment",
+                type=["pkl"],
+                key="env_importer",
+                help="Upload a pickle file containing a CentralNode object to restore a previously exported environment.",
+                width="stretch"
+            )
+        with sub_col2:
+            st.write("")
+            st.write("")
+            if st.button("Import environment", type="secondary", width="stretch"):
+                if "env_importer" in st.session_state and st.session_state.env_importer is not None:
+                    try:
+                        uploaded_file = st.session_state.env_importer
+                        central_node = pickle.load(uploaded_file)
+                        st.session_state.central_node = central_node
+                        
+                        st.success("Environment imported successfully!")
+                    except Exception as e:
+                        st.error(f"Failed to import environment: {str(e)}")
+                else:
+                    st.error("Please upload a valid pickle file containing a CentralNode object.")
 
     st.info("This is only an initial setup, it will be possible to modify it later on.")
 
