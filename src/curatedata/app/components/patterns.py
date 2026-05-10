@@ -1,5 +1,5 @@
 
-def _format_feature(name, value):
+def format_feature(name, value):
     if value is None:
         return f"{name}: N/A"
     if isinstance(value, list):
@@ -19,7 +19,7 @@ def get_patterns_html(pattern: dict, after_search: bool = False) -> str:
         raise ValueError(f"Unknown occurrence type: {pattern['occurrence']}")
 
     features_items = "".join(
-        f"<li>{_format_feature(name, val)}</li>"
+        f"<li>{format_feature(name, val)}</li>"
         for name, val in pattern["features"].items()
     )
 

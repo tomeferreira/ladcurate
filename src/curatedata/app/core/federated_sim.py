@@ -1,6 +1,7 @@
 import streamlit as st
 
 from src.curatedata.llm.prompt_context import get_context_patterns
+from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 from src.curatedata.utils.helpers import load_config
 
 config = load_config()
@@ -32,6 +33,16 @@ class LocalNode:
     def set_name(self, name: str):
         self.name = name
 
+    ### Methods to get patterns for the local node
+
+    def get_patterns_report(self):
+        if "context_report" not in self.state:
+            self.state["context_report"] = search_patterns_in_dataset(
+                patterns=self.state["llm_patterns"]["patterns"],
+                dataset=self.state["dataset"].copy()
+            )
+        return self.state.get("context_report", None)
+
 class RegionalNode:
     """
     Represents a regional node in the federated simulation.
@@ -62,7 +73,13 @@ class RegionalNode:
     def get_local_nodes(self):
         return self.local_nodes
 
-    ### ---
+    ### Methods to get patterns for the local nodes in the regional node
+
+    def get_patterns_report(self):
+        patterns = {}
+        for local_node in self.local_nodes:
+            patterns[local_node.name] = local_node.get_patterns_report()
+        return patterns
 
 class CentralNode:
     """
@@ -74,6 +91,26 @@ class CentralNode:
         self.agent = None
         self.state = {}
         self.regional_nodes = []
+
+    def _reformat_patterns_report(self, patterns_report):
+        reformatted_report = {}
+        for pattern in self.state["llm_patterns"]["patterns"]:
+            reformatted_report[pattern["description"]] = {
+                "occurrence": pattern["occurrence"],
+                "features": pattern["features"],
+                "nodes": {}
+            }
+            for regional_node, local_nodes in patterns_report.items():
+                reformatted_report[pattern["description"]]["nodes"][regional_node] = {}
+                for local_node, report in local_nodes.items():
+                    keys = ["count", "percentage"]
+                    result = next(
+                        (r for r in report if r["description"] == pattern["description"]),
+                        None
+                    )
+                    result = {k: result[k] for k in keys} if result else None
+                    reformatted_report[pattern["description"]]["nodes"][regional_node][local_node] = result
+        return reformatted_report
 
     ### Methods to manage regional nodes
 
@@ -87,3 +124,12 @@ class CentralNode:
 
     def get_regional_nodes(self):
         return self.regional_nodes
+
+    ### ---
+
+    def get_patterns_report(self):
+        patterns_report = {}
+        for regional_node in self.regional_nodes:
+            patterns_report[regional_node.name] = regional_node.get_patterns_report()
+        report = self._reformat_patterns_report(patterns_report)
+        return report
