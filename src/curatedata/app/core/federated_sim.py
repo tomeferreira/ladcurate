@@ -1,10 +1,16 @@
 import streamlit as st
+import pandas as pd
 import random
+import json
+import io
 
+from src.curatedata.llm.create_samples import create_samples
 from src.curatedata.llm.prompt_context import get_context_patterns
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.llm.helpers import search_pattern_helper
+from src.curatedata.documentation.data_card import DataCard
+from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 
 config = load_config()
 
@@ -62,6 +68,27 @@ class LocalNode:
 
         return df_occurrence
 
+    ### Methods to export / import
+
+    def to_dict(self):
+        dictionary = {
+            "name": self.name,
+            "id": self.id,
+            "state": self.state.copy()
+        }
+        dictionary["state"].pop("logger", None)
+        dictionary["state"].pop("card", None)
+        dictionary["state"].pop("report", None)
+        dataset = dictionary["state"].get("dataset")
+        dictionary["state"]["dataset"] = dataset.to_dict(orient="records") if dataset is not None else None
+        return dictionary
+
+    def from_dict(self, data):
+        self.name = data["name"]
+        self.id = data["id"]
+        self.state = data["state"]
+        self.state["dataset"] = pd.DataFrame(self.state["dataset"]) if self.state["dataset"] is not None else None
+
 class RegionalNode:
     """
     Represents a regional node in the federated simulation.
@@ -91,7 +118,6 @@ class RegionalNode:
         self.local_nodes.append(
             new_node
         )
-
 
     def remove_local_node(self, node_id: int):
         self.local_nodes = [node for node in self.local_nodes if node.id != node_id]
@@ -129,18 +155,112 @@ class RegionalNode:
                     samples.extend(local_node.get_samples(pattern))
 
         if len(samples) < num_samples:
-            caller_node.state.logger.log.info(
+            self.parent.state["general_logger"].log.info(
                 f"Not enough samples to generate for {caller_node.name} in {self.name}. "
                 f"Requested: {num_samples}, Available: {len(samples)}"
             )
-            caller_node.state.logger.log.info(
-                "Falling back to simple LLM-based generation "
-                f"for {caller_node.name} in {self.name}."
+            synth_samples = self.parent.generate_samples_for_local_node(
+                pattern,
+                self,
+                num_samples - len(samples)
             )
-        if len(samples) > num_samples:
+            samples.extend(synth_samples)
+        elif len(samples) > num_samples:
+            self.parent.state["general_logger"].log.info(
+                f"Found more samples than needed for {caller_node.name} in {self.name}. "
+                f"Requested: {num_samples}, Available: {len(samples)}. "
+                f"Randomly sampling {num_samples} from available samples."
+            )
             samples = random.sample(samples, num_samples)
         return samples
 
+    def get_sample_stats_for_pattern(self, pattern):
+        stats = {}
+        samples = []
+        for local_node in self.local_nodes:
+            samples.extend(local_node.get_samples(pattern))
+
+        if len(samples) < 30:
+            self.state["general_logger"].log.info(
+                f"Not enough samples to calculate statistics for pattern '{pattern['description']}' in "
+                f"{self.name}. Available samples: {len(samples)}"
+            )
+        else:
+            samples_df = pd.DataFrame(samples)
+
+            for feature in pattern["features"]:
+                if feature in samples_df.columns:
+                    stats[feature] = {
+                        "min": samples_df[feature].min(),
+                        "max": samples_df[feature].max(),
+                        "mean": samples_df[feature].mean(),
+                        "median": samples_df[feature].median()
+                    }
+                else:
+                    stats[feature] = {
+                        "min": None,
+                        "max": None,
+                        "mean": None,
+                        "median": None
+                    }
+        return stats
+
+    ### Methods to export / import
+
+    def to_dict(self):
+        return {
+            "name": self.name,
+            "id": self.id,
+            "state": self.state.copy(),
+            "local_nodes": [node.to_dict() for node in self.local_nodes]
+        }
+
+    def from_dict(self, data):
+        self.name = data["name"]
+        self.id = data["id"]
+        self.state = data["state"]
+        self.local_nodes = []
+        for node_data in data.get("local_nodes", []):
+            node = LocalNode(node_data["id"], self)
+            node.from_dict(node_data)
+            node.state["logger"] = self.parent.state["logger"].create_node_logger(
+                node_id=f"reg_{self.id}_local_{node.id}"
+            )
+            buffer = io.BytesIO()
+            node.state["dataset"].to_parquet(buffer, index=False)
+            buffer.seek(0)
+            bytes_data = buffer.getvalue()
+            node.state["logger"].set_active_dataset(
+                bytes_data,
+                node.state["card_json"]["summary"]["dataset_name"]
+            )
+            node.state["logger"].save_dataset_version(
+                df = node.state["dataset"],
+                label = "Initial Version"
+            )
+            node.state["card"] = DataCard(
+                dataset_name=node.state["card_json"]["summary"]["dataset_name"],
+                save_path=node.state["logger"].get_current_dataset_save_dir()
+            )
+            report, node.state["report_str"] = get_ydataprofiling_report_summary(
+                node.state["dataset"],
+                schema = {
+                    key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                        else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                        else "unsupported"
+                    for key, col in node.state["columns"].items()
+                }
+            )
+            node.state["report"] = report.get_description()
+            node.state["logger"].log_step_json_report(
+                step = "reports",
+                report = {
+                    "report": node.state["report"].__dict__,
+                    "report_str": node.state["report_str"]
+                }
+            )
+            node.state["is_setup"] = True
+            self.local_nodes.append(node)
 
 class CentralNode:
     """
@@ -202,12 +322,91 @@ class CentralNode:
 
     ### Methods for data generation
 
-    def generate_samples_for_local_node(self, pattern, regional_node_name, num_samples: int):
+    def _generate_samples(self, pattern, report, num_samples: int):
+        self.state["general_logger"].log.info(
+            f"Generating {num_samples} samples for pattern '{pattern['description']}' in central node using LLM."
+        )
+        return create_samples(
+            llm_model=config["llm_agents"]["generate_samples"],
+            dataset_name=self.state["dataset_name"],
+            pattern=pattern,
+            context={
+                    "Context": self.state["context"],
+                    "Features": self.state["context_features"]
+                },
+            report=report,
+            columns=[f["name"] for f in self.state["columns"]],
+            num_samples=num_samples,
+            logger=self.state["general_logger"],
+            temperature=0,
+            verbose=False,
+            max_retries=5
+        )
+
+    def generate_samples_for_local_node(self, pattern, regional_node, num_samples: int):
         """
         WORK IN PROGRESS
         """
         samples = []
-        pattern_info = next(
-            (p for p in self.report if p["description"] == pattern["description"]),
-            None
+        stats_list = []
+        for reg_node in self.regional_nodes:
+            if reg_node.name != regional_node.name:
+                stats = reg_node.get_sample_stats_for_pattern(pattern)
+                if stats:
+                    stats_list.append(stats)
+        if stats_list:
+            self.state["general_logger"].log.info(
+                f"Calculated average statistics for pattern '{pattern['description']}' across other nodes: {stats_list}"
+            )
+            avg_stats = {}
+            for feature in pattern["features"]:
+                feature_stats = [s[feature] for s in stats_list if s[feature]["mean"] is not None]
+                if feature_stats:
+                    avg_stats[feature] = {
+                        "min": sum(s["min"] for s in feature_stats) / len(feature_stats),
+                        "max": sum(s["max"] for s in feature_stats) / len(feature_stats),
+                        "mean": sum(s["mean"] for s in feature_stats) / len(feature_stats),
+                        "median": sum(s["median"] for s in feature_stats) / len(feature_stats)
+                    }
+                else:
+                    avg_stats[feature] = {
+                        "min": None,
+                        "max": None,
+                        "mean": None,
+                        "median": None
+                    }
+        report = ("Not enough samples found to calculate statistics for pattern. "
+                  "You MUST use your domain knowledge and internal statistical "
+                  "patterns to synthesize data that is logical and realistic for the given pattern") \
+                 if not stats_list else json.dumps(avg_stats)
+
+        samples = self._generate_samples(
+            pattern,
+            report,
+            num_samples
         )
+
+        return samples
+
+    ### Methods to export / import
+
+    def to_dict(self):
+        dictionary = {
+            "state": self.state.copy(),
+            "regional_nodes": [node.to_dict() for node in self.regional_nodes]
+        }
+        dictionary["state"].pop("general_logger", None)
+        dictionary["state"].pop("logger", None)
+        return dictionary
+
+    def from_dict(self, data):
+        general_logger = self.state.get("general_logger")
+        logger = self.state.get("logger")
+        self.state = data["state"]
+        self.state["general_logger"] = general_logger
+        self.state["logger"] = logger
+        self.regional_nodes = []
+        for node_data in data.get("regional_nodes", []):
+            node = RegionalNode(node_data["id"], self)
+            node.from_dict(node_data)
+            self.regional_nodes.append(node)

@@ -1,8 +1,6 @@
 import streamlit as st
 import logging
-import io
 import json
-import pickle
 from jsonschema import validate, ValidationError
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
@@ -349,9 +347,9 @@ def show_federated_sim():
                     with sub_col1:
                         st.file_uploader(
                             "Import environment",
-                            type=["pkl"],
+                            type=["json"],
                             key="env_importer",
-                            help="Upload a pickle file containing a CentralNode object to restore a previously exported environment.",
+                            help="Upload a JSON file containing a previously exported environment.",
                             width="stretch"
                         )
                     with sub_col2:
@@ -361,25 +359,21 @@ def show_federated_sim():
                             if "env_importer" in st.session_state and st.session_state.env_importer is not None:
                                 try:
                                     uploaded_file = st.session_state.env_importer
-                                    central_node = pickle.load(uploaded_file)
-                                    st.session_state.central_node = central_node
-                                    
+                                    dictionary = json.load(uploaded_file)
+                                    st.session_state.central_node.from_dict(dictionary)
                                     st.success("Environment imported successfully!")
                                 except Exception as e:
                                     st.error(f"Failed to import environment: {str(e)}")
                             else:
-                                st.error("Please upload a valid pickle file containing a CentralNode object.")
+                                st.error("Please upload a valid JSON file containing a previously exported environment.")
                 with col3:
                     st.write("")
                     st.write("")
-                    buffer = io.BytesIO()
-                    pickle.dump(st.session_state.central_node, buffer)
-                    buffer.seek(0)
                     st.download_button(
                         label="Export environment",
-                        data=buffer,
-                        file_name="environment.pkl",
-                        mime="application/octet-stream",
+                        data=json.dumps(st.session_state.central_node.to_dict(), indent=4).encode("utf-8"),
+                        file_name="federated_env.json",
+                        mime="application/json",
                         type="primary",
                         width='stretch'
                     )
