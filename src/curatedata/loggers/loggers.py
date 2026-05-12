@@ -107,7 +107,7 @@ class RunLogger:
         dataset_dir = self.run_dir / "datasets" / self.active_dataset_id
 
         for subfolder in ["versions", "reports", "patterns", "problems",
-                          "advisor", "card_filler", "data", "create_samples"]:
+                          "card_filler", "data", "create_samples"]:
             (dataset_dir / subfolder).mkdir(parents=True, exist_ok=True)
 
         # Write dataset summary
@@ -182,8 +182,7 @@ class RunLogger:
             filename_map = {
                 "reports": f"{self.dataset_version}_report{it_suffix}.json",
                 "patterns": f"{self.dataset_version}_pattern_report{it_suffix}.json",
-                "problems": f"{self.dataset_version}_problem_report{it_suffix}.json",
-                "advisor": f"{self.dataset_version}_suggestions{it_suffix}.json"
+                "problems": f"{self.dataset_version}_problem_report{it_suffix}.json"
             }
             filename = filename_map.get(step, f"{step}_output{it_suffix}.json")
             self._write_json(f"datasets/{self.active_dataset_id}/{step}/{filename}", report)
