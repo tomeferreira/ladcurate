@@ -1,3 +1,7 @@
+"""
+Functions related to the visualisation of the simulated federated learning
+component of the application.
+"""
 import streamlit as st
 import logging
 import json
@@ -9,6 +13,7 @@ from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset
 from src.curatedata.utils.helpers import sort_patterns_by_occurrence, load_config
 from src.curatedata.app.components.patterns import get_patterns_html
 
+from core.federated_sim import import_env, export_env
 from ui.profilling import show_profiling
 from ui.visualisation import show_visualisation
 from ui.data_issues import show_data_issues
@@ -105,6 +110,16 @@ def _prettify_report(report):
     return html
 
 def show_federated_sim():
+    """
+    Shows the interface for the simulated federated learning component of the application.
+    This includes the following situations:
+    - If the environment is not set up, it shows the setup interface;
+    - If the environment is set up but no node is selected, it
+    shows an overview of the environment and the identified patterns;
+    - If a node is selected, it shows the interface for that node, which is similar
+    to the one shown in the non-federated part of the application.
+    """
+
     if "selected_node" in st.session_state:
         reg_name = st.session_state.selected_node.split(" - ")[0]
         local_name = st.session_state.selected_node.split(" - ")[1]
@@ -150,7 +165,8 @@ def show_federated_sim():
 
         if "dataset" not in node.state or node.state["dataset"] is None:
             upload_dataset(node.state, f"reg_{reg_node.id}_local_{node.id}")
-            st.rerun()
+            if "dataset" in node.state and node.state["dataset"] is not None:
+                st.rerun()
 
         with st.sidebar:
             st.markdown("## Curate Data")
@@ -345,40 +361,12 @@ def show_federated_sim():
                 with col1:
                     st.header("Environment structure")
                 with col2:
-                    sub_col1, sub_col2 = st.columns([0.5, 0.5])
-                    with sub_col1:
-                        st.file_uploader(
-                            "Import environment",
-                            type=["json"],
-                            key="env_importer",
-                            help="Upload a JSON file containing a previously exported environment.",
-                            width="stretch"
-                        )
-                    with sub_col2:
-                        st.write("")
-                        st.write("")
-                        if st.button("Import environment", type="secondary", width="stretch"):
-                            if "env_importer" in st.session_state and st.session_state.env_importer is not None:
-                                try:
-                                    uploaded_file = st.session_state.env_importer
-                                    dictionary = json.load(uploaded_file)
-                                    st.session_state.central_node.from_dict(dictionary)
-                                    st.success("Environment imported successfully!")
-                                except Exception as e:
-                                    st.error(f"Failed to import environment: {str(e)}")
-                            else:
-                                st.error("Please upload a valid JSON file containing a previously exported environment.")
+                    import_env()
                 with col3:
                     st.write("")
                     st.write("")
-                    st.download_button(
-                        label="Export environment",
-                        data=json.dumps(st.session_state.central_node.to_dict(), indent=4).encode("utf-8"),
-                        file_name="federated_env.json",
-                        mime="application/json",
-                        type="primary",
-                        width='stretch'
-                    )
+                    export_env()
+
                 col1, col2 = st.columns([0.9,0.1])
                 with col1:
                     selected_node = st.selectbox(
@@ -405,14 +393,17 @@ def show_federated_sim():
                         if "context_features" not in st.session_state.central_node.state:
                             context_features = [
                                 (
-                                    f"{col["name"]} -> {col['type']} ({col['description']} {{{col['categories']}}})"
+                                    f"{col["name"]} -> {col['type']} "
+                                    f"({col['description']} {{{col['categories']}}})"
                                     if col["type"] in ["Categorical", "Binary"]
                                     else
                                     f"{col["name"]} -> {col['type']} ({col['description']})"
                                 )
                                 for col in st.session_state.central_node.state["columns"]
                             ]
-                            st.session_state.central_node.state["context_features"] = "; ".join(context_features)
+                            st.session_state.central_node.state["context_features"] = (
+                                "; ".join(context_features)
+                            )
                         st.session_state.central_node.state["llm_patterns"] = get_patterns(
                             dataset_name=st.session_state.central_node.state["dataset_name"],
                             context={
@@ -420,15 +411,14 @@ def show_federated_sim():
                                 "Features": st.session_state.central_node.state["context_features"]
                             }
                         )
-                        for reg_node in st.session_state.central_node.get_regional_nodes():
-                            reg_node.state["context_features"] = st.session_state.central_node.state["context_features"]
-                            reg_node.state["llm_patterns"] = st.session_state.central_node.state["llm_patterns"]
-                            for local_node in reg_node.get_local_nodes():
-                                local_node.state["context_features"] = st.session_state.central_node.state["context_features"]
-                                local_node.state["llm_patterns"] = st.session_state.central_node.state["llm_patterns"]
+                        st.session_state.central_node.update_shared()
                 sorted_items = sort_patterns_by_occurrence(
                     st.session_state.central_node.state["llm_patterns"]["patterns"]
                 )
+                ######
+                # Falta opções para ignorar padrões.
+                # Também podia adiconar opção de adicionar / editar padrões manualmente.
+                ######
                 for pattern in sorted_items:
                     st.markdown(f"#### {pattern['description']}")
                     st.markdown(

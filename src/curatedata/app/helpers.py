@@ -1,3 +1,6 @@
+"""
+Helper functions for the Streamlit app
+"""
 import streamlit as st
 import logging
 import json
@@ -180,3 +183,9 @@ def upload_dataset(
                 save_path=local_node["logger"].get_current_dataset_save_dir()
             )
             local_node["is_setup"] = True
+
+            local_node["logger"].log.info(
+                "[Node %s][Dataset Upload] Dataset loaded with shape: %s.",
+                node_id,
+                str(local_node["dataset"].shape)
+            )

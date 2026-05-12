@@ -1,18 +1,15 @@
 """
-Streamlit function to setup the simulated federated learning environment.
+Streamlit functions to setup the simulated federated learning environment.
 """
 import streamlit as st
-import logging
-import json
 
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.loggers.loggers import FederatedSession
 
-from core.federated_sim import CentralNode
+from core.federated_sim import CentralNode, import_env
 from helpers import upload_dataset
 
 config = load_config()
-log = logging.getLogger("streamlit_app")
 
 def setup_environment():
     """
@@ -42,7 +39,7 @@ def setup_environment():
 
                 for local_node in reg_node.get_local_nodes():
                     node_id = f"reg_{reg_node.id}_local_{local_node.id}"
-                    node_log = logging.getLogger(f"streamlit_app_{node_id}")
+                    node_log = local_node.state["logger"].log
                     with st.expander(f"{local_node.name}", expanded=False):
                         col1, col2 = st.columns([0.8,0.2])
                         with col1:
@@ -63,9 +60,6 @@ def setup_environment():
                                 st.rerun()
 
                         upload_dataset(local_node.state, node_id)
-                        if "dataset" in local_node.state and local_node.state["dataset"] is not None:
-                            node_log.info("[Node %s-%s][Uploading] Dataset loaded into DataFrame with shape: %s.",
-                                        str(reg_node.id), str(local_node.id), str(local_node.state["dataset"].shape))
 
                 if st.button(
                     f"Add Local Node to {reg_node.name}",
@@ -89,40 +83,21 @@ def setup_simulated_federated():
 
     if "central_node" not in st.session_state:
         st.session_state.central_node = CentralNode()
+    if "logger" not in st.session_state.central_node.state:
         st.session_state.central_node.state["logger"] = FederatedSession()
         st.session_state.central_node.state["general_logger"] = (
             st.session_state.central_node.state["logger"].create_node_logger(node_id="")
         )
+        st.session_state.central_node.state["general_logger"].log.info(
+            "[Setup] Starting simulated federated learning environment setup."
+        )
+    log = st.session_state.central_node.state["general_logger"].log
 
     col1, col2 = st.columns([0.6, 0.4])
     with col1:
         st.header("Problem Context")
     with col2:
-        sub_col1, sub_col2 = st.columns([0.5, 0.5])
-        with sub_col1:
-            st.file_uploader(
-                "Import environment",
-                type=["json"],
-                key="env_importer",
-                help="Upload a JSON file containing a previously exported environment.",
-                width="stretch"
-            )
-        with sub_col2:
-            st.write("")
-            st.write("")
-            if st.button("Import environment", type="secondary", width="stretch"):
-                if "env_importer" in st.session_state and st.session_state.env_importer is not None:
-                    try:
-                        uploaded_file = st.session_state.env_importer
-                        dictionary = json.load(uploaded_file)
-                        st.session_state.central_node.from_dict(dictionary)
-
-                        st.success("Environment imported successfully!")
-                    except Exception as e:
-                        st.error(f"Failed to import environment: {str(e)}")
-                else:
-                    st.error("Please upload a valid JSON file containing a "
-                             "previously exported environment.")
+        import_env()
 
     st.session_state.central_node.state["dataset_name"] = st.text_input(
         "Problem / Dataset Name",
@@ -154,7 +129,8 @@ def setup_simulated_federated():
                 col["type"] = st.selectbox(
                     "Feature Type",
                     ["Categorical", "Binary", "Continuous Real", "Continuous Integer"],
-                    index = ["Categorical", "Binary", "Continuous Real", "Continuous Integer"].index(col["type"]),
+                    index = ["Categorical", "Binary",
+                             "Continuous Real", "Continuous Integer"].index(col["type"]),
                     key=f"feature_type_{col['id']}"
                 )
                 col["description"] = st.text_input(

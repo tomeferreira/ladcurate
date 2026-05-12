@@ -17,12 +17,57 @@ def get_patterns(
         dataset_name: str,
         context: dict,
         ):
+    """
+    Function to get patterns from the LLM based on the dataset name and context.
+    """
     return get_context_patterns(
         llm_model=config["llm_agents"]["pattern"],
         dataset_name=dataset_name,
         context=context,
         path="patterns.json",
         logger=st.session_state.central_node.state["general_logger"]
+    )
+
+def import_env():
+    """
+    Function to import a previously exported environment from a JSON file.
+    """
+    sub_col1, sub_col2 = st.columns([0.5, 0.5])
+    with sub_col1:
+        st.file_uploader(
+            "Import environment",
+            type=["json"],
+            key="env_importer",
+            help="Upload a JSON file containing a previously exported environment.",
+            width="stretch"
+        )
+    with sub_col2:
+        st.write("")
+        st.write("")
+        if st.button("Import environment", type="secondary", width="stretch"):
+            if "env_importer" in st.session_state and st.session_state.env_importer is not None:
+                try:
+                    uploaded_file = st.session_state.env_importer
+                    dictionary = json.load(uploaded_file)
+                    st.session_state.central_node.from_dict(dictionary)
+                    st.success("Environment imported successfully!")
+                except Exception as e:
+                    st.error(f"Failed to import environment: {str(e)}")
+            else:
+                st.error("Please upload a valid JSON file containing a "
+                         "previously exported environment.")
+
+def export_env():
+    """
+    Function to export the current state of the environment as a JSON file.
+    """
+    st.download_button(
+        label="Export environment",
+        data=json.dumps(st.session_state.central_node.to_dict(), indent=4).encode("utf-8"),
+        file_name="federated_env.json",
+        mime="application/json",
+        type="primary",
+        width='stretch'
     )
 
 class LocalNode:
@@ -50,6 +95,22 @@ class LocalNode:
                 dataset=self.state["dataset"].copy()
             )
         return self.state.get("context_report", None)
+
+    ### Method to update shared fields for the local node
+
+    def update_shared(
+            self,
+            dataset_name:str ,
+            context: str,
+            context_features: list,
+            llm_patterns: dict,
+            columns: list
+        ):
+        self.state["dataset_name"] = dataset_name
+        self.state["context"] = context
+        self.state["context_features"] = context_features
+        self.state["llm_patterns"] = llm_patterns
+        self.state["columns"] = columns
 
     ### Methods for data generation
 
@@ -133,8 +194,41 @@ class RegionalNode:
     def get_patterns_report(self):
         patterns = {}
         for local_node in self.local_nodes:
-            patterns[local_node.name] = local_node.get_patterns_report()
+            if local_node.state.get("is_setup", False):
+                patterns[local_node.name] = local_node.get_patterns_report()
         return patterns
+
+    ### Method to update shared fields for the local nodes in the regional node
+
+    def update_shared(
+            self,
+            dataset_name:str ,
+            context: str,
+            context_features: list,
+            llm_patterns: dict,
+            columns: list
+        ):
+        self.state["dataset_name"] = dataset_name
+        self.state["context"] = context
+        self.state["context_features"] = context_features
+        self.state["llm_patterns"] = llm_patterns
+        self.state["columns"] = {
+            col["name"]: {
+                "type": col["type"],
+                "description": col["description"],
+                "categories": col["categories"]
+                if col["type"] in ["Categorical", "Binary"] else None
+            }
+            for col in columns
+        }
+        for local_node in self.local_nodes:
+            local_node.update_shared(
+                dataset_name=dataset_name,
+                context=context,
+                context_features=context_features,
+                llm_patterns=llm_patterns,
+                columns=self.state["columns"]
+            )
 
     ### Methods for data generation
 
@@ -326,7 +420,7 @@ class CentralNode:
     def create_node_logger(self, node_id):
         return self.state["logger"].create_node_logger(node_id)
 
-    ### Methods to get patterns for the all the local nodes in the central node
+    ### Method to get patterns for the all the local nodes in the central node
 
     def get_patterns_report(self):
         patterns_report = {}
@@ -334,6 +428,18 @@ class CentralNode:
             patterns_report[regional_node.name] = regional_node.get_patterns_report()
         self.report = self._reformat_patterns_report(patterns_report)
         return self.report
+
+    ### Method to update shared fields for the central node and propagate
+
+    def update_shared(self):
+        for regional_node in self.regional_nodes:
+            regional_node.update_shared(
+                dataset_name=self.state.get("dataset_name", ""),
+                context=self.state.get("context", ""),
+                context_features=self.state.get("context_features", []),
+                llm_patterns=self.state.get("llm_patterns", {}),
+                columns=self.state.get("columns", {})
+            )
 
     ### Methods for data generation
 
