@@ -154,21 +154,3 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
         )
 
     return pattern_info
-
-if __name__ == "__main__":
-    import json
-    with open(
-        "src\\curatedata\\logs\\run_2026-03-31_16-23-19\\patterns\\pattern_report.json",
-        "r",
-        encoding="utf-8"
-    ) as f:
-        patterns = json.load(f)
-    patterns = patterns["response"]["patterns"]
-    dataset = pd.read_csv("datasets_test\\bccoimbra_missing.csv")
-    clustering_methods = [DBSCAN(), HDBSCAN(), OPTICS()]
-    for clusterer in clustering_methods:
-        print(f"Using clusterer: {clusterer.__class__.__name__}")
-        for pattern in patterns:
-            print(f"Pattern: {pattern['description']}")
-            print(get_not_detected_patterns(pattern, dataset, mode="tree"))
-        wait = input("Press Enter to continue to the next clusterer...")

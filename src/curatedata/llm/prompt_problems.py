@@ -144,27 +144,3 @@ def get_data_problems(
         logger.log_step_json_report(step="problems", report=log)
 
     return data_dict
-
-if __name__ == "__main__":
-    dataset = load_dataset("datasets\\bccoimbra.csv")
-    x, y = preprocess_data(dataset)
-    x,_ = multivariate_md_generation(x, y, method="MCAR", missing_rate=40)
-    y = dataset["Classification"]
-    df = pd.concat([x, y], axis=1)
-    df.columns = dataset.columns
-    _, report = get_ydataprofiling_report_summary(df)
-    prompt_dataset_info_path = os.path.join(
-        config["paths"]["prompts"]["dataset_info"],
-        "bccoimbra.json"
-    )
-    dataset_info = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
-    logger = RunLogger(run_id="test_problems")
-    get_data_problems(
-        llm_model="openai/gpt-oss-120b:free",
-        dataset_name="bccoimbra",
-        context=dataset_info,
-        logger=logger,
-        temperature=0,
-        report=report,
-        verbose=True
-    )

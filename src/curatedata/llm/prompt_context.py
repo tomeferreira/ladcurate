@@ -131,21 +131,3 @@ def get_context_patterns(
     logger.log_step_json_report(step="patterns", path=path, report=log)
 
     return data_dict
-
-if __name__ == "__main__":
-    df = pd.read_csv("datasets/bccoimbra.csv")
-    log_dir = config["paths"]["logs"]
-    logger = RunLogger(run_id="test_context",base_log_dir=log_dir)
-    # report = get_ydataprofiling_report_summary(df)
-    prompt_dataset_info_path = os.path.join(
-        config["paths"]["prompts"]["dataset_info"],
-        "bccoimbra.json"
-    )
-    context = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
-    get_context_patterns(
-        "openai/gpt-oss-120b:free",
-        "bccoimbra",
-        context,
-        logger,
-        verbose=True
-    )
