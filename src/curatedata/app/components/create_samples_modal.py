@@ -43,10 +43,9 @@ def create_samples_modal(
         with st.spinner("Creating samples..."):
             if node:
                 st.info("Trying to generate using other nodes' information...")
-                state["generated_samples"] = node.generate_samples(pattern, num_samples)
+                sample_list = node.generate_samples(pattern, num_samples)
+                state["generated_samples"] = pd.DataFrame(sample_list)
             else:
-                existing = state.get("generated_samples") or []
-                new_samples_needed = num_samples - len(existing)
                 state["generated_samples"] = create_samples(
                     llm_model=config["llm_agents"]["generate_samples"],
                     dataset_name=state["card_json"]["summary"]["dataset_name"],
@@ -57,7 +56,7 @@ def create_samples_modal(
                         },
                     report=state["report_str"],
                     columns=state["dataset"].columns.tolist(),
-                    num_samples=new_samples_needed,
+                    num_samples=num_samples,
                     logger=state["logger"],
                     temperature=0,
                     verbose=False,

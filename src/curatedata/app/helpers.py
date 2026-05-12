@@ -133,7 +133,10 @@ def reset_dataset(state = st.session_state):
     # Por agora fica sempre para o 1º, depois posso alterar
     handle_dataset_rollback(1)
 
-def upload_dataset(local_node: dict, node_id: int):
+def upload_dataset(
+        local_node: dict,
+        node_id: str
+    ):
     col1, col2 = st.columns([0.8,0.2])
 
     with col1:
@@ -153,17 +156,7 @@ def upload_dataset(local_node: dict, node_id: int):
             type='secondary',
             width="stretch"
         ) and uploaded:
-            local_node["dataset_name"] = st.session_state.central_node.state["dataset_name"]
-            local_node["context"] = st.session_state.central_node.state["context"]
             local_node["dataset"] = load_dataset(uploaded)
-            local_node["columns"] = {
-                col["name"]: {
-                    "type": col["type"],
-                    "description": col["description"],
-                    "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] else None
-                }
-                for col in st.session_state.central_node.state["columns"]
-            }
             init_card_json(local_node)
             local_node["card_json"]["summary"]["dataset_name"] = local_node["dataset_name"]
             local_node["card_json"]["summary"]["dataset_description"] = local_node["context"]
@@ -177,9 +170,6 @@ def upload_dataset(local_node: dict, node_id: int):
                 }
             )
             local_node["report"] = report.get_description()
-            local_node["logger"] = st.session_state.central_node.state["logger"].create_node_logger(
-                node_id = node_id
-            )
             local_node["logger"].set_active_dataset(uploaded.getvalue(), Path(uploaded.name).stem)
             local_node["logger"].save_dataset_version(
                 df = local_node["dataset"],

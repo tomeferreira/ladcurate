@@ -104,7 +104,6 @@ def _prettify_report(report):
 
     return html
 
-
 def show_federated_sim():
     if "selected_node" in st.session_state:
         reg_name = st.session_state.selected_node.split(" - ")[0]
@@ -114,15 +113,18 @@ def show_federated_sim():
              if reg_node.name == reg_name),
             None
         )
+        if reg_node is None:
+            st.error(f"Regional node '{reg_name}' not found.")
+            return
+
         node = next(
             (local_node for local_node in reg_node.get_local_nodes()
              if local_node.name == local_name),
             None
         )
-
-        if "card_json" not in node.state:
-            with open(config["paths"]["templates"]["card_json"], "r", encoding="utf-8") as f:
-                node.state["card_json"] = json.load(f)
+        if node is None:
+            st.error(f"Local node '{local_name}' not found in regional node '{reg_name}'.")
+            return
 
         log.info("[UI] Displaying interface for selected node: %s.", st.session_state.selected_node)
         st.markdown(
@@ -148,6 +150,7 @@ def show_federated_sim():
 
         if "dataset" not in node.state or node.state["dataset"] is None:
             upload_dataset(node.state, f"reg_{reg_node.id}_local_{node.id}")
+            st.rerun()
 
         with st.sidebar:
             st.markdown("## Curate Data")
@@ -256,7 +259,6 @@ def show_federated_sim():
 
         if "setup_done" not in st.session_state or not st.session_state.setup_done:
             setup_simulated_federated()
-
         else:
             tab_gen, tab_pattern, tab_struct, tab_report = st.tabs(
                 ["General", "Patterns", "Structure", "Report"]

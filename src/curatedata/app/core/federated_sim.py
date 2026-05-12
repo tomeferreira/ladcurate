@@ -1,6 +1,5 @@
 import streamlit as st
 import pandas as pd
-import random
 import json
 import io
 
@@ -55,7 +54,7 @@ class LocalNode:
     ### Methods for data generation
 
     def generate_samples(self, pattern: dict, num_samples: int):
-        self.parent.generate_samples_for_local_node(
+        return self.parent.generate_samples_for_local_node(
             pattern,
             self,
             num_samples
@@ -111,10 +110,14 @@ class RegionalNode:
 
     def add_local_node(self):
         new_node = LocalNode(len(self.local_nodes), self)
-        if "context_features" in self.state and self.state["context_features"]:
-            new_node.state["context_features"] = self.state["context_features"]
-        if "llm_patterns" in self.state and self.state["llm_patterns"]:
-            new_node.state["llm_patterns"] = self.state["llm_patterns"]
+        new_node.state["dataset_name"] = self.state.get("dataset_name", "")
+        new_node.state["context"] = self.state.get("context", "")
+        new_node.state["context_features"] = self.state.get("context_features", [])
+        new_node.state["llm_patterns"] = self.state.get("llm_patterns", {})
+        new_node.state["columns"] = self.state.get("columns", {})
+        new_node.state["logger"] = self.parent.state["logger"].create_node_logger(
+            node_id=f"reg_{self.id}_local_{new_node.id}"
+        )
         self.local_nodes.append(
             new_node
         )
@@ -136,7 +139,7 @@ class RegionalNode:
     ### Methods for data generation
 
     def generate_samples_for_local_node(self, pattern, caller_node, num_samples: int):
-        samples = []
+        samples = pd.DataFrame()
         for local_node in self.local_nodes:
             if local_node.name != caller_node.name:
                 pattern_info = next(
@@ -152,8 +155,7 @@ class RegionalNode:
                         f"Found samples in {local_node.name}. "
                         f"Adding to generation pool for {caller_node.name} in {self.name}."
                     )
-                    samples.extend(local_node.get_samples(pattern))
-
+                    samples = pd.concat([samples, local_node.get_samples(pattern)], ignore_index=True)
         if len(samples) < num_samples:
             self.parent.state["general_logger"].log.info(
                 f"Not enough samples to generate for {caller_node.name} in {self.name}. "
@@ -164,21 +166,21 @@ class RegionalNode:
                 self,
                 num_samples - len(samples)
             )
-            samples.extend(synth_samples)
+            samples = pd.concat([samples, pd.DataFrame(synth_samples)], ignore_index=True)
         elif len(samples) > num_samples:
             self.parent.state["general_logger"].log.info(
                 f"Found more samples than needed for {caller_node.name} in {self.name}. "
                 f"Requested: {num_samples}, Available: {len(samples)}. "
                 f"Randomly sampling {num_samples} from available samples."
             )
-            samples = random.sample(samples, num_samples)
+            samples = samples.sample(num_samples)
         return samples
 
     def get_sample_stats_for_pattern(self, pattern):
         stats = {}
-        samples = []
+        samples = pd.DataFrame()
         for local_node in self.local_nodes:
-            samples.extend(local_node.get_samples(pattern))
+            samples = pd.concat([samples, local_node.get_samples(pattern)], ignore_index=True)
 
         if len(samples) < 30:
             self.state["general_logger"].log.info(
@@ -186,23 +188,23 @@ class RegionalNode:
                 f"{self.name}. Available samples: {len(samples)}"
             )
         else:
-            samples_df = pd.DataFrame(samples)
-
-            for feature in pattern["features"]:
-                if feature in samples_df.columns:
-                    stats[feature] = {
-                        "min": samples_df[feature].min(),
-                        "max": samples_df[feature].max(),
-                        "mean": samples_df[feature].mean(),
-                        "median": samples_df[feature].median()
-                    }
-                else:
-                    stats[feature] = {
-                        "min": None,
-                        "max": None,
-                        "mean": None,
-                        "median": None
-                    }
+            print(f"DEBUG: Samples {samples}")
+            features = [f["name"] for f in self.state["columns"]]
+            numeric_features = [f for f in self.parent.state["columns"] if f["type"] in ["Continuous Integer", "Continuous Real"]]
+            for feature in features:
+                print(f"DEBUG: {feature}")
+                if feature in samples.columns:
+                    if feature in [f["name"] for f in numeric_features]:
+                        stats[feature] = {
+                            "min": samples[feature].min(),
+                            "max": samples[feature].max(),
+                            "mean": samples[feature].mean(),
+                            "median": samples[feature].median()
+                        }
+                    else:
+                        stats[feature] = {
+                            "categories": samples[feature].unique().tolist()
+                        }
         return stats
 
     ### Methods to export / import
@@ -297,10 +299,18 @@ class CentralNode:
 
     def add_regional_node(self):
         new_node = RegionalNode(len(self.regional_nodes), self)
-        if "context_features" in self.state and self.state["context_features"]:
-            new_node.state["context_features"] = self.state["context_features"]
-        if "llm_patterns" in self.state and self.state["llm_patterns"]:
-            new_node.state["llm_patterns"] = self.state["llm_patterns"]
+        new_node.state["dataset_name"] = self.state.get("dataset_name", "")
+        new_node.state["context"] = self.state.get("context", "")
+        new_node.state["context_features"] = self.state.get("context_features", [])
+        new_node.state["llm_patterns"] = self.state.get("llm_patterns", {})
+        new_node.state["columns"] = {
+            col["name"]: {
+                "type": col["type"],
+                "description": col["description"],
+                "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] else None
+            }
+            for col in self.state["columns"]
+        }
         self.regional_nodes.append(
             new_node
         )
@@ -310,6 +320,11 @@ class CentralNode:
 
     def get_regional_nodes(self):
         return self.regional_nodes
+
+    ### Method to return a logger for a local node
+
+    def create_node_logger(self, node_id):
+        return self.state["logger"].create_node_logger(node_id)
 
     ### Methods to get patterns for the all the local nodes in the central node
 
@@ -337,7 +352,7 @@ class CentralNode:
             report=report,
             columns=[f["name"] for f in self.state["columns"]],
             num_samples=num_samples,
-            logger=self.state["general_logger"],
+            logger=self.state["logger"],
             temperature=0,
             verbose=False,
             max_retries=5
@@ -358,10 +373,13 @@ class CentralNode:
             self.state["general_logger"].log.info(
                 f"Calculated average statistics for pattern '{pattern['description']}' across other nodes: {stats_list}"
             )
+            print(f"DEBUG {stats_list}")
             avg_stats = {}
-            for feature in pattern["features"]:
-                feature_stats = [s[feature] for s in stats_list if s[feature]["mean"] is not None]
-                if feature_stats:
+            features = [f["name"] for f in self.state["columns"]]
+            numeric_features = [f for f in self.state["columns"] if f["type"] in ["Continuous Integer", "Continuous Real"]]
+            for feature in features:
+                feature_stats = [s[feature] for s in stats_list]
+                if feature in [f["name"] for f in numeric_features]:
                     avg_stats[feature] = {
                         "min": sum(s["min"] for s in feature_stats) / len(feature_stats),
                         "max": sum(s["max"] for s in feature_stats) / len(feature_stats),
@@ -370,10 +388,7 @@ class CentralNode:
                     }
                 else:
                     avg_stats[feature] = {
-                        "min": None,
-                        "max": None,
-                        "mean": None,
-                        "median": None
+                        "categories": list(set(cat for s in feature_stats for cat in s["categories"]))
                     }
         report = ("Not enough samples found to calculate statistics for pattern. "
                   "You MUST use your domain knowledge and internal statistical "
