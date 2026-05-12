@@ -18,6 +18,7 @@ NOISE_CLUSTERERS = (HDBSCAN, DBSCAN, OPTICS)
 # Helper Functions #
 ####################
 
+@typechecked
 def _preprocess_features(
     df: pd.DataFrame,
     continuous_features: list,
@@ -35,6 +36,7 @@ def _preprocess_features(
 
     return df, scaler, encoder, ohe_columns
 
+@typechecked
 def _format_cluster_rules(
     n_samples: int,
     df_not_detected: pd.DataFrame,

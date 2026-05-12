@@ -44,7 +44,12 @@ def _get_columns_to_impute(state):
     return selected_rows["Feature"].tolist()
 
 @st.dialog("⚙️ Parameter Choice", width="medium")
-def _set_parameters_for_method(state, method, imbal:int | None = None, function:str = 'oversample'):
+def _set_parameters_for_method(
+    state,
+    method,
+    imbal: int | None = None,
+    function: str = 'oversample'
+):
     if method == "SMOTE":
         parameters = {
             "k_neighbors": {

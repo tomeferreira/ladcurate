@@ -8,8 +8,9 @@ from sklearn.ensemble import RandomForestRegressor
 from imblearn.over_sampling import SMOTENC, SMOTE, SVMSMOTE, RandomOverSampler
 from imblearn.combine import SMOTEENN, SMOTETomek
 from imblearn.under_sampling import EditedNearestNeighbours, TomekLinks
-from src.curatedata.data_issues.imputation.custom_techniques.gain_wrapper import WrapperGAIN
+from typeguard import typechecked
 
+from src.curatedata.data_issues.imputation.custom_techniques.gain_wrapper import WrapperGAIN
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.utils.preprocessing import (apply_types, normalize, one_hot_encode,
                                                 denormalize, reverse_one_hot_encode)
@@ -20,6 +21,7 @@ config = load_config()
 
 N_JOBS = config["imputation"]["n_jobs"]
 
+@typechecked
 def impute_missing_values(
         state,
         df: pd.DataFrame,
@@ -39,7 +41,7 @@ def impute_missing_values(
     label_mappings = {}
     for col in categorical_features:
         non_null = df_to_impute[col].dropna()
-        codes, uniques = pd.factorize(non_null)
+        _, uniques = pd.factorize(non_null)
         label_mappings[col] = dict(enumerate(uniques))
         df_to_impute[col] = df_to_impute[col].map({v: k for k, v in label_mappings[col].items()})
 
@@ -132,6 +134,7 @@ def impute_missing_values(
 
     return return_df
 
+@typechecked
 def oversample_data(
         state,
         df: pd.DataFrame,
@@ -226,6 +229,7 @@ def oversample_data(
 
     return return_df
 
+@typechecked
 def fill_transformation_for_card(
         transformation_name:str,
         transformation_key:str,

@@ -5,6 +5,7 @@ import streamlit as st
 import logging
 import json
 from pathlib import Path
+from typeguard import typechecked
 
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.load_data import load_dataset
@@ -36,6 +37,7 @@ def handle_card_json_upload(state = st.session_state):
         st.error("There was an error processing the uploaded JSON. Please ensure it "
                  "is in the correct format and try again.")
 
+@typechecked
 def handle_dataset_rollback(version_num: int, state = st.session_state):
     log.info("[Dataset Rollback] Rolling back to previous dataset version.")
     state.pop("undetected_patterns", None)
@@ -59,6 +61,7 @@ def handle_dataset_rollback(version_num: int, state = st.session_state):
     log.info("[Dataset Rollback] Rolled back to previous dataset version. State updated.")
     st.rerun()
 
+@typechecked
 def handle_dataset_change(
     state = st.session_state,
     reset_report: bool = True,
@@ -136,6 +139,7 @@ def reset_dataset(state = st.session_state):
     # Por agora fica sempre para o 1º, depois posso alterar
     handle_dataset_rollback(1)
 
+@typechecked
 def upload_dataset(
         local_node: dict,
         node_id: str

@@ -1,9 +1,7 @@
-import os
 import json
 import json5
 import re
 import time
-import pandas as pd
 from jinja2 import Template
 from pathlib import Path
 from jsonschema import validate, ValidationError

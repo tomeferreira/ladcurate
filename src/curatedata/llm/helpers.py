@@ -3,6 +3,7 @@ import pandas as pd
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage, HumanMessage
 from dotenv import load_dotenv
+from typeguard import typechecked
 
 load_dotenv()
 
@@ -27,12 +28,13 @@ def search_pattern_helper(pattern, dataset):
 
     return mask
 
+@typechecked
 def static_llm_call(
             llm_model: str,
             system_prompt: str,
             user_prompt: str,
             temperature: float = 0
-        ) -> str:
+        ):
     llm = ChatOpenAI(
         model=llm_model,
         base_url="https://openrouter.ai/api/v1",

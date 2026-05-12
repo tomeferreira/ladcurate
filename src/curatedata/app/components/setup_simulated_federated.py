@@ -5,9 +5,8 @@ import streamlit as st
 
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.loggers.loggers import FederatedSession
-
-from core.federated_sim import CentralNode, import_env
-from helpers import upload_dataset
+from src.curatedata.app.core.federated_sim import CentralNode, import_env
+from src.curatedata.app.helpers import upload_dataset
 
 config = load_config()
 

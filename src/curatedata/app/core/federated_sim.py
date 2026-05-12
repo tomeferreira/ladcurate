@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import json
 import io
+from typeguard import typechecked
 
 from src.curatedata.llm.create_samples import create_samples
 from src.curatedata.llm.prompt_context import get_context_patterns
@@ -75,6 +76,8 @@ class LocalNode:
     Represents a local node in the federated simulation.
     The state is used as session_state for the streamlit frontend.
     """
+
+    @typechecked
     def __init__(self, node_id: int, parent):
         self.name = f"Local Node {node_id + 1}"
         self.id = node_id
@@ -83,6 +86,7 @@ class LocalNode:
 
     ### Methods to update values in object
 
+    @typechecked
     def set_name(self, name: str):
         self.name = name
 
@@ -98,13 +102,14 @@ class LocalNode:
 
     ### Method to update shared fields for the local node
 
+    @typechecked
     def update_shared(
             self,
             dataset_name:str ,
             context: str,
-            context_features: list,
+            context_features: str,
             llm_patterns: dict,
-            columns: list
+            columns: dict
         ):
         self.state["dataset_name"] = dataset_name
         self.state["context"] = context
@@ -114,6 +119,7 @@ class LocalNode:
 
     ### Methods for data generation
 
+    @typechecked
     def get_samples_from_neighbouring_nodes(self, pattern: dict, num_samples: int):
         return self.parent.get_samples_from_neighbouring_nodes(
             pattern,
@@ -121,13 +127,14 @@ class LocalNode:
             self
         )
 
-
+    @typechecked
     def generate_samples(self, pattern: dict, num_samples: int):
         return self.parent.generate_samples_for_local_node(
             pattern,
             num_samples
         )
 
+    @typechecked
     def get_samples(self, pattern: dict):
         mask = search_pattern_helper(pattern, self.state["dataset"])
 
@@ -150,7 +157,8 @@ class LocalNode:
         dictionary["state"]["dataset"] = dataset.to_dict(orient="records") if dataset is not None else None
         return dictionary
 
-    def from_dict(self, data):
+    @typechecked
+    def from_dict(self, data: dict):
         self.name = data["name"]
         self.id = data["id"]
         self.state = data["state"]
@@ -162,6 +170,7 @@ class RegionalNode:
     It can have multiple local nodes associated with it.
     The state is used as session_state for the streamlit frontend.
     """
+    @typechecked
     def __init__(self, node_id: int, parent):
         self.name = f"Regional Node {node_id + 1}"
         self.id = node_id
@@ -171,6 +180,7 @@ class RegionalNode:
 
     ### Methods to update values in object
 
+    @typechecked
     def set_name(self, name: str):
         self.name = name
 
@@ -190,6 +200,7 @@ class RegionalNode:
             new_node
         )
 
+    @typechecked
     def remove_local_node(self, node_id: int):
         self.local_nodes = [node for node in self.local_nodes if node.id != node_id]
 
@@ -207,11 +218,12 @@ class RegionalNode:
 
     ### Method to update shared fields for the local nodes in the regional node
 
+    @typechecked
     def update_shared(
             self,
             dataset_name:str ,
             context: str,
-            context_features: list,
+            context_features: str,
             llm_patterns: dict,
             columns: list
         ):
@@ -239,6 +251,7 @@ class RegionalNode:
 
     ### Methods for data generation
 
+    @typechecked
     def get_samples_from_neighbouring_nodes(self, pattern: dict, num_samples: int, caller_node):
         samples = pd.DataFrame()
         for local_node in self.local_nodes:
@@ -269,11 +282,8 @@ class RegionalNode:
             samples = samples.sample(num_samples)
         return samples
 
-    def generate_samples_for_local_node(self, pattern, num_samples: int):
-        # self.parent.state["general_logger"].log.info(
-        #     f"Not enough samples to generate for {caller_node.name} in {self.name}. "
-        #     f"Requested: {num_samples}, Available: {len(samples)}"
-        # )
+    @typechecked
+    def generate_samples_for_local_node(self, pattern: dict, num_samples: int):
         synth_samples = self.parent.generate_samples_for_local_node(
             pattern,
             self,
@@ -281,7 +291,8 @@ class RegionalNode:
         )
         return synth_samples
 
-    def get_sample_stats_for_pattern(self, pattern):
+    @typechecked
+    def get_sample_stats_for_pattern(self, pattern: dict):
         stats = {}
         samples = pd.DataFrame()
         for local_node in self.local_nodes:
@@ -293,22 +304,26 @@ class RegionalNode:
                 f"{self.name}. Available samples: {len(samples)}"
             )
         else:
-            print(f"DEBUG: Samples {samples}")
             features = self.state["columns"].keys()
             numeric_features = [f for f in self.parent.state["columns"] if f["type"] in ["Continuous Integer", "Continuous Real"]]
             for feature in features:
-                print(f"DEBUG: {feature}")
                 if feature in samples.columns:
                     if feature in [f["name"] for f in numeric_features]:
                         stats[feature] = {
                             "min": samples[feature].min(),
                             "max": samples[feature].max(),
                             "mean": samples[feature].mean(),
-                            "median": samples[feature].median()
+                            "median": samples[feature].median(),
+                            "std": samples[feature].std(),
+                            "q25": samples[feature].quantile(0.25),
+                            "q75": samples[feature].quantile(0.75),
+                            "null_count": samples[feature].isna().sum()
                         }
                     else:
                         stats[feature] = {
-                            "categories": samples[feature].unique().tolist()
+                            "categories": samples[feature].unique().tolist(),
+                            "value_counts": samples[feature].value_counts().to_dict(),
+                            "null_count": samples[feature].isna().sum()
                         }
         return stats
 
@@ -322,7 +337,8 @@ class RegionalNode:
             "local_nodes": [node.to_dict() for node in self.local_nodes]
         }
 
-    def from_dict(self, data):
+    @typechecked
+    def from_dict(self, data: dict):
         self.name = data["name"]
         self.id = data["id"]
         self.state = data["state"]
@@ -380,7 +396,8 @@ class CentralNode:
         self.state = {}
         self.regional_nodes = []
 
-    def _reformat_patterns_report(self, patterns_report):
+    @typechecked
+    def _reformat_patterns_report(self, patterns_report: dict):
         reformatted_report = {}
         for pattern in self.state["llm_patterns"]["patterns"]:
             reformatted_report[pattern["description"]] = {
@@ -420,6 +437,7 @@ class CentralNode:
             new_node
         )
 
+    @typechecked
     def remove_regional_node(self, node_id: int):
         self.regional_nodes = [node for node in self.regional_nodes if node.id != node_id]
 
@@ -428,7 +446,8 @@ class CentralNode:
 
     ### Method to return a logger for a local node
 
-    def create_node_logger(self, node_id):
+    @typechecked
+    def create_node_logger(self, node_id: str):
         return self.state["logger"].create_node_logger(node_id)
 
     ### Method to get patterns for the all the local nodes in the central node
@@ -454,6 +473,7 @@ class CentralNode:
 
     ### Methods for data generation
 
+    @typechecked
     def _generate_samples(self, pattern, report, num_samples: int):
         self.state["general_logger"].log.info(
             f"Generating {num_samples} samples for pattern "
@@ -473,9 +493,11 @@ class CentralNode:
             logger=self.state["general_logger"],
             temperature=0,
             verbose=False,
-            max_retries=5
+            max_retries=5,
+            fed_mode=True
         )
 
+    @typechecked
     def generate_samples_for_local_node(self, pattern, regional_node, num_samples: int):
         samples = []
         stats_list = []
@@ -489,24 +511,37 @@ class CentralNode:
                 f"Calculated average statistics for pattern "
                 f"'{pattern['description']}' across other nodes: {stats_list}"
             )
-            print(f"DEBUG {stats_list}")
             avg_stats = {}
             features = [f["name"] for f in self.state["columns"]]
-            numeric_features = [f for f in self.state["columns"] if f["type"] in ["Continuous Integer", "Continuous Real"]]
+            numeric_features = [
+                f for f in self.state["columns"]
+                if f["type"] in ["Continuous Integer", "Continuous Real"]
+            ]
             for feature in features:
                 feature_stats = [s[feature] for s in stats_list]
                 if feature in [f["name"] for f in numeric_features]:
                     avg_stats[feature] = {
-                        "min": sum(s["min"] for s in feature_stats) / len(feature_stats),
-                        "max": sum(s["max"] for s in feature_stats) / len(feature_stats),
-                        "mean": sum(s["mean"] for s in feature_stats) / len(feature_stats),
-                        "median": sum(s["median"] for s in feature_stats) / len(feature_stats)
+                        "min":    sum(s["min"]    for s in feature_stats) / len(feature_stats),
+                        "max":    sum(s["max"]    for s in feature_stats) / len(feature_stats),
+                        "mean":   sum(s["mean"]   for s in feature_stats) / len(feature_stats),
+                        "median": sum(s["median"] for s in feature_stats) / len(feature_stats),
+                        "std":    sum(s["std"]    for s in feature_stats) / len(feature_stats),
+                        "q25":    sum(s["q25"]    for s in feature_stats) / len(feature_stats),
+                        "q75":    sum(s["q75"]    for s in feature_stats) / len(feature_stats),
+                        "null_count": sum(s["null_count"] for s in feature_stats),
                     }
                 else:
+                    merged_counts = {}
+                    for s in feature_stats:
+                        for cat, count in s["value_counts"].items():
+                            merged_counts[cat] = merged_counts.get(cat, 0) + count
+
                     avg_stats[feature] = {
                         "categories": list(
                             set(cat for s in feature_stats for cat in s["categories"])
-                        )
+                        ),
+                        "value_counts": merged_counts,
+                        "null_count": sum(s["null_count"] for s in feature_stats),
                     }
         report = ("Not enough samples found to calculate statistics for pattern. "
                   "You MUST use your domain knowledge and internal statistical "
@@ -533,7 +568,8 @@ class CentralNode:
         dictionary["state"].pop("logger", None)
         return dictionary
 
-    def from_dict(self, data):
+    @typechecked
+    def from_dict(self, data: dict):
         general_logger = self.state.get("general_logger")
         logger = self.state.get("logger")
         self.state = data["state"]

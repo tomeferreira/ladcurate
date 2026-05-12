@@ -1,3 +1,4 @@
+from typeguard import typechecked
 
 def format_feature(name, value):
     if value is None:
@@ -8,6 +9,7 @@ def format_feature(name, value):
         return f"{name}: [{value['min']}, {value['max']}]"
     return f"{name}: {value}"
 
+@typechecked
 def get_patterns_html(pattern: dict, after_search: bool = False) -> str:
     if pattern["occurrence"] == "COMMON":
         color = "#2ca24c"

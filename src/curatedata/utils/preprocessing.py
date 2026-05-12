@@ -148,6 +148,7 @@ def apply_types(x: pd.DataFrame, types: dict) -> pd.DataFrame:
 
     return x_copy
 
+@typechecked
 def reverse_one_hot_encode(
         df: pd.DataFrame,
         encoder: OneHotEncoder,
@@ -172,6 +173,7 @@ def reverse_one_hot_encode(
 
     return df
 
+@typechecked
 def denormalize(
         df: pd.DataFrame,
         scaler: MinMaxScaler,

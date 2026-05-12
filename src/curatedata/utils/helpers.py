@@ -3,6 +3,7 @@ import yaml
 import pandas as pd
 from typeguard import typechecked
 
+@typechecked
 def load_config() -> dict:
     path = os.path.join("src","curatedata","resources","config.yaml")
     with open(path, "r", encoding="utf-8") as f:

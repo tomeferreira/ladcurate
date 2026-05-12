@@ -3,6 +3,7 @@ import re
 import matplotlib.pyplot as plt
 import logging
 import pandas as pd
+from typeguard import typechecked
 
 from core.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns,
                             find_undetected_patterns, get_numeric_feature_stats,
@@ -28,6 +29,7 @@ def format_feature(name, value):
         return f"{name}: [{value['min']}, {value['max']}]"
     return f"{name}: {value}"
 
+@typechecked
 def _ignore_undetected_pattern(undetected_patterns: dict, pattern: dict) -> None:
     for key, pattern_list in undetected_patterns.items():
         undetected_patterns[key] = [
@@ -36,6 +38,7 @@ def _ignore_undetected_pattern(undetected_patterns: dict, pattern: dict) -> None
         ]
     return undetected_patterns
 
+@typechecked
 def _ignore_pattern(patterns: list, pattern: dict) -> None:
     patterns = [
         p for p in patterns
@@ -43,6 +46,7 @@ def _ignore_pattern(patterns: list, pattern: dict) -> None:
     ]
     return patterns
 
+@typechecked
 def _delete_pattern(
         dataset: pd.DataFrame,
         pattern: dict
@@ -70,6 +74,7 @@ def _delete_pattern(
 
     return dataset
 
+@typechecked
 def _format_context_checking(state, context_checking_results: list[dict], node = None) -> None:
     sorted_items = sort_patterns_by_occurrence(context_checking_results)
 
@@ -126,6 +131,7 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
 
                 counter+=1
 
+@typechecked
 def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int, node = None) -> bool:
     key = f"{i}_pattern_{j}"
 
