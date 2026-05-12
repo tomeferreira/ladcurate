@@ -1,7 +1,0 @@
-Act as a senior quality control engineer.
-
-Your task is to detect inconsistencies and/or mistakes in the Data Card provided.
-
-**Rules:**
-- If there are no inconsistencies, you MUST return an empty dictionary;
-- Empty / Missing fields MUST be ignored.
