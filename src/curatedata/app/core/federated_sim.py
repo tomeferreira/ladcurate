@@ -114,10 +114,17 @@ class LocalNode:
 
     ### Methods for data generation
 
+    def get_samples_from_neighbouring_nodes(self, pattern: dict, num_samples: int):
+        return self.parent.get_samples_from_neighbouring_nodes(
+            pattern,
+            num_samples,
+            self
+        )
+
+
     def generate_samples(self, pattern: dict, num_samples: int):
         return self.parent.generate_samples_for_local_node(
             pattern,
-            self,
             num_samples
         )
 
@@ -232,7 +239,7 @@ class RegionalNode:
 
     ### Methods for data generation
 
-    def generate_samples_for_local_node(self, pattern, caller_node, num_samples: int):
+    def get_samples_from_neighbouring_nodes(self, pattern: dict, num_samples: int, caller_node):
         samples = pd.DataFrame()
         for local_node in self.local_nodes:
             if local_node.name != caller_node.name:
@@ -249,19 +256,11 @@ class RegionalNode:
                         f"Found samples in {local_node.name}. "
                         f"Adding to generation pool for {caller_node.name} in {self.name}."
                     )
-                    samples = pd.concat([samples, local_node.get_samples(pattern)], ignore_index=True)
-        if len(samples) < num_samples:
-            self.parent.state["general_logger"].log.info(
-                f"Not enough samples to generate for {caller_node.name} in {self.name}. "
-                f"Requested: {num_samples}, Available: {len(samples)}"
-            )
-            synth_samples = self.parent.generate_samples_for_local_node(
-                pattern,
-                self,
-                num_samples - len(samples)
-            )
-            samples = pd.concat([samples, pd.DataFrame(synth_samples)], ignore_index=True)
-        elif len(samples) > num_samples:
+                    samples = pd.concat(
+                        [samples, local_node.get_samples(pattern)],
+                        ignore_index=True
+                    )
+        if len(samples) > num_samples:
             self.parent.state["general_logger"].log.info(
                 f"Found more samples than needed for {caller_node.name} in {self.name}. "
                 f"Requested: {num_samples}, Available: {len(samples)}. "
@@ -270,6 +269,18 @@ class RegionalNode:
             samples = samples.sample(num_samples)
         return samples
 
+    def generate_samples_for_local_node(self, pattern, num_samples: int):
+        # self.parent.state["general_logger"].log.info(
+        #     f"Not enough samples to generate for {caller_node.name} in {self.name}. "
+        #     f"Requested: {num_samples}, Available: {len(samples)}"
+        # )
+        synth_samples = self.parent.generate_samples_for_local_node(
+            pattern,
+            self,
+            num_samples
+        )
+        return synth_samples
+
     def get_sample_stats_for_pattern(self, pattern):
         stats = {}
         samples = pd.DataFrame()
@@ -277,13 +288,13 @@ class RegionalNode:
             samples = pd.concat([samples, local_node.get_samples(pattern)], ignore_index=True)
 
         if len(samples) < 30:
-            self.state["general_logger"].log.info(
+            self.parent.state["general_logger"].log.info(
                 f"Not enough samples to calculate statistics for pattern '{pattern['description']}' in "
                 f"{self.name}. Available samples: {len(samples)}"
             )
         else:
             print(f"DEBUG: Samples {samples}")
-            features = [f["name"] for f in self.state["columns"]]
+            features = self.state["columns"].keys()
             numeric_features = [f for f in self.parent.state["columns"] if f["type"] in ["Continuous Integer", "Continuous Real"]]
             for feature in features:
                 print(f"DEBUG: {feature}")
@@ -445,7 +456,8 @@ class CentralNode:
 
     def _generate_samples(self, pattern, report, num_samples: int):
         self.state["general_logger"].log.info(
-            f"Generating {num_samples} samples for pattern '{pattern['description']}' in central node using LLM."
+            f"Generating {num_samples} samples for pattern "
+            f"'{pattern['description']}' in central node using LLM."
         )
         return create_samples(
             llm_model=config["llm_agents"]["generate_samples"],
@@ -458,16 +470,13 @@ class CentralNode:
             report=report,
             columns=[f["name"] for f in self.state["columns"]],
             num_samples=num_samples,
-            logger=self.state["logger"],
+            logger=self.state["general_logger"],
             temperature=0,
             verbose=False,
             max_retries=5
         )
 
     def generate_samples_for_local_node(self, pattern, regional_node, num_samples: int):
-        """
-        WORK IN PROGRESS
-        """
         samples = []
         stats_list = []
         for reg_node in self.regional_nodes:
@@ -477,7 +486,8 @@ class CentralNode:
                     stats_list.append(stats)
         if stats_list:
             self.state["general_logger"].log.info(
-                f"Calculated average statistics for pattern '{pattern['description']}' across other nodes: {stats_list}"
+                f"Calculated average statistics for pattern "
+                f"'{pattern['description']}' across other nodes: {stats_list}"
             )
             print(f"DEBUG {stats_list}")
             avg_stats = {}
@@ -494,11 +504,14 @@ class CentralNode:
                     }
                 else:
                     avg_stats[feature] = {
-                        "categories": list(set(cat for s in feature_stats for cat in s["categories"]))
+                        "categories": list(
+                            set(cat for s in feature_stats for cat in s["categories"])
+                        )
                     }
         report = ("Not enough samples found to calculate statistics for pattern. "
                   "You MUST use your domain knowledge and internal statistical "
-                  "patterns to synthesize data that is logical and realistic for the given pattern") \
+                  "patterns to synthesize data that is logical and realistic for "
+                  "the given pattern") \
                  if not stats_list else json.dumps(avg_stats)
 
         samples = self._generate_samples(

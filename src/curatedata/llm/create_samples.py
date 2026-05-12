@@ -4,6 +4,7 @@ import time
 import pandas as pd
 from jinja2 import Template
 from pathlib import Path
+from datetime import datetime
 from typeguard import typechecked
 
 from src.curatedata.loggers.loggers import RunLogger
@@ -24,7 +25,8 @@ def create_samples(
         logger: RunLogger,
         temperature = 0,
         verbose: bool = False,
-        max_retries: int = 5
+        max_retries: int = 5,
+        fed_mode: bool = False,
     ) -> pd.DataFrame:
 
     system_prompt_template_path = config["paths"]["prompts"]["create_samples_system"]
@@ -130,6 +132,14 @@ def create_samples(
         "type": "initial"
     }
 
-    logger.log_step_json_report(step="create_samples", report=log)
+    if not fed_mode:
+        logger.log_step_json_report(step="create_samples", report=log)
+    else:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        logger.log_step_json_report(
+            step="create_samples",
+            path=f"create_samples_{timestamp}.json",
+            report=log
+        )
 
     return new_data
