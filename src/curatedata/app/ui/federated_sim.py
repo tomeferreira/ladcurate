@@ -199,8 +199,12 @@ def _edit_pattern_modal(pattern):
                 feature_val = st.multiselect(
                     feature_name,
                     options=categories,
-                    default=str(feature_val)
+                    default=[str(feature_val)] if feature_val is not None else []
                 )
+                if len(feature_val) == 1:
+                    feature_val = feature_val[0]
+                elif len(feature_val) == 0:
+                    feature_val = None
             elif st.session_state.feature_info[feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
                 subcol1, subcol2 = st.columns(2)
                 with subcol1:
@@ -313,10 +317,12 @@ def _create_pattern_modal(patterns):
                 feature_val = st.multiselect(
                     feature_name,
                     options=categories,
-                    default=feature_val
+                    default=[str(feature_val)] if feature_val is not None else []
                 )
                 if len(feature_val) == 1:
                     feature_val = feature_val[0]
+                elif len(feature_val) == 0:
+                    feature_val = None
             elif st.session_state.feature_info[feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
                 subcol1, subcol2 = st.columns(2)
                 with subcol1:

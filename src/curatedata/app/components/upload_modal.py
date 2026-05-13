@@ -33,7 +33,7 @@ def upload_modal():
             "        \"feature1\": {\n"
             "            \"type\": \"Categorical\",\n"
             "            \"description\": \"This feature represents ...\",\n"
-            "            \"categories\": \"cat1 - This category means ...\", "
+            "            \"categories\": \"cat1 - This category means ..., "
             "cat2 - This category means ..., cat3 - This category means ...\",\n"
             "        },\n"
             "        \"feature2\": {\n"

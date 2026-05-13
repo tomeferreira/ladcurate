@@ -88,7 +88,6 @@ def get_not_detected_patterns(
             detection_method = None
 
     # --- Build mask for known pattern ---
-    mask = pd.Series(True, index=dataset.index)
     mask = search_pattern_helper(pattern, dataset)
 
     features = pattern["features"].keys()

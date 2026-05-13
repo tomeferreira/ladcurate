@@ -40,7 +40,7 @@
 		"Classification": {
 			"type":"Binary",
 			"description":"Target class, measures condition of patient",
-			"categories": "1=Healthy controls, 2=Patients"
+			"categories": "1-Healthy controls, 2-Patients"
 		}
 	}
 }
