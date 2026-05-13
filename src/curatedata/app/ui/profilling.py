@@ -16,6 +16,7 @@ from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 from src.curatedata.llm.prompt_problems import get_data_problems
 from src.curatedata.utils.helpers import get_numeric_features, load_config, sort_patterns_by_occurrence
 from src.curatedata.plotting.patterns import plot_pattern_ranges
+from src.curatedata.app.helpers import handle_dataset_change
 
 log = logging.getLogger("streamlit_app")
 config = load_config()
@@ -29,50 +30,159 @@ def format_feature(name, value):
         return f"{name}: [{value['min']}, {value['max']}]"
     return f"{name}: {value}"
 
-@typechecked
+@st.dialog("Ignore Undetected Pattern", width="small")
 def _ignore_undetected_pattern(undetected_patterns: dict, pattern: dict) -> None:
-    for key, pattern_list in undetected_patterns.items():
-        undetected_patterns[key] = [
-            p for p in pattern_list
-            if p["features"] != pattern["features"]
-        ]
-    return undetected_patterns
+    st.warning(
+        f"Are you sure you want to ignore the pattern ```{pattern['features']}```?\n"
+        "This action cannot be undone."
+    )
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Yes, ignore pattern", type="primary", width="stretch"):
+            for key, pattern_list in undetected_patterns.items():
+                st.session_state.undetected_patterns[key] = [
+                    p for p in pattern_list
+                    if p["features"] != pattern["features"]
+                ]
+            st.session_state.pending_toast = {
+                "text": f"Undetected Pattern '{pattern['features']}' ignored.",
+                "icon": "✅"
+            }
+            st.rerun()
+    with col2:
+        if st.button("No, keep pattern", type="secondary", width="stretch"):
+            st.rerun()
 
-@typechecked
-def _ignore_pattern(patterns: list, pattern: dict) -> None:
-    patterns = [
-        p for p in patterns
-        if p["description"] != pattern["description"]
-    ]
-    return patterns
-
-@typechecked
-def _delete_pattern(
-        dataset: pd.DataFrame,
+@st.dialog("Delete Undetected Pattern", width="small")
+def _delete_undetected_pattern(
+        undetected_patterns: list,
         pattern: dict
     ) -> None:
 
-    mask = pd.Series(True, index=dataset.index)
-    eps = 1e-6
+    st.warning(
+        "Are you sure you want to remove all samples "
+        f"from the pattern ```{pattern['features']}``` and ignore it?\n"
+        "This action cannot be undone."
+    )
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Yes, remove pattern", type="primary", width="stretch"):
+            mask = pd.Series(True, index=st.session_state.dataset.index)
+            eps = 1e-6
 
-    for feature_name, feature_values in pattern["features"].items():
-        if feature_values is None:
-            mask &= dataset[feature_name].isna()
-        elif isinstance(feature_values, list):
-            mask = mask & dataset[feature_name].isin(feature_values)
-        elif isinstance(feature_values, dict) \
-            and "min" in feature_values and "max" in feature_values:
-            mask = mask & (
-                    (dataset[feature_name] >= feature_values["min"] - eps) &
-                    (dataset[feature_name] <= feature_values["max"] + eps)
-                )
-        else:
-            mask = mask & (dataset[feature_name] == feature_values)
-        mask &= mask.fillna(False)
+            for feature_name, feature_values in pattern["features"].items():
+                if feature_values is None:
+                    mask &= st.session_state.dataset[feature_name].isna()
+                elif isinstance(feature_values, list):
+                    mask = mask & st.session_state.dataset[feature_name].isin(feature_values)
+                elif isinstance(feature_values, dict) \
+                    and "min" in feature_values and "max" in feature_values:
+                    mask = mask & (
+                            (st.session_state.dataset[feature_name] >= feature_values["min"] - eps) &
+                            (st.session_state.dataset[feature_name] <= feature_values["max"] + eps)
+                        )
+                else:
+                    mask = mask & (st.session_state.dataset[feature_name] == feature_values)
+                mask &= mask.fillna(False)
+            st.session_state.dataset.drop(index=st.session_state.dataset[mask].index, inplace=True)
+            for key, pattern_list in undetected_patterns.items():
+                st.session_state.undetected_patterns[key] = [
+                    p for p in pattern_list
+                    if p["features"] != pattern["features"]
+                ]
+            st.session_state.pending_toast = {
+                "text": f"Pattern '{pattern['features']}' removed.",
+                "icon": "✅"
+            }
+            handle_dataset_change(
+                st.session_state,
+                reset_report=True,
+                dataset_changed=True
+            )
+    with col2:
+        if st.button("No, keep pattern", type="secondary", width="stretch"):
+            st.rerun()
 
-    dataset.drop(index=dataset[mask].index, inplace=True)
+@st.dialog("Ignore Pattern", width="small")
+def _ignore_pattern(patterns: list, pattern: dict) -> None:
+    st.warning(
+        f"Are you sure you want to ignore the pattern ```{pattern['description']}```?\n"
+        "This action cannot be undone."
+    )
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Yes, ignore pattern", type="primary", width="stretch"):
+            st.session_state["llm_patterns"]["patterns"] = [
+                p for p in st.session_state["llm_patterns"]["patterns"]
+                if p["description"] != pattern["description"]
+            ]
+            st.session_state.context_report = [
+                p for p in patterns
+                if p["description"] != pattern["description"]
+            ]
+            st.session_state.pop("undetected_patterns", None)
+            st.session_state.pending_toast = {
+                "text": f"Pattern '{pattern['description']}' ignored.",
+                "icon": "✅"
+            }
+            st.rerun()
+    with col2:
+        if st.button("No, keep pattern", type="secondary", width="stretch"):
+            st.rerun()
 
-    return dataset
+@st.dialog("Delete Pattern", width="small")
+def _delete_pattern(
+        patterns: list,
+        pattern: dict
+    ) -> None:
+
+    st.warning(
+        "Are you sure you want to remove all samples "
+        f"from the pattern ```{pattern['description']}``` and ignore it?\n"
+        "This action cannot be undone."
+    )
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Yes, remove pattern", type="primary", width="stretch"):
+            mask = pd.Series(True, index=st.session_state.dataset.index)
+            eps = 1e-6
+
+            for feature_name, feature_values in pattern["features"].items():
+                if feature_values is None:
+                    mask &= st.session_state.dataset[feature_name].isna()
+                elif isinstance(feature_values, list):
+                    mask = mask & st.session_state.dataset[feature_name].isin(feature_values)
+                elif isinstance(feature_values, dict) \
+                    and "min" in feature_values and "max" in feature_values:
+                    mask = mask & (
+                            (st.session_state.dataset[feature_name] >= feature_values["min"] - eps) &
+                            (st.session_state.dataset[feature_name] <= feature_values["max"] + eps)
+                        )
+                else:
+                    mask = mask & (st.session_state.dataset[feature_name] == feature_values)
+                mask &= mask.fillna(False)
+            st.session_state.dataset.drop(index=st.session_state.dataset[mask].index, inplace=True)
+            st.session_state["llm_patterns"]["patterns"] = [
+                p for p in st.session_state["llm_patterns"]["patterns"]
+                if p["description"] != pattern["description"]
+            ]
+            st.session_state.context_report = [
+                p for p in patterns
+                if p["description"] != pattern["description"]
+            ]
+            st.session_state.pop("undetected_patterns", None)
+            st.session_state.pending_toast = {
+                "text": f"Pattern '{pattern['description']}' removed.",
+                "icon": "✅"
+            }
+            handle_dataset_change(
+                st.session_state,
+                reset_report=True,
+                dataset_changed=True
+            )
+    with col2:
+        if st.button("No, keep pattern", type="secondary", width="stretch"):
+            st.rerun()
 
 @typechecked
 def _format_context_checking(state, context_checking_results: list[dict], node = None) -> None:
@@ -99,25 +209,20 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                             key=f"ignore_{counter}",
                             help="Ignore this pattern"
                         ):
-                            st.session_state.context_report = _ignore_pattern(
+                            _ignore_pattern(
                                 st.session_state.context_report,
                                 pattern
                             )
-                            st.toast("Pattern ignored.", duration="short")
-                            st.rerun()
                 with btn_col2:
                     if st.button(
                         "✖ Remove",
                         key=f"remove_{counter}",
                         help="Remove samples matching this pattern"
                     ):
-                        _delete_pattern(st.session_state.dataset, pattern)
-                        st.session_state.context_report = _ignore_pattern(
+                        _delete_pattern(
                             st.session_state.context_report,
                             pattern
                         )
-                        st.toast("Pattern removed from dataset.", duration="short")
-                        st.rerun()
                 with btn_col3:
                     if st.button(
                         "➕ Create samples",
@@ -153,25 +258,20 @@ def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int, node =
                 key=f"{i}_ignore_{j}",
                 help="Ignore this pattern"
             ):
-                st.session_state.undetected_patterns = _ignore_undetected_pattern(
+                _ignore_undetected_pattern(
                     st.session_state.undetected_patterns,
                     pattern
                 )
-                st.toast("Pattern ignored.", duration="short")
-                st.rerun()
         with btn_col2:
             if st.button(
                 "✖ Remove",
                 key=f"{i}_remove_{j}",
                 help="Remove samples matching this pattern"
             ):
-                _delete_pattern(st.session_state.dataset, pattern)
-                st.session_state.undetected_patterns = _ignore_undetected_pattern(
+                _delete_undetected_pattern(
                     st.session_state.undetected_patterns,
                     pattern
                 )
-                st.toast("Pattern removed from dataset.", duration="short")
-                st.rerun()
         with btn_col3:
             if st.button(
                 "➕ Create samples",
@@ -464,6 +564,14 @@ def _undetected_pattern_config_modal():
 
 def render_patterns(state, node = None):
     st.markdown("## Data Patterns")
+
+    if "pending_toast" in st.session_state:
+        st.toast(
+            st.session_state["pending_toast"]["text"],
+            icon=st.session_state["pending_toast"]["icon"],
+            duration="short"
+        )
+        del st.session_state["pending_toast"]
 
     if "llm_patterns" not in state:
         with st.spinner("Checking data context..."):

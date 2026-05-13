@@ -113,7 +113,8 @@ def upload_modal():
             if columns[key]["type"] == "Categorical" \
                 or columns[key]["type"] == "Binary":
                 columns[key]["categories"] = st.text_input(
-                    f"Categories for {key} (comma separated)",
+                    f"Categories for {key} (must follow this format: "
+                    "category1-description1, category2-description2, ...)",
                     placeholder=f"List the categories for {key}, separated by commas " +
                     "and provide an explanation when needed, by separating with -",
                     key=f"{key}_cats"

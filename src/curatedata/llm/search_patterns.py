@@ -5,7 +5,7 @@ Module for searching patterns in datasets.
 import pandas as pd
 import numpy as np
 from sklearn.cluster import HDBSCAN, DBSCAN, OPTICS
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.preprocessing import MinMaxScaler, OneHotEncoder
 from typeguard import typechecked
 
 from src.curatedata.utils.helpers import get_categorical_features, get_numeric_features
@@ -23,7 +23,7 @@ def _preprocess_features(
     df: pd.DataFrame,
     continuous_features: list,
     categorical_features: list
-) -> tuple[np.ndarray, StandardScaler | None, OneHotEncoder | None, list]:
+) -> tuple[pd.DataFrame, MinMaxScaler | None, OneHotEncoder | None, list]:
     scaler = None
     encoder = None
     ohe_columns = []
