@@ -143,8 +143,8 @@ def setup_simulated_federated():
                     col["categories"] = st.text_input(
                         "Feature Categories",
                         value=col.get("categories", ""),
-                        placeholder="List the categories for this feature "
-                                    "(e.g. 1=Healthy, 2=Patient)",
+                        placeholder="List the categories for this feature strictly following the format: "
+                                    "category1-description1, category2-description2, ...",
                         key=f"feature_cats_{col['id']}"
                     )
         if st.button("Add Feature", type='secondary', width="stretch"):

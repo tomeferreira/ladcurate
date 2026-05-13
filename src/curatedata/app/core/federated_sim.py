@@ -109,11 +109,17 @@ class LocalNode:
             context: str,
             context_features: str,
             llm_patterns: dict,
-            columns: dict
+            columns: dict,
+            recalc_context_report
         ):
         self.state["dataset_name"] = dataset_name
         self.state["context"] = context
         self.state["context_features"] = context_features
+        if recalc_context_report:
+            self.state["context_report"] = search_patterns_in_dataset(
+                patterns=llm_patterns["patterns"],
+                dataset=self.state["dataset"].copy()
+            )
         self.state["llm_patterns"] = llm_patterns
         self.state["columns"] = columns
 
@@ -225,7 +231,8 @@ class RegionalNode:
             context: str,
             context_features: str,
             llm_patterns: dict,
-            columns: list
+            columns: list,
+            recalc_context_report
         ):
         self.state["dataset_name"] = dataset_name
         self.state["context"] = context
@@ -246,7 +253,8 @@ class RegionalNode:
                 context=context,
                 context_features=context_features,
                 llm_patterns=llm_patterns,
-                columns=self.state["columns"]
+                columns=self.state["columns"],
+                recalc_context_report=recalc_context_report
             )
 
     ### Methods for data generation
@@ -461,14 +469,15 @@ class CentralNode:
 
     ### Method to update shared fields for the central node and propagate
 
-    def update_shared(self):
+    def update_shared(self, recalc_context_report=False):
         for regional_node in self.regional_nodes:
             regional_node.update_shared(
                 dataset_name=self.state.get("dataset_name", ""),
                 context=self.state.get("context", ""),
                 context_features=self.state.get("context_features", []),
                 llm_patterns=self.state.get("llm_patterns", {}),
-                columns=self.state.get("columns", {})
+                columns=self.state.get("columns", {}),
+                recalc_context_report=recalc_context_report
             )
 
     ### Methods for data generation

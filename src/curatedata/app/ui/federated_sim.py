@@ -5,6 +5,7 @@ component of the application.
 import streamlit as st
 import logging
 import json
+import copy
 from jsonschema import validate, ValidationError
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
@@ -31,7 +32,10 @@ def _prettify_report(report):
     """
     html = ""
 
-    for pattern, info in report.items():
+    occurrence_order = {"COMMON": 0, "UNCOMMON": 1, "RARE": 2}
+    sorted_report = sorted(report.items(), key=lambda x: occurrence_order[x[1]["occurrence"]])
+
+    for pattern, info in sorted_report:
         html += f"<h3 style='margin-top: 20px;'>{pattern}</h3>"
 
         if info["occurrence"] == "COMMON":
@@ -109,6 +113,252 @@ def _prettify_report(report):
 
     return html
 
+@st.dialog("Ignore Pattern", width='small')
+def _ignore_pattern_modal(pattern):
+    st.warning(
+        f"Are you sure you want to ignore the pattern ```{pattern['description']}```?\n"
+        "This action cannot be undone."
+    )
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Yes, ignore pattern", type="primary", width="stretch"):
+            st.session_state.central_node.state["llm_patterns"]["patterns"].remove(pattern)
+            st.session_state.central_node.update_shared(recalc_context_report=True)
+            st.session_state.pending_toast = {
+                "text": f"Pattern '{pattern['description']}' ignored.",
+                "icon": "✅"
+            }
+            st.rerun()
+    with col2:
+        if st.button("No, keep pattern", type="secondary", width="stretch"):
+            st.rerun()
+
+@st.dialog("Edit Pattern", width='medium')
+def _edit_pattern_modal(pattern):
+    if "feature_info" not in st.session_state:
+        st.session_state.feature_info = {
+            col["name"]: {
+                "type": col["type"],
+                "description": col["description"],
+                "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] else None
+            }
+            for col in st.session_state.central_node.state["columns"]
+        }
+    if "edit_pattern" not in st.session_state:
+        st.session_state.edit_pattern = copy.deepcopy(pattern)
+
+    st.session_state.edit_pattern["description"] = st.text_area(
+        "Pattern Description",
+        value=st.session_state.edit_pattern["description"],
+        key="pattern_desc"
+    )
+
+    st.session_state.edit_pattern["occurrence"] = st.selectbox(
+        "Pattern Occurrence",
+        ["COMMON", "UNCOMMON", "RARE"],
+        index=["COMMON", "UNCOMMON", "RARE"].index(st.session_state.edit_pattern["occurrence"]),
+        key="pattern_occurrence"
+    )
+
+    col1, col2 = st.columns([0.6, 0.4])
+    with col1:
+        feature_to_add = st.selectbox(
+            "Feature to add to pattern",
+            options=[
+                col["name"] for col in st.session_state.central_node.state["columns"]
+                if col["name"] not in st.session_state.edit_pattern["features"]
+            ],
+            key="feature_to_add"
+        )
+    with col2:
+        st.write("")
+        st.write("")
+        if st.button("Add feature to pattern", type="secondary", width="stretch"):
+            st.session_state.edit_pattern["features"][feature_to_add] = None
+
+    for i, (feature_name, feature_val) in enumerate(list(st.session_state.edit_pattern["features"].items())):
+        col1, col2, col3, col4 = st.columns([0.25, 0.5, 0.15, 0.1])
+        with col1:
+            st.write("")
+            st.write("")
+            st.markdown(f"**{feature_name}**")
+        with col3:
+            st.write("")
+            st.write("")
+            is_null = st.checkbox(
+                "None",
+                value=feature_val is None,
+                key=f"{i}_null"
+            )
+        with col2:
+            if is_null:
+                feature_val = None
+            elif st.session_state.feature_info[feature_name]["type"] in ["Categorical", "Binary"]:
+                categories = st.session_state.feature_info[feature_name]["categories"].split(",")
+                categories = [cat.split("-")[0].strip() for cat in categories]
+                feature_val = st.multiselect(
+                    feature_name,
+                    options=categories,
+                    default=str(feature_val)
+                )
+            elif st.session_state.feature_info[feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
+                subcol1, subcol2 = st.columns(2)
+                with subcol1:
+                    min_val = st.number_input(
+                        "Minimum",
+                        step=1 if st.session_state.feature_info[feature_name]["type"] == "Continuous Integer" else None,
+                        value= 0 if feature_val is None else feature_val.get("min", 0.0),
+                        key=f"{i}_min"
+                    )
+                with subcol2:
+                    max_val = st.number_input(
+                        "Maximum",
+                        step=1 if st.session_state.feature_info[feature_name]["type"] == "Continuous Integer" else None,
+                        value= 0 if feature_val is None else feature_val.get("max", 1.0),
+                        key=f"{i}_max"
+                    )
+                feature_val = {"min": min_val, "max": max_val}
+        with col4:
+            st.write("")
+            st.write("")
+            if st.button(
+                "X",
+                key=f"remove_{i}",
+                type="secondary",
+                width="stretch"
+            ):
+                del st.session_state.edit_pattern["features"][feature_name]
+        if feature_name in st.session_state.edit_pattern["features"]:
+            st.session_state.edit_pattern["features"][feature_name] = feature_val
+
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Save changes", type="primary", width="stretch"):
+            pattern["features"] = st.session_state.edit_pattern["features"]
+            st.session_state.central_node.update_shared(recalc_context_report=True)
+            st.rerun()
+    with col2:
+        if st.button("Back", type="secondary", width="stretch"):
+            st.rerun()
+
+@st.dialog("Create Pattern", width='medium')
+def _create_pattern_modal(patterns):
+    """
+    Very similar to ```_edit_pattern_modal```, but for creating a new pattern.
+    """
+    if "feature_info" not in st.session_state:
+        st.session_state.feature_info = {
+            col["name"]: {
+                "type": col["type"],
+                "description": col["description"],
+                "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] else None
+            }
+            for col in st.session_state.central_node.state["columns"]
+        }
+    if "pattern_to_add" not in st.session_state:
+        st.session_state.pattern_to_add = {
+            "description": "",
+            "occurrence": "COMMON",
+            "features": {}
+        }
+    st.session_state.pattern_to_add["description"] = st.text_area(
+        "Pattern Description",
+        value=st.session_state.pattern_to_add["description"],
+        key="pattern_desc"
+    )
+
+    st.session_state.pattern_to_add["occurrence"] = st.selectbox(
+        "Pattern Occurrence",
+        ["COMMON", "UNCOMMON", "RARE"],
+        index=["COMMON", "UNCOMMON", "RARE"].index(st.session_state.pattern_to_add["occurrence"]),
+        key="pattern_occurrence"
+    )
+
+    col1, col2 = st.columns([0.6, 0.4])
+    with col1:
+        feature_to_add = st.selectbox(
+            "Feature to add to pattern",
+            options=[
+                col["name"] for col in st.session_state.central_node.state["columns"]
+                if col["name"] not in st.session_state.pattern_to_add["features"]
+            ],
+            key="feature_to_add"
+        )
+    with col2:
+        st.write("")
+        st.write("")
+        if st.button("Add feature to pattern", type="secondary", width="stretch"):
+            st.session_state.pattern_to_add["features"][feature_to_add] = None
+
+    for i, (feature_name, feature_val) in enumerate(list(st.session_state.pattern_to_add["features"].items())):
+        col1, col2, col3, col4 = st.columns([0.25, 0.5, 0.15, 0.1])
+        with col1:
+            st.write("")
+            st.write("")
+            st.markdown(f"**{feature_name}**")
+        with col3:
+            st.write("")
+            st.write("")
+            is_null = st.checkbox(
+                "None",
+                value=feature_val is None,
+                key=f"{i}_null"
+            )
+        with col2:
+            if is_null:
+                feature_val = None
+            elif st.session_state.feature_info[feature_name]["type"] in ["Categorical", "Binary"]:
+                categories = st.session_state.feature_info[feature_name]["categories"].split(",")
+                categories = [cat.split("-")[0].strip() for cat in categories]
+                feature_val = st.multiselect(
+                    feature_name,
+                    options=categories,
+                    default=feature_val
+                )
+                if len(feature_val) == 1:
+                    feature_val = feature_val[0]
+            elif st.session_state.feature_info[feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
+                subcol1, subcol2 = st.columns(2)
+                with subcol1:
+                    min_val = st.number_input(
+                        "Minimum",
+                        step= 1 if st.session_state.feature_info[feature_name]["type"] == "Continuous Integer" else None,
+                        value= 0 if feature_val is None else feature_val.get("min", 0.0),
+                        key=f"{i}_min"
+                    )
+                with subcol2:
+                    max_val = st.number_input(
+                        "Maximum",
+                        step=1 if st.session_state.feature_info[feature_name]["type"] == "Continuous Integer" else None,
+                        value= 0 if feature_val is None else feature_val.get("max", 1.0),
+                        key=f"{i}_max"
+                    )
+                feature_val = {"min": min_val, "max": max_val}
+        with col4:
+            st.write("")
+            st.write("")
+            if st.button(
+                "X",
+                key=f"remove_{i}",
+                type="secondary",
+                width="stretch"
+            ):
+                del st.session_state.pattern_to_add["features"][feature_name]
+        if feature_name in st.session_state.pattern_to_add["features"]:
+            st.session_state.pattern_to_add["features"][feature_name] = feature_val
+
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Save changes", type="primary", width="stretch"):
+            patterns.append(st.session_state.pattern_to_add)
+            st.session_state.pop("pattern_to_add", None)
+            st.session_state.central_node.update_shared(recalc_context_report=True)
+            st.rerun()
+    with col2:
+        if st.button("Back", type="secondary", width="stretch"):
+            st.session_state.pop("pattern_to_add", None)
+            st.rerun()
+
 def show_federated_sim():
     """
     Shows the interface for the simulated federated learning component of the application.
@@ -119,6 +369,9 @@ def show_federated_sim():
     - If a node is selected, it shows the interface for that node, which is similar
     to the one shown in the non-federated part of the application.
     """
+    if "pending_toast" in st.session_state:
+        toast_info = st.session_state.pop("pending_toast")
+        st.toast(toast_info["text"], icon=toast_info.get("icon", "ℹ️"))
 
     if "selected_node" in st.session_state:
         reg_name = st.session_state.selected_node.split(" - ")[0]
@@ -415,16 +668,34 @@ def show_federated_sim():
                 sorted_items = sort_patterns_by_occurrence(
                     st.session_state.central_node.state["llm_patterns"]["patterns"]
                 )
-                ######
-                # Falta opções para ignorar padrões.
-                # Também podia adiconar opção de adicionar / editar padrões manualmente.
-                ######
+                id = 0
                 for pattern in sorted_items:
-                    st.markdown(f"#### {pattern['description']}")
-                    st.markdown(
-                        get_patterns_html(pattern, after_search=False),
-                        unsafe_allow_html=True
-                    )
+                    with st.expander(pattern["description"], expanded=True):
+                        html_col, ignore_col, edit_col = st.columns([0.8, 0.1, 0.1])
+                        with html_col:
+                            st.markdown(
+                                get_patterns_html(pattern, after_search=False),
+                                unsafe_allow_html=True
+                            )
+                        with ignore_col:
+                            if st.button(
+                                "Ignore Pattern",
+                                key=f"ignore_{id}",
+                                type="secondary",
+                                width="stretch"
+                            ):
+                                _ignore_pattern_modal(pattern)
+                        with edit_col:
+                            if st.button(
+                                "Edit Pattern",
+                                key=f"edit_{id}",
+                                type="secondary",
+                                width="stretch"
+                            ):
+                                _edit_pattern_modal(pattern)
+                    id += 1
+                if st.button("Add Pattern", type="primary", width="stretch"):
+                    _create_pattern_modal(st.session_state.central_node.state["llm_patterns"]["patterns"])
 
             with tab_report:
                 st.header("Report")
