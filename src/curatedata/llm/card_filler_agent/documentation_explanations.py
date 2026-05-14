@@ -142,7 +142,7 @@ FIELD_EXPLANATIONS = {
 		"Summarize the steps taken to identify and mitigate risks from PII or sensitive information."
     ),
 	"dataset_overview.sensitivity_of_data.risks_and_mitigations.risk_entries": (
-		"Format: {'risk': '', 'mitigation': ''}"
+		"Format: {'type': '', 'description_mitigations': ''}"
     ),
 	"dataset_overview.dataset_version_and_maintenance.maintenance_status": (
         "Select **one:**"
@@ -561,6 +561,7 @@ FIELD_EXPLANATIONS = {
 	"extended_use.use_in_ml_or_ai_systems.notable_feature_sets.notable_fields": (
 		"Describe here. Include links, data examples, metrics, "
 		"visualizations where relevant."
+		"Format: {'name': '', 'description': ''}"
 	),
 	"extended_use.use_in_ml_or_ai_systems.usage_guidelines": (
 		"Summarize usage guidelines or policies that consumers should be aware of."
@@ -794,6 +795,7 @@ FIELD_EXPLANATIONS = {
 	"sampling_methods.sampling_criteria": (
 		"Describe the criteria used to sample data from "
         "upstream sources."
+		"Format: {'sampling_method': '', 'summary': ''}"
     ),
 
     # ── Known Applications & Benchmarks ──

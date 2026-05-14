@@ -41,12 +41,18 @@ def handle_tool_errors(request, handler):
 
 # ── Agent factory ─────────────────────────────────────────────────────────────
 
-def build_agent(api_key: str, model: str, system_prompt: str, callbacks: list = None):
+def build_agent(
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        callbacks: list = None,
+        temperature: float = 0
+    ):
     llm = ChatOpenAI(
         model=model,
         openai_api_key=api_key,
         openai_api_base=OPENROUTER_BASE_URL,
-        temperature=0,
+        temperature=temperature,
     )
 
     agent = create_agent(
@@ -76,7 +82,7 @@ def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = 
         try:
             result = agent.invoke(
                 {"messages": messages},
-                config={"recursion_limit": 100}
+                config={"recursion_limit": 500}
             )
         except GraphRecursionError:
             return "(agent hit tool call limit)"
@@ -95,7 +101,7 @@ def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = 
 
         except (ValidationError, json.JSONDecodeError) as e:
             n_try += 1
-            if n_try > 3:
+            if n_try > 100:
                 return f"(agent failed to produce a valid card after {n_try} attempts)"
 
             # Append the agent's last response + a correction request
@@ -119,6 +125,7 @@ def make_agent(
         card_path: str,
         report: str,
         logger: RunLogger,
+        mode: str = "strict", # or "liberty"
         verbose: bool = True
     ):
 
@@ -130,12 +137,19 @@ def make_agent(
             verbose=verbose
         )
 
-    system_prompt = Path(config["paths"]["prompts"]["card_filler_role"]).read_text(encoding="utf-8")
+    print(f"Selected agent mode: {mode}")
+
+    system_prompt = Path(
+        config["paths"]["prompts"]["card_filler_role"][mode]
+    ).read_text(encoding="utf-8")
+
+    print(f"System Prompt: {system_prompt}")
 
     agent = build_agent(
         api_key=os.environ.get("OPEN_ROUTER_KEY"),
         model=DEFAULT_MODEL,
         system_prompt=system_prompt,
-        callbacks=[callback]
+        callbacks=[callback],
+        temperature=0.7 if mode == "liberty" else 0
     )
     return agent

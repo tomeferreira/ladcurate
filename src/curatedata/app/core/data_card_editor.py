@@ -79,7 +79,16 @@ def get_data_fields(state):
         for feature, vals in state.columns.items()
     ]
 
-@st.dialog("Card Filler Agent", width='medium', on_dismiss=_on_dialog_dismiss)
+def _recreate_card_filler_agent():
+    st.session_state.card_filler_agent = make_agent(
+        card_path=st.session_state.card.get_json_path(),
+        report=st.session_state.report_str,
+        logger=st.session_state.logger,
+        mode= st.session_state.card_filler_mode,
+        verbose=True
+    )
+
+@st.dialog("Card Filler Agent", width='large', on_dismiss=_on_dialog_dismiss)
 def card_filler_agent_dialog():
 
     # --- Load JSON Card Schema ---
@@ -92,6 +101,9 @@ def card_filler_agent_dialog():
 
     # --- Logic start ---
 
+    if "card_filler_mode" not in st.session_state:
+        st.session_state.card_filler_mode = "strict"
+
     with st.spinner("Saving card / Initializing agent..."):
         st.session_state.card.save_json(st.session_state.card_json)
         if "card_filler_agent" not in st.session_state:
@@ -99,6 +111,7 @@ def card_filler_agent_dialog():
                 card_path=st.session_state.card.get_json_path(),
                 report=st.session_state.report_str,
                 logger=st.session_state.logger,
+                mode=st.session_state.card_filler_mode,
                 verbose=True
             )
 
@@ -113,6 +126,30 @@ def card_filler_agent_dialog():
 
     st.write("This agent will attempt to fill in missing fields in the Data Card "
             "based on the current contents of the card and the dataset statistics.")
+
+    if st.session_state.card_filler_mode == "strict":
+        st.info(
+            "Strict mode: The agent will only fill in fields for which it has high confidence "
+            "based on the current card content. It will leave other fields blank."
+        )
+    else:
+        st.info(
+            "Liberty mode: The agent will attempt to fill in more missing fields, even if it has "
+            "low confidence. It will make its best guess based on the current card content."
+        )
+
+    st.selectbox(
+        "Select agent mode:",
+        options=["strict", "liberty"],
+        help=(
+            "**Strict mode**: The agent will only fill in fields for which it has high confidence "
+            "based on the current card content. It will leave other fields blank.\n\n"
+            "**Liberty mode**: The agent will attempt to fill in more missing fields, even if it has "
+            "low confidence. It will make its best guess based on the current card content."
+        ),
+        key="card_filler_mode",
+        on_change=_recreate_card_filler_agent
+    )
 
     for turn in st.session_state.agent_session_history:
         with st.chat_message("user"):
