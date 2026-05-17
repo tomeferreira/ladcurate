@@ -2,6 +2,7 @@
 agent.py — Data Card Filler Agent
 """
 
+import streamlit as st
 import os
 import json
 from pathlib import Path
@@ -41,12 +42,18 @@ def handle_tool_errors(request, handler):
 
 # ── Agent factory ─────────────────────────────────────────────────────────────
 
-def build_agent(api_key: str, model: str, system_prompt: str, callbacks: list = None):
+def build_agent(
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        callbacks: list = None,
+        temperature: float = 0
+    ):
     llm = ChatOpenAI(
         model=model,
         openai_api_key=api_key,
         openai_api_base=OPENROUTER_BASE_URL,
-        temperature=0,
+        temperature=temperature,
     )
 
     agent = create_agent(
@@ -68,16 +75,76 @@ def build_agent(api_key: str, model: str, system_prompt: str, callbacks: list = 
 
 # ── Session runner ────────────────────────────────────────────────────────────
 
-def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = True) -> str:
-    messages = [HumanMessage(content=task)]
+def run_session_streamlit(
+    agent, task: str, schema: dict, card_path: str,
+    messages: list,
+    verbose: bool = True
+) -> tuple[str, list]:
+
+    messages = messages + [HumanMessage(content=task)]
     n_try = 0
+    summary = ""
 
     while True:
         try:
             result = agent.invoke(
                 {"messages": messages},
-                config={"recursion_limit": 100}
+                config={"recursion_limit": 500}
             )
+            last_msg = result["messages"][-1]
+            summary = (summary + "\n\n" if summary else "") + last_msg.content
+            messages = result["messages"]
+
+        except GraphRecursionError:
+            return "(agent hit tool call limit)", messages
+        except Exception:
+            n_try += 1
+            if n_try > 5:
+                raise
+            continue
+
+        try:
+            with open(card_path, "r", encoding="utf-8") as f:
+                card = json.load(f)
+            validate(instance=card, schema=schema)
+            return summary, messages
+
+        except (ValidationError, json.JSONDecodeError) as e:
+            n_try += 1
+            if n_try > 100:
+                return f"(agent failed after {n_try} attempts)", messages
+
+            last_agent_msg = result["messages"][-1]
+            messages = messages + [
+                last_agent_msg,
+                HumanMessage(
+                    content=(
+                        f"The card JSON is now invalid. Validation error:\n{e}\n\n"
+                        "Please call set_card_field again to fix only the wrongly formatted field(s). "
+                        "Do not rewrite the whole card."
+                    )
+                )
+            ]
+            if verbose:
+                print(f"Validation error, retrying... (attempt {n_try})\n{e}\n")
+
+def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = True) -> str:
+    messages = [HumanMessage(content=task)]
+    n_try = 0
+
+    summary = ""
+
+    while True:
+        try:
+            result = agent.invoke(
+                {"messages": messages},
+                config={"recursion_limit": 500}
+            )
+
+            if summary == "":
+                summary = result["messages"][-1].content
+            else:
+                summary += "\n\n" + result["messages"][-1].content
         except GraphRecursionError:
             return "(agent hit tool call limit)"
         except Exception:
@@ -91,11 +158,11 @@ def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = 
             with open(card_path, "r", encoding="utf-8") as f:
                 card = json.load(f)
             validate(instance=card, schema=schema)
-            return result["messages"][-1].content
+            return summary
 
         except (ValidationError, json.JSONDecodeError) as e:
             n_try += 1
-            if n_try > 3:
+            if n_try > 100:
                 return f"(agent failed to produce a valid card after {n_try} attempts)"
 
             # Append the agent's last response + a correction request
@@ -119,6 +186,7 @@ def make_agent(
         card_path: str,
         report: str,
         logger: RunLogger,
+        mode: str = "strict", # or "liberty"
         verbose: bool = True
     ):
 
@@ -130,12 +198,19 @@ def make_agent(
             verbose=verbose
         )
 
-    system_prompt = Path(config["paths"]["prompts"]["card_filler_role"]).read_text(encoding="utf-8")
+    print(f"Selected agent mode: {mode}")
+
+    system_prompt = Path(
+        config["paths"]["prompts"]["card_filler_role"][mode]
+    ).read_text(encoding="utf-8")
+
+    print(f"System Prompt: {system_prompt}")
 
     agent = build_agent(
         api_key=os.environ.get("OPEN_ROUTER_KEY"),
         model=DEFAULT_MODEL,
         system_prompt=system_prompt,
-        callbacks=[callback]
+        callbacks=[callback],
+        temperature=0.7 if mode == "liberty" else 0
     )
     return agent
