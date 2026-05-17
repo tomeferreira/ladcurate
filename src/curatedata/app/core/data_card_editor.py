@@ -104,9 +104,9 @@ def card_filler_agent_dialog():
     if "card_filler_mode" not in st.session_state:
         st.session_state.card_filler_mode = "strict"
 
-    with st.spinner("Saving card / Initializing agent..."):
-        st.session_state.card.save_json(st.session_state.card_json)
-        if "card_filler_agent" not in st.session_state:
+    st.session_state.card.save_json(st.session_state.card_json)
+    if "card_filler_agent" not in st.session_state:
+        with st.spinner("Initializing agent..."):
             st.session_state.card_filler_agent = make_agent(
                 card_path=st.session_state.card.get_json_path(),
                 report=st.session_state.report_str,
@@ -123,12 +123,18 @@ def card_filler_agent_dialog():
 
     if "agent_session_ended" not in st.session_state:
         st.session_state.agent_session_ended = False
-    
+
     if "agent_messages" not in st.session_state:
         st.session_state.agent_messages = []
 
-    st.write("This agent will attempt to fill in missing fields in the Data Card "
-            "based on the current contents of the card and the dataset statistics.")
+    st.warning(
+        "This agent may change the contents of your Data Card. Please save it "
+        "before proceeding (in the Data Card page) and review any changes made "
+        "by the agent."
+    )
+
+    # st.write("This agent will attempt to fill in missing fields in the Data Card "
+    #         "based on the current contents of the card and the dataset statistics.")
 
     if st.session_state.card_filler_mode == "strict":
         st.info(
