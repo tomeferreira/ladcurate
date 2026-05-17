@@ -2,6 +2,7 @@
 agent.py — Data Card Filler Agent
 """
 
+import streamlit as st
 import os
 import json
 from pathlib import Path
@@ -74,9 +75,15 @@ def build_agent(
 
 # ── Session runner ────────────────────────────────────────────────────────────
 
-def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = True) -> str:
-    messages = [HumanMessage(content=task)]
+def run_session_streamlit(
+    agent, task: str, schema: dict, card_path: str,
+    messages: list,
+    verbose: bool = True
+) -> tuple[str, list]:
+
+    messages = messages + [HumanMessage(content=task)]
     n_try = 0
+    summary = ""
 
     while True:
         try:
@@ -84,6 +91,60 @@ def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = 
                 {"messages": messages},
                 config={"recursion_limit": 500}
             )
+            last_msg = result["messages"][-1]
+            summary = (summary + "\n\n" if summary else "") + last_msg.content
+            messages = result["messages"]
+
+        except GraphRecursionError:
+            return "(agent hit tool call limit)", messages
+        except Exception:
+            n_try += 1
+            if n_try > 5:
+                raise
+            continue
+
+        try:
+            with open(card_path, "r", encoding="utf-8") as f:
+                card = json.load(f)
+            validate(instance=card, schema=schema)
+            return summary, messages
+
+        except (ValidationError, json.JSONDecodeError) as e:
+            n_try += 1
+            if n_try > 100:
+                return f"(agent failed after {n_try} attempts)", messages
+
+            last_agent_msg = result["messages"][-1]
+            messages = messages + [
+                last_agent_msg,
+                HumanMessage(
+                    content=(
+                        f"The card JSON is now invalid. Validation error:\n{e}\n\n"
+                        "Please call set_card_field again to fix only the wrongly formatted field(s). "
+                        "Do not rewrite the whole card."
+                    )
+                )
+            ]
+            if verbose:
+                print(f"Validation error, retrying... (attempt {n_try})\n{e}\n")
+
+def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = True) -> str:
+    messages = [HumanMessage(content=task)]
+    n_try = 0
+
+    summary = ""
+
+    while True:
+        try:
+            result = agent.invoke(
+                {"messages": messages},
+                config={"recursion_limit": 500}
+            )
+
+            if summary == "":
+                summary = result["messages"][-1].content
+            else:
+                summary += "\n\n" + result["messages"][-1].content
         except GraphRecursionError:
             return "(agent hit tool call limit)"
         except Exception:
@@ -97,7 +158,7 @@ def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = 
             with open(card_path, "r", encoding="utf-8") as f:
                 card = json.load(f)
             validate(instance=card, schema=schema)
-            return result["messages"][-1].content
+            return summary
 
         except (ValidationError, json.JSONDecodeError) as e:
             n_try += 1

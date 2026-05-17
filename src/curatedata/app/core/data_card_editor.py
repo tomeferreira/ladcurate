@@ -3,7 +3,7 @@ import logging
 import streamlit as st
 
 
-from src.curatedata.llm.card_filler_agent.agent import make_agent, run_session
+from src.curatedata.llm.card_filler_agent.agent import make_agent, run_session_streamlit
 import src.curatedata.llm.card_filler_agent.tools as t
 from src.curatedata.utils.helpers import load_config
 
@@ -123,6 +123,9 @@ def card_filler_agent_dialog():
 
     if "agent_session_ended" not in st.session_state:
         st.session_state.agent_session_ended = False
+    
+    if "agent_messages" not in st.session_state:
+        st.session_state.agent_messages = []
 
     st.write("This agent will attempt to fill in missing fields in the Data Card "
             "based on the current contents of the card and the dataset statistics.")
@@ -171,12 +174,15 @@ def card_filler_agent_dialog():
 
             with st.chat_message("assistant"):
                 with st.spinner("Working on it..."):
-                    response = run_session(
+                    response, updated_messages = run_session_streamlit(
                         agent=st.session_state.card_filler_agent,
                         task=user_input,
                         schema=schema,
-                        card_path=st.session_state.card.get_json_path()
+                        card_path=st.session_state.card.get_json_path(),
+                        messages=st.session_state.agent_messages,
                     )
+                    st.session_state.agent_messages = updated_messages
+
                     with open(st.session_state.card.get_json_path(), "r", encoding="utf-8") as f:
                         st.session_state.card_json = json.load(f)
 
@@ -205,7 +211,8 @@ def card_filler_agent_dialog():
                 })
                 st.success("✓ Feedback saved to the Data Card.")
             for key in ("card_filler_agent", "agent_session_history",
-                        "agent_session_ended", "agent_message_count"):
+                        "agent_session_ended", "agent_message_count",
+                        "agent_messages"):
                 st.session_state.pop(key, None)
             st.session_state.agent_dialog_just_closed = True
             _reset_card_widget_keys()

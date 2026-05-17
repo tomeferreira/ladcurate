@@ -655,7 +655,7 @@ def _show_version_maintenance_section(vm):
             ("Use additional notes to capture any other relevant information or"
              "considerations about the caveats and nuances of the first version."),
             "prov_vm_notes_caveats_add"
-        )        
+        )
 
     with st.expander("Cadence", expanded=True):
         if "cadence_options_vm" not in state:
@@ -925,7 +925,7 @@ def _show_use_with_other_data(data):
     with st.expander("Best Practices", expanded=True):
         st.markdown("Summarize best practices for using this dataset with other "
                     "datasets or data types.")
-        
+
         data["best_practices"]["text"] = st.text_area(
             "Best Practices", value=data["best_practices"]["text"],
             key="data_editor_use_other_best_practices"
@@ -1633,10 +1633,14 @@ def show_authorship_tab():
             "Others (please specify)"
         ]
 
+        for industry in state.card_json["authorship"]["publishers"].get("industry_types", []):
+            if industry not in options:
+                options.append(industry)
+
         selected_industries = st.multiselect(
             "Select **all applicable** industry types to which the publishing organizations belong:",
             options=options,
-            default=state.card_json["authorship"]["publishers"].get("industry_types", []).keys()
+            default=state.card_json["authorship"]["publishers"].get("industry_types", [])
         )
 
         state.card_json["authorship"]["publishers"]["industry_types"] = {
@@ -1996,10 +2000,10 @@ def show_dataset_overview_tab():
             state.sensitivity_options.append(custom)
             st.rerun()
 
-        intentional_fields=card_sensitivity["fields_with_sensitive_data"]["intentionally_collected"]
-        unintentional_fields=(
-            card_sensitivity["fields_with_sensitive_data"]["unintentionally_collected"]
-        )
+    intentional_fields=card_sensitivity["fields_with_sensitive_data"]["intentionally_collected"]
+    unintentional_fields=(
+        card_sensitivity["fields_with_sensitive_data"]["unintentionally_collected"]
+    )
 
     with st.expander("Intentionally Collected Sensitive Data", expanded=True):
 
@@ -2141,15 +2145,15 @@ def show_dataset_overview_tab():
             for i, entry in enumerate(risks_and_mitigations):
                 col1, col2 = st.columns(2)
                 with col1:
-                    entry["risk"] = st.text_input(
+                    entry["type"] = st.text_input(
                         "Risk type",
-                        value=entry["risk"],
+                        value=entry["type"],
                         key=f"risk_{i}"
                     )
                 with col2:
-                    entry["mitigation"] = st.text_input(
+                    entry["description_mitigations"] = st.text_input(
                         "Description + Mitigations",
-                        value=entry["mitigation"],
+                        value=entry["description_mitigations"],
                         key=f"mitigation_{i}"
                     )
             if st.button("+ Add risk/mitigation", key="data_editor_risk_mitigation_add"):
@@ -2418,7 +2422,7 @@ def show_example_of_data_points_tab():
 
         st.markdown("**Typical Data Point(s)**")
 
-        saved_typical = state.card_json["example_of_data_points"]["atypical_data_point"].get(
+        saved_typical = state.card_json["example_of_data_points"]["typical_data_point"].get(
             "example"
         )
 

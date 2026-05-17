@@ -18,6 +18,7 @@ FIELD_EXPLANATIONS = {
 		"Provide a link to the dataset"
     ),
 	"summary.datacard_authors": (
+        "Format: {'name': '', 'team': '', 'role': ''}"
 		"Select **one role per** Data Card Author: "
         "(Usage Note: Select the most appropriate choice to describe the author's role "
         "in creating the Data Card.)"
@@ -52,7 +53,7 @@ FIELD_EXPLANATIONS = {
 	"authorship.publishers.contact_details.website": (
 		"Provide a website for the dataset if available"
     ),
-    "authorship.dataset_owners.teans": (
+    "authorship.dataset_owners.teams": (
 		"Provide the names of the groups or team(s) that own the dataset"
     ),
 	"authorship.dataset_owners.contact_detail": (
