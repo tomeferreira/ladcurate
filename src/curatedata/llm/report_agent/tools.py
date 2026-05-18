@@ -24,7 +24,14 @@ def init_tools(
 
 @tool
 def set_doc_sections(sections: dict):
-    """Set the sections of the report."""
+    """
+    Set the sections of the report.
+    The sections dict should have the format:
+    {
+        "Section Name": "Section content in HTML format",
+        ...
+    }
+    """
     global doc_sections
     doc_sections = sections
 
@@ -47,7 +54,7 @@ def get_environment_structure():
 
 @tool
 def get_pattern_report():
-    """Get the pattern report as a string."""
+    """Get the pattern report as an HTML string."""
     return _pattern_report
 
 @tool

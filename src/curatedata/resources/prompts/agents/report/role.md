@@ -15,6 +15,7 @@ grounded (every claim traceable to a tool result), and readable (clear language,
    - Before each tool call, write one sentence: what you expect to get and why you need it;
    - After each tool call, write one sentence: what you got and how it affects the report.
  - Always ground your answers on ground truth information;
+ - The pattern report MUST stay in the format returned by the tool;
  - Format the HTML report in a clean, simple manner.
 
 ## Verification checklist (run before finalizing)

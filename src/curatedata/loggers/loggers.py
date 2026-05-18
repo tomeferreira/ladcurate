@@ -299,7 +299,8 @@ class RunLogger:
         arguments,
         elapsed: str,
         result: dict,
-        reasoning: str = ""
+        reasoning: str = "",
+        path: str | None = None
     ):
         """Appends a tool call entry to the agent's tool_calls*.jsonl file."""
 
@@ -312,10 +313,16 @@ class RunLogger:
             "elapsed": elapsed,
             "reasoning": reasoning
         }
-        self._append_jsonl(
-            f"datasets/{self.active_dataset_id}/{agent}/tool_calls.jsonl",
-            entry
-        )
+        if path is None:
+            self._append_jsonl(
+                f"datasets/{self.active_dataset_id}/{agent}/tool_calls.jsonl",
+                entry
+            )
+        else:
+            self._append_jsonl(
+                path,
+                entry
+            )
 
     @typechecked
     def log_human_feedback(
@@ -388,7 +395,8 @@ class AgentLoggerCallback(BaseCallbackHandler):
             tool=pending["name"] if pending else "unknown",
             arguments=pending["args"] if pending else {},
             elapsed = elapsed,
-            result=output if isinstance(output, dict) else {"output": str(output)}
+            result=output if isinstance(output, dict) else {"output": str(output)},
+            path="tool_call.jsonl" if self.agent=="report" else None
         )
         self.log.info(
             f"[{self._call_index:03d}] TOOL END   ◀  {elapsed}"
