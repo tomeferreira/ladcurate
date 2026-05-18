@@ -184,6 +184,14 @@ class RegionalNode:
         self.local_nodes = []
         self.parent = parent
 
+    ### Method to get environment structure
+
+    def get_environment_structure(self):
+        structure = ""
+        for local_node in self.local_nodes:
+            structure += f" - {local_node.name}\n"
+        return structure
+
     ### Methods to update values in object
 
     @typechecked
@@ -335,6 +343,13 @@ class RegionalNode:
                         }
         return stats
 
+    ### Method to get stats for a node
+
+    def get_stats_for_node(self, local_name: str):
+        for local_node in self.local_nodes:
+            if local_node.name == local_name:
+                return local_node.state.get("report_str", None)
+
     ### Methods to export / import
 
     def to_dict(self):
@@ -424,6 +439,15 @@ class CentralNode:
                     result = {k: result[k] for k in keys} if result else None
                     reformatted_report[pattern["description"]]["nodes"][regional_node][local_node] = result
         return reformatted_report
+
+    ### Method to get environment structure
+
+    def get_environment_structure(self):
+        structure = ""
+        for regional_node in self.regional_nodes:
+            structure += f"{regional_node.name}:\n"
+            structure += regional_node.get_environment_structure()
+        return structure
 
     ### Methods to manage regional nodes
 
@@ -565,6 +589,13 @@ class CentralNode:
         )
 
         return samples
+
+    ### Method to get stats report for a node
+
+    def get_stats_for_node(self, regional_name: str, local_name: str):
+        for regional_node in self.regional_nodes:
+            if regional_node.name == regional_name:
+                return regional_node.get_stats_for_node(local_name)
 
     ### Methods to export / import
 

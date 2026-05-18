@@ -21,6 +21,6 @@ llm_agents:
   pattern: "openai/gpt-oss-120b:free"
   generate_samples: "openai/gpt-oss-120b:free"
   card_filler: "openai/gpt-oss-120b:free"
-  report: "openai/gpt-oss-120b:free"
+  report: "openrouter/owl-alpha"
 imputation:
   n_jobs: 1

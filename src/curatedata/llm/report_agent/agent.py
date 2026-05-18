@@ -66,8 +66,8 @@ def build_agent(api_key: str, model: str, system_prompt: str, callbacks: list = 
 
 # ── Session runner ────────────────────────────────────────────────────────────
 
-def run_session(agent, task: str) -> str:
-    messages = [HumanMessage(content=task)]
+def run_session(agent) -> str:
+    messages = [HumanMessage(content="Generate a report")]
     n_try = 0
 
     while True:
@@ -85,14 +85,28 @@ def run_session(agent, task: str) -> str:
                 raise
             continue
 
-    return result
+    print(t.doc_sections)
+
+    report = ""
+    for section in t.doc_sections:
+        report += f"<h1 style='margin-top: 20px;'> {section} </h1>\n\n"
+        report += t.doc_sections[section] + "\n\n"
+
+    return report
 
 def make_agent(
+        central_node,
+        pattern_report: str | None,
+        environment_structure: str | None,
         logger: RunLogger,
         verbose: bool = True
     ):
 
-    t.init_tools()
+    t.init_tools(
+        central_node=central_node,
+        pattern_report=pattern_report,
+        environment_structure=environment_structure
+    )
 
     callback = AgentLoggerCallback(
             logger=logger,
@@ -110,8 +124,3 @@ def make_agent(
     )
     return agent
 
-if __name__ == "__main__":
-    logger = RunLogger()
-    agent = make_agent(logger=logger, verbose=True)
-    result = run_session(agent, "What is 2+2?")
-    print(result)

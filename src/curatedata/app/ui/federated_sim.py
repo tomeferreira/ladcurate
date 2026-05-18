@@ -13,6 +13,7 @@ from src.curatedata.app.core.federated_sim import get_patterns
 from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset
 from src.curatedata.utils.helpers import sort_patterns_by_occurrence, load_config
 from src.curatedata.app.components.patterns import get_patterns_html
+from src.curatedata.llm.report_agent.agent import make_agent, run_session
 
 from core.federated_sim import import_env, export_env
 from ui.profilling import show_profiling
@@ -704,9 +705,45 @@ def show_federated_sim():
                     _create_pattern_modal(st.session_state.central_node.state["llm_patterns"]["patterns"])
 
             with tab_report:
-                st.header("Report")
+                col1, col2 = st.columns([0.9, 0.1])
+                col1.header("Report")
+                with col2:
+                    report = st.session_state.final_report if "final_report" in st.session_state else None
+                    st.write("")
+                    if report is not None:
+                        st.download_button(
+                            label="Download Report",
+                            data=report,
+                            file_name=f"{st.session_state.central_node.state['dataset_name']}_report.html",
+                            mime="text/html"
+                        )
+                    
 
                 with st.spinner("Generating report..."):
                     report = st.session_state.central_node.get_patterns_report()
                     pretty_report = _prettify_report(report)
-                    st.markdown(pretty_report, unsafe_allow_html=True)
+                    # st.markdown(pretty_report, unsafe_allow_html=True)
+
+                if st.button("Generate Agent Report", type="primary"):
+                    st.session_state.pending_toast = {
+                        "text": "Agent report generation started. This may take a few moments.",
+                        "icon": "⏳"
+                    }
+                    with st.spinner("Running agent to generate report..."):
+                        agent = make_agent(
+                            central_node=st.session_state.central_node,
+                            pattern_report=pretty_report,
+                            environment_structure=st.session_state.central_node.get_environment_structure(),
+                            logger=st.session_state.central_node.state["general_logger"],
+                            verbose=False
+                        )
+                        st.session_state.final_report = run_session(agent)
+                    st.session_state.pending_toast = {
+                        "text": "Agent report generation completed.",
+                        "icon": "✅"
+                    }
+                    st.rerun()
+
+                if "final_report" in st.session_state:
+                    with st.container(border=True):
+                        st.markdown(st.session_state.final_report, unsafe_allow_html=True)
