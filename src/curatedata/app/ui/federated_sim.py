@@ -197,10 +197,16 @@ def _edit_pattern_modal(pattern):
             elif st.session_state.feature_info[feature_name]["type"] in ["Categorical", "Binary"]:
                 categories = st.session_state.feature_info[feature_name]["categories"].split(",")
                 categories = [cat.split("-")[0].strip() for cat in categories]
+                if isinstance(feature_val, list):
+                    default_vals = [str(v) for v in feature_val if str(v) in categories]
+                elif feature_val is not None and str(feature_val) in categories:
+                    default_vals = [str(feature_val)]
+                else:
+                    default_vals = []
                 feature_val = st.multiselect(
                     feature_name,
                     options=categories,
-                    default=[str(feature_val)] if feature_val is not None else []
+                    default=default_vals
                 )
                 if len(feature_val) == 1:
                     feature_val = feature_val[0]
@@ -315,10 +321,16 @@ def _create_pattern_modal(patterns):
             elif st.session_state.feature_info[feature_name]["type"] in ["Categorical", "Binary"]:
                 categories = st.session_state.feature_info[feature_name]["categories"].split(",")
                 categories = [cat.split("-")[0].strip() for cat in categories]
+                if isinstance(feature_val, list):
+                    default_vals = [str(v) for v in feature_val if str(v) in categories]
+                elif feature_val is not None and str(feature_val) in categories:
+                    default_vals = [str(feature_val)]
+                else:
+                    default_vals = []
                 feature_val = st.multiselect(
                     feature_name,
                     options=categories,
-                    default=[str(feature_val)] if feature_val is not None else []
+                    default=default_vals
                 )
                 if len(feature_val) == 1:
                     feature_val = feature_val[0]

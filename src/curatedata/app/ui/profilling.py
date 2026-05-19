@@ -85,31 +85,37 @@ def _create_pattern_modal(state, patterns:list):
         with col2:
             if is_null:
                 feature_val = None
-            elif st.session_state["columns"][feature_name]["type"] in ["Categorical", "Binary"]:
-                categories = st.session_state["columns"][feature_name]["categories"].split(",")
+            elif state["columns"][feature_name]["type"] in ["Categorical", "Binary"]:
+                categories = state["columns"][feature_name]["categories"].split(",")
                 categories = [cat.split("-")[0].strip() for cat in categories]
+                if isinstance(feature_val, list):
+                    default_vals = [str(v) for v in feature_val if str(v) in categories]
+                elif feature_val is not None and str(feature_val) in categories:
+                    default_vals = [str(feature_val)]
+                else:
+                    default_vals = []
                 feature_val = st.multiselect(
                     feature_name,
                     options=categories,
-                    default=[str(feature_val)] if feature_val is not None else []
+                    default=default_vals
                 )
                 if len(feature_val) == 1:
                     feature_val = feature_val[0]
                 elif len(feature_val) == 0:
                     feature_val = None
-            elif st.session_state["columns"][feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
+            elif state["columns"][feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
                 subcol1, subcol2 = st.columns(2)
                 with subcol1:
                     min_val = st.number_input(
                         "Minimum",
-                        step= 1 if st.session_state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        step= 1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
                         value= 0 if feature_val is None else feature_val.get("min", 0.0),
                         key=f"{i}_min"
                     )
                 with subcol2:
                     max_val = st.number_input(
                         "Maximum",
-                        step=1 if st.session_state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        step=1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
                         value= 0 if feature_val is None else feature_val.get("max", 1.0),
                         key=f"{i}_max"
                     )
@@ -163,7 +169,7 @@ def _edit_pattern_modal(state, pattern: dict) -> None:
         feature_to_add = st.selectbox(
             "Feature to add to pattern",
             options=[
-                col for col, _ in st.session_state.columns.items()
+                col for col, _ in state["columns"].items()
                 if col not in st.session_state.edit_pattern["features"]
             ],
             key="feature_to_add"
@@ -191,31 +197,37 @@ def _edit_pattern_modal(state, pattern: dict) -> None:
         with col2:
             if is_null:
                 feature_val = None
-            elif st.session_state.columns[feature_name]["type"] in ["Categorical", "Binary"]:
-                categories = st.session_state.columns[feature_name]["categories"].split(",")
+            elif state["columns"][feature_name]["type"] in ["Categorical", "Binary"]:
+                categories = state["columns"][feature_name]["categories"].split(",")
                 categories = [cat.split("-")[0].strip() for cat in categories]
+                if isinstance(feature_val, list):
+                    default_vals = [str(v) for v in feature_val if str(v) in categories]
+                elif feature_val is not None and str(feature_val) in categories:
+                    default_vals = [str(feature_val)]
+                else:
+                    default_vals = []
                 feature_val = st.multiselect(
                     feature_name,
                     options=categories,
-                    default=[str(feature_val)] if feature_val is not None else []
+                    default=default_vals
                 )
                 if len(feature_val) == 1:
                     feature_val = feature_val[0]
                 elif len(feature_val) == 0:
                     feature_val = None
-            elif st.session_state.columns[feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
+            elif state["columns"][feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
                 subcol1, subcol2 = st.columns(2)
                 with subcol1:
                     min_val = st.number_input(
                         "Minimum",
-                        step= 1 if st.session_state.columns[feature_name]["type"] == "Continuous Integer" else None,
+                        step= 1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
                         value= 0 if feature_val is None else feature_val.get("min", 0.0),
                         key=f"{i}_min"
                     )
                 with subcol2:
                     max_val = st.number_input(
                         "Maximum",
-                        step=1 if st.session_state.columns[feature_name]["type"] == "Continuous Integer" else None,
+                        step=1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
                         value= 0 if feature_val is None else feature_val.get("max", 1.0),
                         key=f"{i}_max"
                     )
@@ -275,18 +287,17 @@ def _ignore_undetected_pattern(state, undetected_patterns: dict, pattern: dict) 
 @st.dialog("Delete Undetected Pattern", width="small")
 def _delete_undetected_pattern(
         state,
-        undetected_patterns: list,
         pattern: dict
     ) -> None:
 
     st.warning(
         "Are you sure you want to remove all samples "
-        f"from the pattern ```{pattern['features']}``` and ignore it?\n"
+        f"from the pattern ```{pattern['features']}```?\n"
         "This action cannot be undone."
     )
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("Yes, remove pattern", type="primary", width="stretch"):
+        if st.button("Yes, remove samples", type="primary", width="stretch"):
             mask = pd.Series(True, index=state["dataset"].index)
             eps = 1e-6
 
@@ -305,13 +316,8 @@ def _delete_undetected_pattern(
                     mask &= state["dataset"][feature_name].astype(str) == str(feature_values)
                 mask &= mask.fillna(False)
             state["dataset"].drop(index=state["dataset"][mask].index, inplace=True)
-            for key, pattern_list in undetected_patterns.items():
-                st.session_state["undetected_patterns"][key] = [
-                    p for p in pattern_list
-                    if p["features"] != pattern["features"]
-                ]
             st.session_state.pending_toast = {
-                "text": f"Pattern '{pattern['features']}' removed.",
+                "text": f"Samples from undetected pattern '{pattern['features']}' removed.",
                 "icon": "✅"
             }
             handle_dataset_change(
@@ -320,7 +326,7 @@ def _delete_undetected_pattern(
                 dataset_changed=True
             )
     with col2:
-        if st.button("No, keep pattern", type="secondary", width="stretch"):
+        if st.button("No, keep samples", type="secondary", width="stretch"):
             st.rerun()
 
 @st.dialog("Ignore Pattern", width="small")
@@ -353,18 +359,17 @@ def _ignore_pattern(state, patterns: list, pattern: dict) -> None:
 @st.dialog("Delete Pattern", width="small")
 def _delete_pattern(
         state,
-        patterns: list,
         pattern: dict
     ) -> None:
 
     st.warning(
         "Are you sure you want to remove all samples "
-        f"from the pattern ```{pattern['description']}``` and ignore it?\n"
+        f"from the pattern ```{pattern['description']}```?\n"
         "This action cannot be undone."
     )
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("Yes, remove pattern", type="primary", width="stretch"):
+        if st.button("Yes, remove samples", type="primary", width="stretch"):
             mask = pd.Series(True, index=state["dataset"].index)
             eps = 1e-6
 
@@ -383,17 +388,9 @@ def _delete_pattern(
                     mask &= state["dataset"][feature_name].astype(str) == str(feature_values)
                 mask &= mask.fillna(False)
             state["dataset"].drop(index=state["dataset"][mask].index, inplace=True)
-            st.session_state["llm_patterns"]["patterns"] = [
-                p for p in st.session_state["llm_patterns"]["patterns"]
-                if p["description"] != pattern["description"]
-            ]
-            state["context_report"] = [
-                p for p in patterns
-                if p["description"] != pattern["description"]
-            ]
             state.pop("undetected_patterns", None)
             st.session_state.pending_toast = {
-                "text": f"Pattern '{pattern['description']}' removed.",
+                "text": f"Samples from pattern '{pattern['description']}' removed.",
                 "icon": "✅"
             }
             handle_dataset_change(
@@ -402,7 +399,7 @@ def _delete_pattern(
                 dataset_changed=True
             )
     with col2:
-        if st.button("No, keep pattern", type="secondary", width="stretch"):
+        if st.button("No, keep samples", type="secondary", width="stretch"):
             st.rerun()
 
 @typechecked
@@ -432,7 +429,7 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                         ):
                             _ignore_pattern(
                                 state,
-                                st.session_state.context_report,
+                                state.context_report,
                                 pattern
                             )
                 with btn_col2:
@@ -443,7 +440,6 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                     ):
                         _delete_pattern(
                             state,
-                            st.session_state.context_report,
                             pattern
                         )
                 with btn_col3:
@@ -493,7 +489,7 @@ def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int, node =
             ):
                 _ignore_undetected_pattern(
                     state,
-                    st.session_state.undetected_patterns,
+                    state.undetected_patterns,
                     pattern
                 )
         with btn_col2:
@@ -504,7 +500,6 @@ def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int, node =
             ):
                 _delete_undetected_pattern(
                     state,
-                    st.session_state.undetected_patterns,
                     pattern
                 )
         with btn_col3:
