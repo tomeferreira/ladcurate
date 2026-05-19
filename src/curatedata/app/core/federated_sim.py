@@ -321,7 +321,7 @@ class RegionalNode:
             )
         else:
             features = self.state["columns"].keys()
-            numeric_features = [f for f in self.parent.state["columns"] if f["type"] in ["Continuous Integer", "Continuous Real"]]
+            numeric_features = [name for name, info in self.state["columns"].items() if info["type"] in ["Continuous Integer", "Continuous Real"]]
             for feature in features:
                 if feature in samples.columns:
                     if feature in [f["name"] for f in numeric_features]:
