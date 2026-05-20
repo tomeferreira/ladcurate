@@ -52,7 +52,6 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
                         width="stretch",
                         key=f"confirm_remove_{counter}"
                     ):
-                        print("\n\nGOT HERE\n\n")
                         mask = pd.Series(True, index=st.session_state.new_df.index)
                         eps = 1e-6
 

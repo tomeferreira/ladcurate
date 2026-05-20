@@ -9,7 +9,7 @@ import copy
 from jsonschema import validate, ValidationError
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
-from src.curatedata.app.core.federated_sim import get_patterns
+from src.curatedata.app.core.federated_sim import get_patterns, generate_extra_patterns
 from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset
 from src.curatedata.utils.helpers import sort_patterns_by_occurrence, load_config
 from src.curatedata.app.components.patterns import get_patterns_html
@@ -733,7 +733,12 @@ def show_federated_sim():
                 setup_environment()
 
             with tab_pattern:
-                st.header("Data patterns")
+                col1, col2 = st.columns([0.8, 0.2])
+                col1.header("Data patterns")
+                with col2:
+                    st.write("")
+                    if st.button("Generate extra patterns with LLM", type="secondary", width="stretch"):
+                        generate_extra_patterns()
                 if "llm_patterns" not in st.session_state.central_node.state:
                     with st.spinner("Getting expected patterns..."):
                         if "context_features" not in st.session_state.central_node.state:

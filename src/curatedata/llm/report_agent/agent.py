@@ -85,8 +85,6 @@ def run_session(agent) -> str:
                 raise
             continue
 
-    print(t.doc_sections)
-
     report = ""
     for section in t.doc_sections:
         report += f"<h1 style='margin-top: 20px;'> {section} </h1>\n\n"
