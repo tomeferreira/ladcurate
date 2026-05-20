@@ -306,7 +306,7 @@ def _set_parameters_for_method(
                 if st.checkbox(f"Set {param_name} to None", key=f"{method}_{param_name}_none_checkbox"):
                     params[param_name] = None
 
-    if st.button("Save Parameters"):
+    if st.button("Save Parameters", width="stretch"):
         if function == 'oversample':
             st.session_state.oversampling_parameters = params
         if function == 'impute':
@@ -345,7 +345,7 @@ def _render_target_and_method_selectors(state, categorical_features):
         with subcol2:
             st.write("")
             method = st.session_state.imb_method
-            if st.button("⚙️", help="Change method's parameters", key="imbalance_method_params"):
+            if st.button("⚙️", help="Change method's parameters", key="imbalance_method_params", width="stretch"):
                 if method == "RandomOverSampler":
                     st.toast("No parameters available for this method!")
                 elif method in imbalance_options:
@@ -385,7 +385,7 @@ def _check_missing_values_guard(state):
             "Missing values detected. Oversampling anyway will treat them as "
             "min-1 / a separate category, which may negatively impact results."
         )
-        if st.button("Oversample Data"):
+        if st.button("Oversample Data", width="stretch"):
             st.session_state.oversample = True
             st.rerun()
         return False
@@ -431,7 +431,7 @@ def _render_oversampled_result(state):
     st.dataframe(state["oversampled_df"])
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("Accept Oversampled Data"):
+        if st.button("Accept Oversampled Data", width="stretch"):
             with st.spinner("Accepting..."):
                 state["dataset"] = state["oversampled_df"]
                 state.pop("oversampled_df", None)
@@ -446,7 +446,7 @@ def _render_oversampled_result(state):
                 )
                 handle_dataset_change(state=state)
     with col2:
-        if st.button("Reject Oversampled Data"):
+        if st.button("Reject Oversampled Data", width="stretch"):
             state.pop("oversampled_df", None)
             log.info("[Data Issues] Oversampled data rejected.")
             st.rerun()
@@ -497,7 +497,8 @@ def show_missing_data(state):
                 "⚙️",
                 help=("Change method's parameters. Only some parameters for certain methods are currently "
                 "available, the remaining will use default values."),
-                key="imputation_method_params"
+                key="imputation_method_params",
+                width="stretch"
             ):
                 if method == "Simple":
                     st.toast("No parameters available for this method!")
@@ -506,7 +507,7 @@ def show_missing_data(state):
 
     columns_to_impute = _get_columns_to_impute(state)
 
-    if st.button("Impute Missing Values"):
+    if st.button("Impute Missing Values", width="stretch"):
         if not columns_to_impute:
             st.warning("Please select at least one feature to impute.")
             return
@@ -531,7 +532,7 @@ def show_missing_data(state):
         st.dataframe(state["imputed_df"])
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("Accept Imputed Data"):
+            if st.button("Accept Imputed Data", width="stretch"):
                 state["dataset"] = state["imputed_df"].copy()
                 state.pop("imputed_df", None)
                 log.info("[Data Issues] Missing values imputed successfully.")
@@ -545,7 +546,7 @@ def show_missing_data(state):
                 )
                 handle_dataset_change(state=state)
         with col2:
-            if st.button("Reject Imputed Data"):
+            if st.button("Reject Imputed Data", width="stretch"):
                 state.pop("imputed_df", None)
                 st.info("Imputed data rejected.")
                 st.rerun()
@@ -581,7 +582,7 @@ def show_imbalanced_data(state):
     if not _check_missing_values_guard(state):
         return
 
-    if st.button("Oversample Data") or st.session_state.get("oversample"):
+    if st.button("Oversample Data", width="stretch") or st.session_state.get("oversample"):
         _run_oversampling(state, target_col, method, categorical_features)
 
     if "oversampled_df" in state:

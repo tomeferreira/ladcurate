@@ -150,7 +150,7 @@ def card_filler_agent_dialog(state):
             )
 
         if state["agent_session_history"]:
-            if st.button("End session", key="end_agent_session"):
+            if st.button("End session", key="end_agent_session", width='stretch'):
                 state["agent_session_ended"] = True
     else:
         st.divider()

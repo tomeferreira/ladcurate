@@ -662,7 +662,7 @@ def show_federated_sim():
                 with col2:
                     st.write("")
                     st.write("")
-                    if st.button("Go to interface", type="primary"):
+                    if st.button("Go to interface", type="primary", width="stretch"):
                         st.session_state.selected_node = selected_node
                         st.rerun()
 
@@ -746,7 +746,7 @@ def show_federated_sim():
                     pretty_report = _prettify_report(report)
                     # st.markdown(pretty_report, unsafe_allow_html=True)
 
-                if st.button("Generate Agent Report", type="primary"):
+                if st.button("Generate Agent Report", type="primary", width="stretch"):
                     st.session_state.pending_toast = {
                         "text": "Agent report generation started. This may take a few moments.",
                         "icon": "⏳"

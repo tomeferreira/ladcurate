@@ -425,7 +425,8 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                         if st.button(
                             "👁 Ignore",
                             key=f"ignore_{counter}",
-                            help="Ignore this pattern"
+                            help="Ignore this pattern",
+                            width="stretch"
                         ):
                             _ignore_pattern(
                                 state,
@@ -437,7 +438,8 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                         "✖ Remove",
                         key=f"remove_{counter}",
                         help="Remove samples matching this pattern",
-                        disabled=not pattern["matching_rows"]
+                        disabled=not pattern["matching_rows"],
+                        width="stretch"
                     ):
                         _delete_pattern(
                             state,
@@ -447,7 +449,8 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                     if st.button(
                         "➕ Create samples",
                         key=f"create_{counter}",
-                        help="Synthetically create samples for this pattern"
+                        help="Synthetically create samples for this pattern",
+                        width="stretch"
                     ):
                         create_samples_modal(pattern=pattern, state=state, node=node)
                 with btn_col4:
@@ -455,7 +458,8 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                         if st.button(
                             "✏️ Edit",
                             key=f"edit_{counter}",
-                            help="Edit this pattern"
+                            help="Edit this pattern",
+                            width="stretch"
                         ):
                             _edit_pattern_modal(
                                 state=state,
@@ -486,7 +490,8 @@ def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int, node =
             if st.button(
                 "👁 Ignore",
                 key=f"{i}_ignore_{j}",
-                help="Ignore this pattern"
+                help="Ignore this pattern",
+                width="stretch"
             ):
                 _ignore_undetected_pattern(
                     state,
@@ -497,7 +502,8 @@ def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int, node =
             if st.button(
                 "✖ Remove",
                 key=f"{i}_remove_{j}",
-                help="Remove samples matching this pattern"
+                help="Remove samples matching this pattern",
+                width="stretch"
             ):
                 _delete_undetected_pattern(
                     state,
@@ -507,7 +513,8 @@ def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int, node =
             if st.button(
                 "➕ Create samples",
                 key=f"{i}_create_{j}",
-                help="Synthetically create samples for this pattern"
+                help="Synthetically create samples for this pattern",
+                width="stretch"
             ):
                 create_samples_modal(pattern=pattern, state=state, node=node)
         with check_col:
@@ -840,7 +847,7 @@ def render_patterns(state, node = None):
             "params": {}
         }
 
-    if st.button("Change detection method / parameters", key="change_method_button"):
+    if st.button("Change detection method / parameters", key="change_method_button", width="stretch"):
         _undetected_pattern_config_modal(state)
 
     if "undetected_patterns" not in state:

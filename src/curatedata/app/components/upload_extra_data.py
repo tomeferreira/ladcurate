@@ -32,7 +32,8 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
                         "✖ Remove",
                         key=f"remove_aditional_data_{counter}",
                         help="Remove samples matching this pattern",
-                        disabled=not pattern["matching_rows"]
+                        disabled=not pattern["matching_rows"],
+                        width="stretch"
                     ):
                         st.session_state[f"remove_{counter}"] = True
                         pass

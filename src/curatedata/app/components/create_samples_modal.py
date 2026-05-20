@@ -36,7 +36,7 @@ def create_samples_modal(state, pattern: dict, node=None):
 
     # --- Stage: idle ---
     if ss.modal_stage == "idle":
-        if st.button("Create Samples"):
+        if st.button("Create Samples", width="stretch"):
             if node:
                 with st.spinner("Looking for regional samples..."):
                     sample_list = node.get_samples_from_neighbouring_nodes(pattern, num_samples)
@@ -56,7 +56,7 @@ def create_samples_modal(state, pattern: dict, node=None):
         st.success(f"Found {len(sample_list)} samples from neighbouring nodes.")
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("Use samples from other nodes"):
+            if st.button("Use samples from other nodes", width="stretch"):
                 state["generated_samples"] = sample_list
                 if len(sample_list) < num_samples:
                     log.info(
@@ -73,7 +73,7 @@ def create_samples_modal(state, pattern: dict, node=None):
                     pattern["description"]
                 )
         with col2:
-            if st.button("Do not use samples from other nodes"):
+            if st.button("Do not use samples from other nodes", width="stretch"):
                 ss.modal_neighbour_samples = None
                 ss.modal_stage = "generating"
                 log.info("Rejected neighbour samples, falling back to LLM.")
@@ -113,7 +113,7 @@ def create_samples_modal(state, pattern: dict, node=None):
         st.dataframe(state["generated_samples"])
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("Accept Samples"):
+            if st.button("Accept Samples", width="stretch"):
                 with st.spinner("Adding samples to dataset..."):
                     state["dataset"] = pd.concat(
                         [state["dataset"],
@@ -127,7 +127,7 @@ def create_samples_modal(state, pattern: dict, node=None):
                 log.info("Logged new dataset version after adding samples.")
                 handle_dataset_change(state, reset_report=True)
         with col2:
-            if st.button("Reject Samples"):
+            if st.button("Reject Samples", width="stretch"):
                 log.info("Rejected generated samples for pattern: %s", pattern["description"])
                 state.pop("generated_samples", None)
                 ss.modal_stage = "idle"
