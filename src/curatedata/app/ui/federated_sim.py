@@ -558,8 +558,8 @@ def show_federated_sim():
         if "setup_done" not in st.session_state or not st.session_state.setup_done:
             setup_simulated_federated()
         else:
-            tab_gen, tab_pattern, tab_struct, tab_report = st.tabs(
-                ["General", "Patterns", "Structure", "Report"]
+            tab_gen, tab_characteristics, tab_pattern, tab_struct, tab_report = st.tabs(
+                ["General", "Characteristics", "Patterns", "Structure", "Report"]
             )
             with tab_gen:
                 col1, divider , col2 = st.columns([10.9,0.2,10.9])
@@ -637,6 +637,70 @@ def show_federated_sim():
                         width="stretch",
                         hide_index=True
                     )
+
+            with tab_characteristics:
+                st.header("Environment characteristics")
+
+                dataset_name_temp = st.text_input(
+                    "Problem / Dataset Name",
+                    value=st.session_state.central_node.state.get("dataset_name", ""),
+                    placeholder="What is the problem or dataset that this simulation will be based on?"
+                )
+
+                context_temp = st.text_area(
+                    "Description / Context",
+                    value=st.session_state.central_node.state.get("context", ""),
+                    placeholder="Describe the context of this simulation..."
+                )
+
+                with st.expander("Features", expanded=True):
+                    st.markdown(
+                        "Add the features that the datasets will contain. "
+                        "Additionally, provide a type, description and categories (when relevant)."
+                    )
+                    columns = st.session_state.central_node.state.get("columns", []).copy()
+                    for col in columns:
+                        with st.expander(f"Feature: {col['name']}", expanded=False):
+                            col["name"] = st.text_input(
+                                "Feature Name",
+                                value=col["name"],
+                                key=f"feature_name_{col['id']}"
+                            )
+                            col["type"] = st.selectbox(
+                                "Feature Type",
+                                ["Categorical", "Binary", "Continuous Real", "Continuous Integer"],
+                                index = ["Categorical", "Binary",
+                                        "Continuous Real", "Continuous Integer"].index(col["type"]),
+                                key=f"feature_type_{col['id']}"
+                            )
+                            col["description"] = st.text_input(
+                                "Feature Description",
+                                value=col.get("description", ""),
+                                placeholder="Describe what this feature represents...",
+                                key=f"feature_desc_{col['id']}"
+                            )
+
+                            if col["type"] in ["Categorical", "Binary"]:
+                                col["categories"] = st.text_input(
+                                    "Feature Categories",
+                                    value=col.get("categories", ""),
+                                    placeholder="List the categories for this feature strictly following the format: "
+                                                "category1-description1, category2-description2, ...",
+                                    key=f"feature_cats_{col['id']}"
+                                )
+
+                if st.button("Save Changes", type="primary", width="stretch"):
+                    st.session_state.central_node.state["dataset_name"] = dataset_name_temp
+                    st.session_state.central_node.state["context"] = context_temp
+                    st.session_state.central_node.state["columns"] = columns
+                    #### Temp, deveria enviar uma notificação para os locais, e estes poderiam, ou não, aceitar
+                    st.session_state.central_node.update_shared()
+                    ####
+                    st.session_state.pending_toast = {
+                        "text": "Environment characteristics updated.",
+                        "icon": "✅"
+                    }
+                    st.rerun()
 
             with tab_struct:
                 col1, col2, col3 = st.columns([0.6, 0.3, 0.1])

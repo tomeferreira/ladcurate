@@ -113,7 +113,9 @@ class LocalNode:
             recalc_context_report
         ):
         self.state["dataset_name"] = dataset_name
+        self.state["card_json"]["summary"]["dataset_name"] = dataset_name
         self.state["context"] = context
+        self.state["card_json"]["summary"]["dataset_description"] = context
         self.state["context_features"] = context_features
         if recalc_context_report:
             self.state["context_report"] = search_patterns_in_dataset(
