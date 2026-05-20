@@ -18,6 +18,7 @@ from src.curatedata.llm.prompt_problems import get_data_problems
 from src.curatedata.utils.helpers import get_numeric_features, load_config, sort_patterns_by_occurrence
 from src.curatedata.plotting.patterns import plot_pattern_ranges
 from src.curatedata.app.helpers import handle_dataset_change
+from src.curatedata.llm.prompt_context import get_context_patterns
 
 log = logging.getLogger("streamlit_app")
 config = load_config()
@@ -800,8 +801,75 @@ def _undetected_pattern_config_modal(state):
                  " Triggering recalculation.")
         st.rerun()
 
+@st.dialog(title="Generate extra patterns with LLM", width="large")
+def _generate_extra_patterns(state):
+    if "new_patterns" not in st.session_state:
+        with st.spinner("Generating extra patterns with LLM..."):
+            st.session_state.new_patterns = get_context_patterns(
+                llm_model=config["llm_agents"]["pattern"],
+                dataset_name=state["card_json"]["summary"]["dataset_name"],
+                context={
+                    "Context": state["card_json"]["summary"]["dataset_description"],
+                    "Features": state["context_features"]
+                },
+                logger=state["logger"]
+            )
+    for pattern in st.session_state.new_patterns["patterns"]:
+        with st.container(border=True):
+            st.markdown(f"### {pattern['description']}")
+            col1, col2 = st.columns([0.8, 0.2])
+            with col1:
+                pattern_html = get_patterns_html(pattern, after_search=False)
+                st.markdown(pattern_html, unsafe_allow_html=True)
+            with col2:
+                if st.button(
+                    "Ignore pattern",
+                    type="secondary",
+                    width="stretch",
+                    key=f"ignore_new_{pattern['description']}"
+                ):
+                    st.session_state.new_patterns["patterns"] = [
+                        p for p in st.session_state.new_patterns["patterns"]
+                        if p["description"] != pattern["description"]
+                    ]
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Add remaining patterns to environment", type="primary", width="stretch"):
+            if "llm_patterns" not in state:
+                state["llm_patterns"] = {"patterns": []}
+            state["llm_patterns"]["patterns"].extend(
+                st.session_state.new_patterns["patterns"]
+            )
+            #### Temp, mais uma vez, eventualmente não será forçado
+            state.pop("undetected_patterns", None)
+            state.pop("context_report", None)
+            ####
+            st.session_state.pending_toast = {
+                "text": f"Added {len(st.session_state.new_patterns['patterns'])} "
+                         "new patterns to the environment!",
+                "icon": "✅"
+            }
+            st.session_state.pop("new_patterns")
+            st.rerun()
+    with col2:
+        if st.button("Discard remaining patterns", type="secondary", width="stretch"):
+            st.session_state.pop("new_patterns")
+            st.session_state.pending_toast = {
+                "text": "Discarded new patterns.",
+                "icon": "ℹ️"
+            }
+            st.rerun()
+    return
+
 def render_patterns(state, node = None):
-    st.markdown("## Data Patterns")
+    col1, col2 = st.columns([0.8, 0.2])
+    with col1:
+        st.markdown("## Data Patterns")
+    with col2:
+        if node is None:
+            st.write("")
+            if st.button("Generate extra patterns with LLM", width="stretch"):
+                _generate_extra_patterns(state)
 
     if "pending_toast" in st.session_state:
         st.toast(
