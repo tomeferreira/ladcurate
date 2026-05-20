@@ -436,7 +436,8 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                     if st.button(
                         "✖ Remove",
                         key=f"remove_{counter}",
-                        help="Remove samples matching this pattern"
+                        help="Remove samples matching this pattern",
+                        disabled=not pattern["matching_rows"]
                     ):
                         _delete_pattern(
                             state,

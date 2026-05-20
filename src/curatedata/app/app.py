@@ -8,11 +8,11 @@ from ui.visualisation import show_visualisation
 from ui.data_issues import show_data_issues
 from ui.data_card_editor import show_data_card_editor
 from ui.data_card import show_data_card
+from ui.federated_sim import show_federated_sim
 
 from _development_only import show_session_state
 
 from components.upload_modal import upload_modal
-from ui.federated_sim import show_federated_sim
 from helpers import reset_dataset, handle_card_json_upload
 from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.utils.helpers import load_config
@@ -75,23 +75,22 @@ if st.session_state.get("mode","") == "single":
         if st.button("Show current session state"):
             show_session_state()
 
-        if "dataset" in st.session_state:
-            st.divider()
-            st.markdown("### Navigate")
-            st.session_state.page = st.radio(
-                "Navigation",
-                ["Data Profiling", "Visualisation", "Data Issues", "Data Card Editor", "Data Card"],
-                label_visibility="collapsed"
-            )
-        else:
-            st.session_state.page = None
-
         st.divider()
 
         if "changed" in st.session_state and st.session_state.changed:
-            st.button("Reset Dataset", on_click=reset_dataset)
+            st.button("Reset Dataset", on_click=reset_dataset, width="stretch")
 
         if "dataset" in st.session_state:
+
+            csv = st.session_state.dataset.to_csv(index=False)
+
+            st.download_button(
+                label="Download CSV",
+                data=csv,
+                file_name=f"{st.session_state.card_json["summary"]["dataset_name"]}.csv",
+                mime="text/csv",
+                width="stretch"
+            )
 
             card = st.file_uploader(
                 "Upload Card",
@@ -122,15 +121,15 @@ if st.session_state.get("mode","") == "single":
                     except ValidationError as e:
                         st.error(f"Invalid card format: {e.message}")
 
-            csv = st.session_state.dataset.to_csv(index=False)
-
-            st.download_button(
-                label="Download CSV",
-                data=csv,
-                file_name=f"{st.session_state.card_json["summary"]["dataset_name"]}.csv",
-                mime="text/csv"
+            st.markdown("### Navigate")
+            st.session_state.page = st.radio(
+                "Navigation",
+                ["Data Profiling", "Visualisation", "Data Issues", "Data Card Editor", "Data Card"],
+                label_visibility="collapsed",
+                width="stretch"
             )
-
+        else:
+            st.session_state.page = None
     if "dataset" not in st.session_state:
         st.markdown("")
         st.markdown(

@@ -23,6 +23,7 @@ from ui.data_card_editor import show_data_card_editor
 from ui.data_card import show_data_card
 from helpers import upload_dataset
 from components.patterns import format_feature
+from components.upload_extra_data import upload_extra_data
 
 config = load_config()
 log = logging.getLogger("streamlit_app")
@@ -441,34 +442,43 @@ def show_federated_sim():
                 st.rerun()
 
         with st.sidebar:
-            st.markdown("## Curate Data")
-            st.markdown("Dataset Curation Framework")
-            st.divider()
+            # st.markdown("## Curate Data")
+            # st.markdown("Dataset Curation Framework")
+            # st.divider()
 
-            if "dataset" in node.state and node.state["dataset"] is not None:
-                st.markdown("### Navigate")
-                st.session_state.page = st.radio(
-                    "Navigation",
-                    ["Data Profiling", "Visualisation", "Data Issues", "Data Card Editor", "Data Card"],
-                    label_visibility="collapsed"
-                )
-            else:
-                st.session_state.page = None
-
-            if st.button("Back to overview", type="primary"):
+            if st.button("Back to overview", type="primary", width="stretch"):
                 st.session_state.pop("selected_node", None)
                 st.session_state.pop("last_uploaded_card", None)
                 st.rerun()
+
+            if "dataset" in node.state and node.state["dataset"] is not None:
+
+                if st.button("Upload Additional Data", type="secondary", width="stretch"):
+                    upload_extra_data(reg_node, node, log)
+
+            else:
+                st.session_state.page = None
 
             if "changed" in node.state and node.state["changed"]:
                 st.button(
                     "Reset Dataset",
                     on_click=lambda n=node: reset_dataset(state=n.state),
+                    width="stretch",
                     type="secondary"
                 )
                 pass
 
             if "dataset" in node.state and node.state["dataset"] is not None:
+
+                csv = node.state["dataset"].to_csv(index=False)
+
+                st.download_button(
+                    label="Download CSV",
+                    data=csv,
+                    file_name=f"{node.state["card_json"]["summary"]["dataset_name"]}.csv",
+                    mime="text/csv",
+                    width="stretch"
+                )
 
                 card = st.file_uploader(
                     "Upload Card",
@@ -499,14 +509,14 @@ def show_federated_sim():
                         except ValidationError as e:
                             st.error(f"Invalid card format: {e.message}")
 
-                csv = node.state["dataset"].to_csv(index=False)
+                if "dataset" in node.state and node.state["dataset"] is not None:
+                    st.markdown("### Navigate")
+                    st.session_state.page = st.radio(
+                        "Navigation",
+                        ["Data Profiling", "Visualisation", "Data Issues", "Data Card Editor", "Data Card"],
+                        label_visibility="collapsed"
+                    )
 
-                st.download_button(
-                    label="Download CSV",
-                    data=csv,
-                    file_name=f"{node.state["card_json"]["summary"]["dataset_name"]}.csv",
-                    mime="text/csv"
-                )
 
         if "page" not in st.session_state:
             st.session_state.page = "Data Profiling"
