@@ -541,7 +541,7 @@ def _undetected_pattern_config_modal(state):
     methods_parameter_options = {
         "HDBSCAN": {
             "min_cluster_size": {
-                "default": 5,
+                "default": int(state["dataset"].shape[0]*0.05),
                 "min": 2,
                 "max": state["dataset"].shape[0],
                 "can_be_none": False
@@ -912,7 +912,7 @@ def render_patterns(state, node = None):
         st.session_state.method_chosen_and_params = {
             "method": "HDBSCAN" if operation_df.isna().sum().sum() == 0 \
                 else "DecisionTree",
-            "params": {}
+            "params": {"min_cluster_size": int(state["dataset"].shape[0]*0.05)}
         }
 
     if st.button("Change detection method / parameters", key="change_method_button", width="stretch"):
