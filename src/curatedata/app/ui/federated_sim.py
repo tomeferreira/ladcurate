@@ -732,7 +732,7 @@ def show_federated_sim():
                         background: #f7f8fa; color: #444;
                         font-size: 12px; text-align: left; min-width: 100px;
                         position: sticky;
-                        left: 90px;
+                        left: 108px;
                         z-index: 2;
                     }
                     .rot-wrapper .td-data {
@@ -784,7 +784,7 @@ def show_federated_sim():
                             st.markdown(f"**{ts}**")
                             for i, pk in enumerate(ts_pattern_keys[ts]):
                                 st.markdown(f"&nbsp;&nbsp;&nbsp;Pattern {i+1}: {pk}")
-                    st.markdown(html, unsafe_allow_html=True)
+                    st.components.v1.html(html, height=600, scrolling=True)
             with tab_characteristics:
                 st.header("Environment characteristics")
 
