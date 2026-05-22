@@ -107,7 +107,7 @@ def find_samples_in_patterns(patterns: list[dict], df: pd.DataFrame) -> tuple[in
         samples_in_pattern = mask.sum()
         samples_in_patterns += samples_in_pattern
         samples_not_in_patterns -= samples_in_pattern
-    return samples_in_patterns, samples_not_in_patterns
+    return int(samples_in_patterns), int(samples_not_in_patterns)
 
 @st.dialog("📂 Upload Additional Data", width="large")
 def upload_extra_data(reg_node_id, node, log):

@@ -7,6 +7,7 @@ import logging
 import json
 import copy
 from jsonschema import validate, ValidationError
+import datetime as dt
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
 from src.curatedata.app.core.federated_sim import get_patterns, generate_extra_patterns
@@ -638,6 +639,152 @@ def show_federated_sim():
                         hide_index=True
                     )
 
+                st.header("Pattern Occurence over time:")
+
+                if "report_over_time" not in st.session_state.central_node.state:
+                    st.session_state.central_node.state["report_over_time"] = []
+
+                if st.button("Add current report to history", type="secondary", width="stretch"):
+                    current_report = st.session_state.central_node.get_patterns_report()
+                    record = {
+                        "timestamp": str(
+                            dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                        ),
+                        "report": current_report
+                    }
+                    st.session_state.central_node.state["report_over_time"].append(record)
+                    st.rerun()
+
+                if len(st.session_state.central_node.state["report_over_time"]) != 0:
+                    unique_nodes = []
+                    final_report = {}
+                    regions = {}
+                    for record in st.session_state.central_node.state["report_over_time"]:
+                        timestamp = record["timestamp"]
+                        final_report[timestamp] = {}
+                        for description, pattern_info in record["report"].items():
+                            for regional_node, local_nodes in pattern_info["nodes"].items():
+                                regions[regional_node] = local_nodes.keys()
+                                for local_node in local_nodes.keys():
+                                    if f"{regional_node} - {local_node}" not in unique_nodes:
+                                        unique_nodes.append(f"{regional_node} - {local_node}")
+                                    if f"{regional_node} - {local_node}" not in final_report[timestamp]:
+                                        final_report[timestamp][f"{regional_node} - {local_node}"] = {
+                                            description: {
+                                                "occurrence": pattern_info["occurrence"],
+                                                "count": local_nodes[local_node]["count"],
+                                                "percentage": local_nodes[local_node]["percentage"]
+                                            }
+                                        }
+                                    else:
+                                        final_report[timestamp][f"{regional_node} - {local_node}"][description] = {
+                                            "occurrence": pattern_info["occurrence"],
+                                            "count": local_nodes[local_node]["count"],
+                                            "percentage": local_nodes[local_node]["percentage"]
+                                        }
+                    # ── Derive structure ──────────────────────────────────────────────────────
+                    timestamps = list(final_report.keys())
+
+                    ts_pattern_keys = {}
+                    for ts in timestamps:
+                        ts_data = final_report[ts]
+                        seen_patterns = []
+                        for node_data in ts_data.values():
+                            for pk in node_data.keys():
+                                if pk not in seen_patterns:
+                                    seen_patterns.append(pk)
+                        ts_pattern_keys[ts] = seen_patterns
+
+                    ts_pattern_labels = {
+                        ts: [f"Pattern {i+1}" for i in range(len(pks))]
+                        for ts, pks in ts_pattern_keys.items()
+                    }
+
+                    # ── Build HTML ────────────────────────────────────────────────────────────
+                    html = """
+                    <style>
+                    .rot-wrapper {
+                        width: 100%;
+                        overflow-x: auto;
+                    }
+                    .rot-wrapper table { border-collapse: collapse; width: 100%; }
+                    .rot-wrapper th, .rot-wrapper td {
+                        border: 1px solid #bdc3cc; padding: 5px 9px;
+                        text-align: center; vertical-align: middle; white-space: nowrap;
+                    }
+                    .rot-wrapper .th-timestamp {
+                        background: #1a2233; color: #fff;
+                        font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+                    }
+                    .rot-wrapper .th-pattern {
+                        background: #2c3e6b; color: #e8edf5;
+                        font-weight: 600; font-size: 11px;
+                    }
+                    .rot-wrapper .th-corner { background: #f0f2f5; }
+                    .rot-wrapper .td-region {
+                        background: #e8edf5; font-weight: 600;
+                        color: #1a2233; font-size: 12px; min-width: 90px;
+                        position: sticky;
+                        left: 0;
+                        z-index: 2;
+                    }
+                    .rot-wrapper .td-local {
+                        background: #f7f8fa; color: #444;
+                        font-size: 12px; text-align: left; min-width: 100px;
+                        position: sticky;
+                        left: 90px;
+                        z-index: 2;
+                    }
+                    .rot-wrapper .td-data {
+                        font-size: 11px; color: #222; background: #fff; min-width: 110px;
+                    }
+                    .rot-wrapper tr:nth-child(even) .td-data { background: #fafbfc; }
+                    .rot-wrapper tr:hover .td-data { background: #eef2f9; }
+                    </style>
+                    <div class="rot-wrapper"><table>
+                    <thead>
+                        <tr>
+                        <th class="th-corner" colspan="2"></th>
+                    """
+
+                    for ts in timestamps:
+                        num_patterns = len(ts_pattern_keys[ts])
+                        html += f'<th class="th-timestamp" colspan="{num_patterns}">{ts}</th>'
+                    html += "</tr><tr><th class='th-corner'></th><th class='th-corner'></th>"
+
+                    # Pattern sub-headers — each timestamp gets its own labels
+                    for ts in timestamps:
+                        for label in ts_pattern_labels[ts]:
+                            html += f'<th class="th-pattern">{label}</th>'
+                    html += "</tr></thead><tbody>"
+
+                    # Data rows
+                    for region, node_keys in regions.items():
+                        rowspan = len(node_keys)
+                        for i, node_key in enumerate(node_keys):
+                            local_label = node_key
+                            html += "<tr>"
+                            if i == 0:
+                                html += f'<td class="td-region" rowspan="{rowspan}">{region}</td>'
+                            html += f'<td class="td-local">{local_label}</td>'
+                            for ts in timestamps:
+                                node_ts_data = final_report[ts].get(f"{region} - {node_key}", {})
+                                for pk in ts_pattern_keys[ts]:
+                                    entry = node_ts_data.get(pk)
+                                    if entry:
+                                        html += f'<td class="td-data">{entry["count"]} ({entry["percentage"]:.2f}%)</td>'
+                                    else:
+                                        html += '<td class="td-data">—</td>'
+                            html += "</tr>"
+
+                    html += "</tbody></table></div>"
+
+                    with st.expander("📋 Pattern Legend", expanded=False):
+                        for ts in timestamps:
+                            st.markdown(f"**{ts}**")
+                            for i, pk in enumerate(ts_pattern_keys[ts]):
+                                st.markdown(f"&nbsp;&nbsp;&nbsp;Pattern {i+1}: {pk}")
+                    st.markdown(html, unsafe_allow_html=True)
             with tab_characteristics:
                 st.header("Environment characteristics")
 
