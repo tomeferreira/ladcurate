@@ -8,10 +8,11 @@ import json
 import copy
 from jsonschema import validate, ValidationError
 import datetime as dt
+import pandas as pd
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
 from src.curatedata.app.core.federated_sim import get_patterns, generate_extra_patterns
-from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset
+from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset, handle_dataset_change
 from src.curatedata.utils.helpers import sort_patterns_by_occurrence, load_config
 from src.curatedata.app.components.patterns import get_patterns_html
 from src.curatedata.llm.report_agent.agent import make_agent, run_session
@@ -380,6 +381,107 @@ def _create_pattern_modal(patterns):
             st.session_state.pop("pattern_to_add", None)
             st.rerun()
 
+@st.dialog("Missing Pattern Generation", width="small")
+def _missing_pattern_modal(node, pattern, notification):
+    n_samples = int(node.state["dataset"].shape[0]*notification["num_samples"])
+    sample_list = None
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button(
+            "Use samples from neighbouring nodes (if available)",
+            width="stretch",
+            type="primary"
+        ):
+            sample_list = node.get_samples_from_neighbouring_nodes(
+                pattern,
+                n_samples
+            )
+            if len(sample_list) < n_samples:
+                st.warning(
+                    f"Only {len(sample_list)} samples found from neighbouring nodes, " +
+                    f"which is less than the {n_samples} samples requested. " +
+                    "The remaining samples will be generated with the LLM."
+                )
+                n_samples_to_generate = n_samples - len(sample_list)
+                if n_samples_to_generate > 0:
+                    generated_samples = node.generate_samples(pattern, n_samples_to_generate)
+                    sample_list = pd.concat([sample_list, generated_samples], ignore_index=True)
+    with col2:
+        if st.button(
+            "Generate samples with LLM",
+            width="stretch",
+            type="secondary"
+        ):
+            sample_list = node.generate_samples(pattern, n_samples)
+    if sample_list is not None and len(sample_list) > 0:
+        node.state["dataset"] = pd.concat([node.state["dataset"], sample_list], ignore_index=True)
+        handle_dataset_change(node.state, True, True)
+
+def show_notifications(node):
+    st.markdown("## Notifications")
+
+    st.markdown("""
+        <style>
+        [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] > div {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+        </style>
+    """, unsafe_allow_html=True)
+
+    with st.container(border=True, height=400):
+        if "notifications" not in node.state or len(node.state["notifications"]) == 0:
+            st.markdown(
+                "<div style='text-align:center; color:#888;'>No notifications at the moment.</div>",
+                unsafe_allow_html=True
+            )
+        else:
+            for i, notification in enumerate(node.state["notifications"]):
+                with st.container(border=True):
+                    icon_col, text_col = st.columns([0.05, 0.95])
+
+                    with icon_col:
+                        if notification["type"] == "MISSING_PATTERN":
+                            st.markdown("⚠️")
+
+                    with text_col:
+                        time_subcol, message_subcol, ignore_col, accept_col = st.columns([0.1, 0.7, 0.1, 0.1])
+
+                        with time_subcol:
+                            st.markdown(
+                                f"<div style='text-align:center; color:#888; font-size:0.8rem;'>"
+                                f"{notification['timestamp']}</div>",
+                                unsafe_allow_html=True
+                            )
+                        with message_subcol:
+                            st.markdown(
+                                f"<div style='text-align:center;'>{notification['message']}</div>",
+                                unsafe_allow_html=True
+                            )
+                        with ignore_col:
+                            if st.button(
+                                "Ignore",
+                                key=f"ignore_noti_{i}",
+                                type="secondary",
+                                width="stretch"
+                            ):
+                                node.state["notifications"] = [
+                                    n for n in node.state["notifications"]
+                                    if n["id"] != notification["id"]
+                                ]
+                                st.rerun()
+                        with accept_col:
+                            if st.button(
+                                "Accept",
+                                key=f"accept_noti_{i}",
+                                type="primary",
+                                width="stretch"
+                            ):
+                                if notification["type"] == "MISSING_PATTERN":
+                                    _missing_pattern_modal(node, notification["pattern"], notification)
+
 def show_federated_sim():
     """
     Shows the interface for the simulated federated learning component of the application.
@@ -443,9 +545,6 @@ def show_federated_sim():
                 st.rerun()
 
         with st.sidebar:
-            # st.markdown("## Curate Data")
-            # st.markdown("Dataset Curation Framework")
-            # st.divider()
 
             if st.button("Back to overview", type="primary", width="stretch"):
                 st.session_state.pop("selected_node", None)
@@ -514,7 +613,8 @@ def show_federated_sim():
                     st.markdown("### Navigate")
                     st.session_state.page = st.radio(
                         "Navigation",
-                        ["Data Profiling", "Visualisation", "Data Issues", "Data Card Editor", "Data Card"],
+                        ["Notifications", "Data Profiling", "Visualisation",
+                         "Data Issues", "Data Card Editor", "Data Card"],
                         label_visibility="collapsed"
                     )
 
@@ -537,6 +637,9 @@ def show_federated_sim():
         elif st.session_state.page == "Data Card":
             log.info("[General] Showing data card page.")
             show_data_card(node.state)
+        elif st.session_state.page == "Notifications":
+            log.info("[General] Showing notifications page.")
+            show_notifications(node)
 
     else:
         log.info("[UI] Displaying Simulated Federated Learning interface.")
@@ -785,6 +888,42 @@ def show_federated_sim():
                             for i, pk in enumerate(ts_pattern_keys[ts]):
                                 st.markdown(f"&nbsp;&nbsp;&nbsp;Pattern {i+1}: {pk}")
                     st.components.v1.html(html, height=600, scrolling=True)
+
+                if st.button(
+                    "Notify local nodes about missing patterns",
+                    type="secondary",
+                    width="stretch",
+                    disabled= len(st.session_state.central_node.state.get("report_over_time", [])) == 0
+                ):
+                    pattern_data = st.session_state.central_node.state["report_over_time"][-1]["report"]
+                    for pattern, pattern_info in pattern_data.items():
+                        for regional_node, local_nodes in pattern_info["nodes"].items():
+                            for local_node, local_info in local_nodes.items():
+                                if local_info["count"] == 0:
+                                    pattern_aux = pattern_info.copy()
+                                    pattern_aux["description"] = pattern
+                                    notification = {
+                                        "type": "MISSING_PATTERN",
+                                        "pattern": pattern_aux,
+                                        "occurrence": pattern_info["occurrence"],
+                                        "message": f"The pattern '{pattern}' has not been found in your local dataset. " +
+                                                    "Do you wish to fill this gap?",
+                                        "num_samples": 0.05, # Placeholder
+                                        "timestamp": str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")),
+                                        "id": st.session_state.central_node.notification_count
+                                    }
+                                    st.session_state.central_node.send_notification_to_node(
+                                        regional_name=regional_node,
+                                        local_name=local_node,
+                                        notification=notification
+                                    )
+
+                    st.session_state.pending_toast = {
+                        "text": "Local nodes notified about missing patterns.",
+                        "icon": "✅"
+                    }
+                    st.rerun()
+
             with tab_characteristics:
                 st.header("Environment characteristics")
 

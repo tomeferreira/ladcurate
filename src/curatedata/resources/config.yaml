@@ -19,7 +19,7 @@ paths:
 llm_agents:
   problems: "openai/gpt-oss-120b:free"
   pattern: "openai/gpt-oss-120b:free"
-  generate_samples: "openai/gpt-oss-120b:free"
+  generate_samples: "openrouter/owl-alpha"
   card_filler: "openai/gpt-oss-120b:free"
   report: "openrouter/owl-alpha"
 imputation:

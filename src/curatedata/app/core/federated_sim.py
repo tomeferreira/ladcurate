@@ -148,6 +148,11 @@ class LocalNode:
     def set_name(self, name: str):
         self.name = name
 
+    def add_notification(self, notification: dict):
+        if "notifications" not in self.state:
+            self.state["notifications"] = []
+        self.state["notifications"].append(notification)
+
     ### Methods to get patterns for the local node
 
     def get_patterns_report(self):
@@ -257,6 +262,13 @@ class RegionalNode:
     @typechecked
     def set_name(self, name: str):
         self.name = name
+
+    
+    def add_notification(self, node_name: str, notification: dict):
+        for local_node in self.local_nodes:
+            if local_node.name == node_name:
+                local_node.add_notification(notification)
+                break
 
     ### Methods to manage local nodes
 
@@ -478,6 +490,7 @@ class CentralNode:
         self.agent = None
         self.state = {}
         self.regional_nodes = []
+        self.notification_count = 0
 
     @typechecked
     def _reformat_patterns_report(self, patterns_report: dict):
@@ -499,6 +512,14 @@ class CentralNode:
                     result = {k: result[k] for k in keys} if result else None
                     reformatted_report[pattern["description"]]["nodes"][regional_node][local_node] = result
         return reformatted_report
+
+    ###
+
+    def send_notification_to_node(self, regional_name: str, local_name: str, notification: dict):
+        for regional_node in self.regional_nodes:
+            if regional_node.name == regional_name:
+                regional_node.add_notification(local_name, notification)
+                break
 
     ### Method to get environment structure
 
