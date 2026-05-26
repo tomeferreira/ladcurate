@@ -404,8 +404,13 @@ def _missing_pattern_modal(node, pattern, notification):
                 )
                 n_samples_to_generate = n_samples - len(sample_list)
                 if n_samples_to_generate > 0:
-                    generated_samples = node.generate_samples(pattern, n_samples_to_generate)
-                    sample_list = pd.concat([sample_list, generated_samples], ignore_index=True)
+                    # Since LLMs have a limit on how many samples they can gen, we generate in batches of 100
+                    while len(sample_list) < n_samples:
+                        with st.spinner(f"Generating remaining samples with LLM... ({n_samples_to_generate} left)"):
+                            gen_samples_n = min(n_samples_to_generate, 100)
+                            generated_samples = node.generate_samples(pattern, gen_samples_n)
+                            n_samples_to_generate -= len(generated_samples)
+                            sample_list = pd.concat([sample_list, generated_samples], ignore_index=True)
     with col2:
         if st.button(
             "Generate samples with LLM",
