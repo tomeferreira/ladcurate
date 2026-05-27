@@ -26,6 +26,9 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+if "pending_toast" not in st.session_state:
+    st.session_state.pending_toast = []
+
 if "mode" not in st.session_state:
     st.write("")
     st.markdown(

@@ -177,10 +177,12 @@ def upload_extra_data(reg_node_id, node, log):
                 )
             st.session_state.pop("new_df", None)
             st.session_state.pop("new_context_report", None)
-            st.session_state.pending_toast = {
-                "text": "Data added to existing dataset.",
-                "icon": "✅"
-            }
+            st.session_state.pending_toast.append(
+                {
+                    "text": "Data added to existing dataset.",
+                    "icon": "✅"
+                }
+            )
             handle_dataset_change(
                 state=node.state,
                 reset_report=True,

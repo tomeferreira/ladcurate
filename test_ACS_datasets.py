@@ -4,7 +4,7 @@ import pandas as pd
 import numpy as np
 from pathlib import Path
 
-STATES         = ["IN"]
+STATES         = ["CA","TX","NY","IN"]
 INPUT_DIR      = Path("sim_fed_case_study_2018")
 OUTPUT_DIR     = Path("sim_fed_case_study_2018/federated")
 LOCAL_NODES    = {"CA": 4, "TX": 3, "NY": 3, "IN": 2}
@@ -96,7 +96,7 @@ def main():
 
     data_source = ACSDataSource(survey_year='2018', horizon='1-Year', survey='person')
 
-    for state in ["IN"]:
+    for state in ["CA","TX","NY","IN"]:
         data = data_source.get_data(states=[state], download=True)
         features, labels, _ = ACSIncome.df_to_pandas(data)
 

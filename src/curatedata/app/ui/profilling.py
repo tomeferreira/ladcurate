@@ -137,6 +137,8 @@ def _create_pattern_modal(state, patterns:list):
     col1, col2 = st.columns(2)
     with col1:
         if st.button("Save changes", type="primary", width="stretch"):
+            p_id = max([p["id"] for p in patterns]+[-1]) + 1
+            st.session_state.pattern_to_add["id"] = p_id
             patterns.append(st.session_state.pattern_to_add)
             st.session_state.pop("pattern_to_add", None)
             state.pop("undetected_patterns", None)
@@ -148,8 +150,8 @@ def _create_pattern_modal(state, patterns:list):
             st.rerun()
 
 @st.dialog("Edit Pattern", width='medium')
-def _edit_pattern_modal(state, pattern: dict) -> None:
-    if "edit_pattern" not in st.session_state:
+def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
+    if "edit_pattern" not in st.session_state or p_id != st.session_state.edit_pattern.get("id", -1):
         actual_pattern = next((p for p in st.session_state["llm_patterns"]["patterns"] if p["description"] == pattern["description"]), None)
         st.session_state.edit_pattern = copy.deepcopy(actual_pattern)
     st.session_state.edit_pattern["description"] = st.text_area(
@@ -276,10 +278,12 @@ def _ignore_undetected_pattern(state, undetected_patterns: dict, pattern: dict) 
                     p for p in pattern_list
                     if p["features"] != pattern["features"]
                 ]
-            st.session_state.pending_toast = {
-                "text": f"Undetected Pattern '{pattern['features']}' ignored.",
-                "icon": "✅"
-            }
+            st.session_state.pending_toast.append(
+                {
+                    "text": f"Undetected Pattern '{pattern['features']}' ignored.",
+                    "icon": "✅"
+                }
+            )
             st.rerun()
     with col2:
         if st.button("No, keep pattern", type="secondary", width="stretch"):
@@ -317,10 +321,12 @@ def _delete_undetected_pattern(
                     mask &= state["dataset"][feature_name].astype(str) == str(feature_values)
                 mask &= mask.fillna(False)
             state["dataset"].drop(index=state["dataset"][mask].index, inplace=True)
-            st.session_state.pending_toast = {
-                "text": f"Samples from undetected pattern '{pattern['features']}' removed.",
-                "icon": "✅"
-            }
+            st.session_state.pending_toast.append(
+                {
+                    "text": f"Samples from undetected pattern '{pattern['features']}' removed.",
+                    "icon": "✅"
+                }
+            )
             handle_dataset_change(
                 state,
                 reset_report=True,
@@ -348,10 +354,12 @@ def _ignore_pattern(state, patterns: list, pattern: dict) -> None:
                 if p["description"] != pattern["description"]
             ]
             state.pop("undetected_patterns", None)
-            st.session_state.pending_toast = {
-                "text": f"Pattern '{pattern['description']}' ignored.",
-                "icon": "✅"
-            }
+            st.session_state.pending_toast.append(
+                {
+                    "text": f"Pattern '{pattern['description']}' ignored.",
+                    "icon": "✅"
+                }
+            )
             st.rerun()
     with col2:
         if st.button("No, keep pattern", type="secondary", width="stretch"):
@@ -390,10 +398,12 @@ def _delete_pattern(
                 mask &= mask.fillna(False)
             state["dataset"].drop(index=state["dataset"][mask].index, inplace=True)
             state.pop("undetected_patterns", None)
-            st.session_state.pending_toast = {
-                "text": f"Samples from pattern '{pattern['description']}' removed.",
-                "icon": "✅"
-            }
+            st.session_state.pending_toast.append(
+                {
+                    "text": f"Samples from pattern '{pattern['description']}' removed.",
+                    "icon": "✅"
+                }
+            )
             handle_dataset_change(
                 state,
                 reset_report=True,
@@ -464,7 +474,8 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                         ):
                             _edit_pattern_modal(
                                 state=state,
-                                pattern=pattern
+                                pattern=pattern,
+                                p_id=pattern.get("id", -1)
                             )
                 with html_col:
                     st.markdown(get_patterns_html(pattern, after_search=True), unsafe_allow_html=True)
@@ -844,20 +855,24 @@ def _generate_extra_patterns(state):
             state.pop("undetected_patterns", None)
             state.pop("context_report", None)
             ####
-            st.session_state.pending_toast = {
-                "text": f"Added {len(st.session_state.new_patterns['patterns'])} "
-                         "new patterns to the environment!",
-                "icon": "✅"
-            }
+            st.session_state.pending_toast.append(
+                {
+                    "text": f"Added {len(st.session_state.new_patterns['patterns'])} "
+                            "new patterns to the environment!",
+                    "icon": "✅"
+                }
+            )
             st.session_state.pop("new_patterns")
             st.rerun()
     with col2:
         if st.button("Discard remaining patterns", type="secondary", width="stretch"):
             st.session_state.pop("new_patterns")
-            st.session_state.pending_toast = {
-                "text": "Discarded new patterns.",
-                "icon": "ℹ️"
-            }
+            st.session_state.pending_toast.append(
+                {
+                    "text": "Discarded new patterns.",
+                    "icon": "ℹ️"
+                }
+            )
             st.rerun()
     return
 
@@ -872,12 +887,11 @@ def render_patterns(state, node = None):
                 _generate_extra_patterns(state)
 
     if "pending_toast" in st.session_state:
-        st.toast(
-            st.session_state["pending_toast"]["text"],
-            icon=st.session_state["pending_toast"]["icon"],
-            duration="short"
-        )
-        del st.session_state["pending_toast"]
+        if len(st.session_state.pending_toast) > 0:
+            toast_info = st.session_state.pop("pending_toast")
+            for toast in toast_info:
+                st.toast(toast["text"], icon=toast.get("icon", "ℹ️"), duration="long")
+            st.session_state.pending_toast = []
 
     if "llm_patterns" not in state:
         with st.spinner("Checking data context..."):
@@ -892,7 +906,13 @@ def render_patterns(state, node = None):
                 logger = state["logger"],
                 dataset = state["dataset"].copy()
             )
+
+            p_id = 0
+            for pattern in llm_patterns["patterns"]:
+                pattern["id"] = p_id
+                p_id += 1
             state["llm_patterns"] = llm_patterns
+                
             state["context_report"] = context_report
             log.info("[Data Profiling] Context pattern generation completed")
 

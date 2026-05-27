@@ -6,9 +6,11 @@ import streamlit as st
 import logging
 import json
 import copy
-from jsonschema import validate, ValidationError
+import math
 import datetime as dt
 import pandas as pd
+from jsonschema import validate, ValidationError
+from typeguard import typechecked
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
 from src.curatedata.app.core.federated_sim import get_patterns, generate_extra_patterns
@@ -29,6 +31,25 @@ from components.upload_extra_data import upload_extra_data
 
 config = load_config()
 log = logging.getLogger("streamlit_app")
+
+@typechecked
+def _get_average_samples_for_pattern(pattern_report: dict):
+    """
+    Receives a report with the pattern occurence amongst all nodes.
+    Calculates the average number of samples that local nodes have for that pattern.
+    """
+
+    avg_samples = 0
+    num_nodes = 0
+    for _, local_nodes in pattern_report.items():
+        for _, local_report in local_nodes.items():
+            avg_samples += local_report["count"]
+            num_nodes += 1
+    if num_nodes > 0:
+        avg_samples = avg_samples / num_nodes
+
+    return math.ceil(avg_samples)
+
 
 def _prettify_report(report):
     """
@@ -128,17 +149,19 @@ def _ignore_pattern_modal(pattern):
         if st.button("Yes, ignore pattern", type="primary", width="stretch"):
             st.session_state.central_node.state["llm_patterns"]["patterns"].remove(pattern)
             st.session_state.central_node.update_shared(recalc_context_report=True)
-            st.session_state.pending_toast = {
-                "text": f"Pattern '{pattern['description']}' ignored.",
-                "icon": "✅"
-            }
+            st.session_state.pending_toast.append(
+                {
+                    "text": f"Pattern '{pattern['description']}' ignored.",
+                    "icon": "✅"
+                }
+            )
             st.rerun()
     with col2:
         if st.button("No, keep pattern", type="secondary", width="stretch"):
             st.rerun()
 
 @st.dialog("Edit Pattern", width='medium')
-def _edit_pattern_modal(pattern):
+def _edit_pattern_modal(pattern, p_id: int):
     if "feature_info" not in st.session_state:
         st.session_state.feature_info = {
             col["name"]: {
@@ -148,7 +171,7 @@ def _edit_pattern_modal(pattern):
             }
             for col in st.session_state.central_node.state["columns"]
         }
-    if "edit_pattern" not in st.session_state:
+    if "edit_pattern" not in st.session_state or p_id != st.session_state.edit_pattern.get("id", -1):
         st.session_state.edit_pattern = copy.deepcopy(pattern)
 
     st.session_state.edit_pattern["description"] = st.text_area(
@@ -372,6 +395,8 @@ def _create_pattern_modal(patterns):
     col1, col2 = st.columns(2)
     with col1:
         if st.button("Save changes", type="primary", width="stretch"):
+            p_id = max([p["id"] for p in patterns]+[-1]) + 1
+            st.session_state.pattern_to_add["id"] = p_id
             patterns.append(st.session_state.pattern_to_add)
             st.session_state.pop("pattern_to_add", None)
             st.session_state.central_node.update_shared(recalc_context_report=True)
@@ -383,7 +408,7 @@ def _create_pattern_modal(patterns):
 
 @st.dialog("Missing Pattern Generation", width="small")
 def _missing_pattern_modal(node, pattern, notification):
-    n_samples = int(node.state["dataset"].shape[0]*notification["num_samples"])
+    n_samples = notification["num_samples"]
     sample_list = None
     col1, col2 = st.columns(2)
     with col1:
@@ -417,8 +442,10 @@ def _missing_pattern_modal(node, pattern, notification):
             width="stretch",
             type="secondary"
         ):
-            sample_list = node.generate_samples(pattern, n_samples)
+            with st.spinner("Generating samples with LLM..."):
+                sample_list = node.generate_samples(pattern, n_samples)
     if sample_list is not None and len(sample_list) > 0:
+        node.state["notifications"].remove(notification)
         node.state["dataset"] = pd.concat([node.state["dataset"], sample_list], ignore_index=True)
         handle_dataset_change(node.state, True, True)
 
@@ -498,8 +525,11 @@ def show_federated_sim():
     to the one shown in the non-federated part of the application.
     """
     if "pending_toast" in st.session_state:
-        toast_info = st.session_state.pop("pending_toast")
-        st.toast(toast_info["text"], icon=toast_info.get("icon", "ℹ️"))
+        if len(st.session_state.pending_toast) > 0:
+            toast_info = st.session_state.pop("pending_toast")
+            for toast in toast_info:
+                st.toast(toast["text"], icon=toast.get("icon", "ℹ️"), duration="long")
+            st.session_state.pending_toast = []
 
     if "selected_node" in st.session_state:
         reg_name = st.session_state.selected_node.split(" - ")[0]
@@ -901,32 +931,60 @@ def show_federated_sim():
                     disabled= len(st.session_state.central_node.state.get("report_over_time", [])) == 0
                 ):
                     pattern_data = st.session_state.central_node.state["report_over_time"][-1]["report"]
+                    notifications_sent = 0
                     for pattern, pattern_info in pattern_data.items():
+                        skip_notification = False
                         for regional_node, local_nodes in pattern_info["nodes"].items():
+                            if skip_notification:
+                                break
                             for local_node, local_info in local_nodes.items():
+                                if skip_notification:
+                                    break
                                 if local_info["count"] == 0:
                                     pattern_aux = pattern_info.copy()
                                     pattern_aux["description"] = pattern
-                                    notification = {
-                                        "type": "MISSING_PATTERN",
-                                        "pattern": pattern_aux,
-                                        "occurrence": pattern_info["occurrence"],
-                                        "message": f"The pattern '{pattern}' has not been found in your local dataset. " +
-                                                    "Do you wish to fill this gap?",
-                                        "num_samples": 0.05, # Placeholder
-                                        "timestamp": str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")),
-                                        "id": st.session_state.central_node.notification_count
-                                    }
-                                    st.session_state.central_node.send_notification_to_node(
-                                        regional_name=regional_node,
-                                        local_name=local_node,
-                                        notification=notification
-                                    )
-
-                    st.session_state.pending_toast = {
-                        "text": "Local nodes notified about missing patterns.",
-                        "icon": "✅"
-                    }
+                                    num_samples = _get_average_samples_for_pattern(pattern_info["nodes"])
+                                    if num_samples > 0:
+                                        notification = {
+                                            "type": "MISSING_PATTERN",
+                                            "pattern": pattern_aux,
+                                            "occurrence": pattern_info["occurrence"],
+                                            "message": f"The pattern '{pattern}' has not been found in your local dataset. " +
+                                                    f"Do you wish to fill this gap with {num_samples} samples?",
+                                            "num_samples": num_samples,
+                                            "timestamp": str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")),
+                                            "id": st.session_state.central_node.notification_count
+                                        }
+                                        st.session_state.central_node.send_notification_to_node(
+                                            regional_name=regional_node,
+                                            local_name=local_node,
+                                            notification=notification
+                                        )
+                                        st.session_state.central_node.notification_count += 1
+                                        notifications_sent += 1
+                                    else:
+                                        st.session_state.pending_toast.append(
+                                            {
+                                                "text": f"The pattern '{pattern}' has not been found in your local nodes, " +
+                                                        "so no samples size estimation can be made, and local nodes will not be notified.",
+                                                "icon": "⚠️"
+                                            }
+                                        )
+                                        skip_notification = True
+                    if notifications_sent > 0:
+                        st.session_state.pending_toast.append(
+                            {
+                                "text": "Local nodes notified about missing patterns.",
+                                "icon": "✅"
+                            }
+                        )
+                    else:
+                        st.session_state.pending_toast.append(
+                            {
+                                "text": "No missing patterns found in local nodes, so no notifications sent.",
+                                "icon": "✅"
+                            }
+                        )
                     st.rerun()
 
             with tab_characteristics:
@@ -987,10 +1045,12 @@ def show_federated_sim():
                     #### Temp, deveria enviar uma notificação para os locais, e estes poderiam, ou não, aceitar
                     st.session_state.central_node.update_shared()
                     ####
-                    st.session_state.pending_toast = {
-                        "text": "Environment characteristics updated.",
-                        "icon": "✅"
-                    }
+                    st.session_state.pending_toast.append(
+                        {
+                            "text": "Environment characteristics updated.",
+                            "icon": "✅"
+                        }
+                    )
                     st.rerun()
 
             with tab_struct:
@@ -1053,11 +1113,14 @@ def show_federated_sim():
                                 "Features": st.session_state.central_node.state["context_features"]
                             }
                         )
+                        p_id = 0
+                        for p in st.session_state.central_node.state["llm_patterns"]["patterns"]:
+                            p["id"] = p_id
+                            p_id += 1
                         st.session_state.central_node.update_shared()
                 sorted_items = sort_patterns_by_occurrence(
                     st.session_state.central_node.state["llm_patterns"]["patterns"]
                 )
-                id = 0
                 for pattern in sorted_items:
                     with st.expander(pattern["description"], expanded=True):
                         html_col, ignore_col, edit_col = st.columns([0.8, 0.1, 0.1])
@@ -1069,7 +1132,7 @@ def show_federated_sim():
                         with ignore_col:
                             if st.button(
                                 "Ignore Pattern",
-                                key=f"ignore_{id}",
+                                key=f"ignore_{pattern["id"]}",
                                 type="secondary",
                                 width="stretch"
                             ):
@@ -1077,12 +1140,11 @@ def show_federated_sim():
                         with edit_col:
                             if st.button(
                                 "Edit Pattern",
-                                key=f"edit_{id}",
+                                key=f"edit_{pattern["id"]}",
                                 type="secondary",
                                 width="stretch"
                             ):
-                                _edit_pattern_modal(pattern)
-                    id += 1
+                                _edit_pattern_modal(pattern, pattern["id"])
                 if st.button("Add Pattern", type="primary", width="stretch"):
                     _create_pattern_modal(st.session_state.central_node.state["llm_patterns"]["patterns"])
 
@@ -1107,10 +1169,12 @@ def show_federated_sim():
                     # st.markdown(pretty_report, unsafe_allow_html=True)
 
                 if st.button("Generate Agent Report", type="primary", width="stretch"):
-                    st.session_state.pending_toast = {
-                        "text": "Agent report generation started. This may take a few moments.",
-                        "icon": "⏳"
-                    }
+                    st.session_state.pending_toast.append(
+                        {
+                            "text": "Agent report generation started. This may take a few moments.",
+                            "icon": "⏳"
+                        }
+                    )
                     with st.spinner("Running agent to generate report..."):
                         agent = make_agent(
                             central_node=st.session_state.central_node,
@@ -1120,10 +1184,12 @@ def show_federated_sim():
                             verbose=False
                         )
                         st.session_state.final_report = run_session(agent)
-                    st.session_state.pending_toast = {
-                        "text": "Agent report generation completed.",
-                        "icon": "✅"
-                    }
+                    st.session_state.pending_toast.append(
+                        {
+                            "text": "Agent report generation completed.",
+                            "icon": "✅"
+                        }
+                    )
                     st.rerun()
 
                 if "final_report" in st.session_state:

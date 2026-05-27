@@ -106,26 +106,36 @@ def generate_extra_patterns():
         if st.button("Add remaining patterns to environment", type="primary", width="stretch"):
             if "llm_patterns" not in st.session_state.central_node.state:
                 st.session_state.central_node.state["llm_patterns"] = {"patterns": []}
+            last_p_id = max(
+                [p.get("id", -1) for p in st.session_state.central_node.state["llm_patterns"]["patterns"]],
+                default=-1
+            )
+            for i, pattern in enumerate(st.session_state.new_patterns["patterns"]):
+                pattern["id"] = last_p_id + i + 1
             st.session_state.central_node.state["llm_patterns"]["patterns"].extend(
                 st.session_state.new_patterns["patterns"]
             )
             #### Temp, mais uma vez, eventualmente não será forçado
             st.session_state.central_node.update_shared(recalc_context_report=True)
             ####
-            st.session_state.pending_toast = {
-                "text": f"Added {len(st.session_state.new_patterns['patterns'])} "
-                         "new patterns to the environment!",
-                "type": "success"
-            }
+            st.session_state.pending_toast.append(
+                {
+                    "text": f"Added {len(st.session_state.new_patterns['patterns'])} "
+                            "new patterns to the environment!",
+                    "icon": "✅"
+                }
+            )
             st.session_state.pop("new_patterns")
             st.rerun()
     with col2:
         if st.button("Discard remaining patterns", type="secondary", width="stretch"):
             st.session_state.pop("new_patterns")
-            st.session_state.pending_toast = {
-                "text": "Discarded new patterns.",
-                "type": "info"
-            }
+            st.session_state.pending_toast.append(
+                {
+                    "text": "Discarded new patterns.",
+                    "icon": "ℹ️"
+                }
+            )
             st.rerun()
     return
 
@@ -185,6 +195,11 @@ class LocalNode:
                 patterns=llm_patterns["patterns"],
                 dataset=self.state["dataset"].copy()
             )
+        save_llm_patterns = llm_patterns.copy()
+        p_id = 0
+        for pattern in save_llm_patterns.get("patterns", []):
+            pattern["id"] = p_id
+            p_id += 1
         self.state["llm_patterns"] = llm_patterns
         self.state["columns"] = columns
 
