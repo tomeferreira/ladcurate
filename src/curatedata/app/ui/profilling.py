@@ -435,7 +435,7 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                     if node is None:
                         if st.button(
                             "👁 Ignore",
-                            key=f"ignore_{counter}",
+                            key=f"ignore_context_{counter}",
                             help="Ignore this pattern",
                             width="stretch"
                         ):
@@ -447,7 +447,7 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                 with btn_col2:
                     if st.button(
                         "✖ Remove",
-                        key=f"remove_{counter}",
+                        key=f"remove_context_{counter}",
                         help="Remove samples matching this pattern",
                         disabled=not pattern["matching_rows"],
                         width="stretch"
@@ -459,7 +459,7 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                 with btn_col3:
                     if st.button(
                         "➕ Create samples",
-                        key=f"create_{counter}",
+                        key=f"create_context_{counter}",
                         help="Synthetically create samples for this pattern",
                         width="stretch"
                     ):
@@ -468,7 +468,7 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                     if node is None:
                         if st.button(
                             "✏️ Edit",
-                            key=f"edit_{counter}",
+                            key=f"edit_context_{counter}",
                             help="Edit this pattern",
                             width="stretch"
                         ):
@@ -951,7 +951,7 @@ def render_patterns(state, node = None):
             )
             log.info("[Data Profiling] Undetected pattern search completed.")
 
-    save_patterns = state["context_report"].copy()
+    save_patterns = []
 
     if "undetected_selections" not in state:
         state["undetected_selections"] = {}
@@ -994,7 +994,29 @@ def render_patterns(state, node = None):
                 st.success(f"{len(selected)} pattern(s) selected.")
                 save_patterns.extend(selected)
 
-    state["card_json"]["dataset_overview"]["patterns"] = save_patterns
+    if st.button(
+        "Save selected undetected patterns",
+        key="save_undetected_button",
+        width="stretch"
+    ):
+        p_id = max([p.get("id", -1) for p in state["llm_patterns"]["patterns"]]+[-1]) + 1
+        for pattern in save_patterns:
+            if pattern["description"] in [p["description"] for p in state["llm_patterns"]["patterns"]]:
+                continue
+            aux_pattern = {
+                "description": pattern["description"],
+                "features": pattern["features"],
+                "occurrence": pattern.get("occurrence", "UNKNOWN"),
+                "id": pattern.get("id", p_id)
+            }
+            state["llm_patterns"]["patterns"].append(aux_pattern)
+            p_id += 1
+        state.pop("undetected_patterns", None)
+        state.pop("context_report", None)
+        state.pop("undetected_selections", None)
+        st.rerun()
+
+    state["card_json"]["dataset_overview"]["patterns"] = state["context_report"].copy()
 
     if st.button(
         "Add new pattern",
