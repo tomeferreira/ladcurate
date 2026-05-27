@@ -32,6 +32,11 @@ def format_feature(name, value):
         return f"{name}: [{value['min']}, {value['max']}]"
     return f"{name}: {value}"
 
+@typechecked
+def _send_patterns_to_central_node(state, node):
+    if node is not None and "llm_patterns" in state:
+        node.send_patterns_to_central_node()
+
 @st.dialog("Create Pattern", width='medium')
 def _create_pattern_modal(state, patterns:list):
     if "pattern_to_add" not in st.session_state:
@@ -885,6 +890,16 @@ def render_patterns(state, node = None):
             st.write("")
             if st.button("Generate extra patterns with LLM", width="stretch"):
                 _generate_extra_patterns(state)
+        else:
+            if st.button("Send new/updated patterns to central node", width="stretch"):
+                _send_patterns_to_central_node(state, node)
+                st.session_state.pending_toast.append(
+                    {
+                        "text": "New/updated patterns sent to central node.",
+                        "icon": "✅"
+                    }
+                )
+                st.rerun()
 
     if "pending_toast" in st.session_state:
         if len(st.session_state.pending_toast) > 0:

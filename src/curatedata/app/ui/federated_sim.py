@@ -1117,7 +1117,7 @@ def show_federated_sim():
                         for p in st.session_state.central_node.state["llm_patterns"]["patterns"]:
                             p["id"] = p_id
                             p_id += 1
-                        st.session_state.central_node.update_shared()
+                        st.session_state.central_node.update_shared(recalc_context_report=True)
                 sorted_items = sort_patterns_by_occurrence(
                     st.session_state.central_node.state["llm_patterns"]["patterns"]
                 )
@@ -1165,6 +1165,7 @@ def show_federated_sim():
 
                 with st.spinner("Generating report..."):
                     report = st.session_state.central_node.get_patterns_report()
+                    print(report)
                     pretty_report = _prettify_report(report)
                     # st.markdown(pretty_report, unsafe_allow_html=True)
 

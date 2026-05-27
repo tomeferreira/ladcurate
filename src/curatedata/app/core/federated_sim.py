@@ -166,11 +166,10 @@ class LocalNode:
     ### Methods to get patterns for the local node
 
     def get_patterns_report(self):
-        if "context_report" not in self.state:
-            self.state["context_report"] = search_patterns_in_dataset(
-                patterns=self.state["llm_patterns"]["patterns"],
-                dataset=self.state["dataset"].copy()
-            )
+        self.state["context_report"] = search_patterns_in_dataset(
+            patterns=self.state["llm_patterns"]["patterns"],
+            dataset=self.state["dataset"].copy()
+        )
         return self.state.get("context_report", None)
 
     ### Method to update shared fields for the local node
@@ -190,18 +189,22 @@ class LocalNode:
         self.state["context"] = context
         self.state["card_json"]["summary"]["dataset_description"] = context
         self.state["context_features"] = context_features
-        if recalc_context_report:
-            self.state["context_report"] = search_patterns_in_dataset(
-                patterns=llm_patterns["patterns"],
-                dataset=self.state["dataset"].copy()
-            )
         save_llm_patterns = llm_patterns.copy()
         p_id = 0
         for pattern in save_llm_patterns.get("patterns", []):
             pattern["id"] = p_id
             p_id += 1
-        self.state["llm_patterns"] = llm_patterns
+        self.state["llm_patterns"] = save_llm_patterns
         self.state["columns"] = columns
+        if recalc_context_report:
+            self.state["context_report"] = search_patterns_in_dataset(
+                patterns=self.state["llm_patterns"]["patterns"],
+                dataset=self.state["dataset"].copy()
+            )
+
+    def send_patterns_to_central_node(self):
+        if "llm_patterns" in self.state:
+            self.parent.send_patterns_from_subnode_to_central(self.state["llm_patterns"]["patterns"])
 
     ### Methods for data generation
 
@@ -351,6 +354,9 @@ class RegionalNode:
                 columns=self.state["columns"],
                 recalc_context_report=recalc_context_report
             )
+
+    def send_patterns_from_subnode_to_central(self, patterns: list):
+        self.parent.receive_patterns_from_subnode(patterns)
 
     ### Methods for data generation
 
@@ -599,6 +605,23 @@ class CentralNode:
                 columns=self.state.get("columns", {}),
                 recalc_context_report=recalc_context_report
             )
+
+    def receive_patterns_from_subnode(self, patterns: list):
+        if "llm_patterns" not in self.state:
+            self.state["llm_patterns"] = {"patterns": []}
+        existing_descriptions = {p["description"] for p in self.state["llm_patterns"]["patterns"]}
+        new_patterns = [p for p in patterns if p["description"] not in existing_descriptions]
+        if new_patterns:
+            last_p_id = max(
+                [p.get("id", -1) for p in self.state["llm_patterns"]["patterns"]],
+                default=-1
+            )
+            for i, pattern in enumerate(new_patterns):
+                pattern["id"] = last_p_id + i + 1
+            self.state["llm_patterns"]["patterns"].extend(new_patterns)
+            ### Temp, mais uma vez, eventualmente não será forçado
+            self.update_shared(recalc_context_report=True)
+            ###
 
     ### Methods for data generation
 
