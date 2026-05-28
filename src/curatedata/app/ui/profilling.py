@@ -996,7 +996,7 @@ def render_patterns(state, node = None):
             st.markdown("**Possibly undetected patterns** — select any that might be a pattern:")
             selected = []
             for j, pattern in enumerate(undetected_patterns):
-                pattern["description"] = f"LLM-undetected pattern related to: {pattern_desc}"
+                pattern["description"] = f"LLM-undetected pattern with features: {pattern["features"]}"
                 checked = _render_undetected_pattern_card(state, pattern, i, j, node)
                 if checked:
                     selected.append(pattern)

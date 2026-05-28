@@ -107,16 +107,16 @@ def _prettify_report(report):
                         f"<tr>"
                         f"<td rowspan='{len(local_nodes_list)}' style='padding: 4px 12px; text-align: center; vertical-align: middle; font-weight: bold; border-right: 1px solid #ccc;'>{regional_node}</td>"
                         f"<td style='padding: 4px 12px;'>{local_node}</td>"
-                        f"<td style='padding: 4px 12px;'>{local_report['count']}</td>"
-                        f"<td style='padding: 4px 12px;'>{round(local_report['percentage'], 2)}%</td>"
+                        f"<td style='padding: 4px 12px;'>{('-' if local_report is None else local_report['count'])}</td>"
+                        f"<td style='padding: 4px 12px;'>{('-' if local_report is None else round(local_report['percentage'], 2))}%</td>"
                         f"</tr>"
                     )
                 else:
                     rows += (
                         f"<tr>"
                         f"<td style='padding: 4px 12px;'>{local_node}</td>"
-                        f"<td style='padding: 4px 12px;'>{local_report['count']}</td>"
-                        f"<td style='padding: 4px 12px;'>{round(local_report['percentage'], 2)}%</td>"
+                        f"<td style='padding: 4px 12px;'>{('-' if local_report is None else local_report['count'])}</td>"
+                        f"<td style='padding: 4px 12px;'>{('-' if local_report is None else round(local_report['percentage'], 2))}%</td>"
                         f"</tr>"
                     )
 
@@ -449,7 +449,7 @@ def _missing_pattern_modal(node, pattern, notification):
         node.state["dataset"] = pd.concat([node.state["dataset"], sample_list], ignore_index=True)
         handle_dataset_change(node.state, True, True)
 
-def show_notifications(node):
+def show_notifications(node, is_central=False):
     st.markdown("## Notifications")
 
     st.markdown("""
@@ -471,12 +471,17 @@ def show_notifications(node):
             )
         else:
             for i, notification in enumerate(node.state["notifications"]):
+                if notification["type"] == "NEW_PATTERN":
+                    if notification["pattern"] in node.state["llm_patterns"]["patterns"]:
+                        continue
                 with st.container(border=True):
                     icon_col, text_col = st.columns([0.05, 0.95])
 
                     with icon_col:
                         if notification["type"] == "MISSING_PATTERN":
                             st.markdown("⚠️")
+                        if notification["type"] == "NEW_PATTERN":
+                            st.markdown("🆕")
 
                     with text_col:
                         time_subcol, message_subcol, ignore_col, accept_col = st.columns([0.1, 0.7, 0.1, 0.1])
@@ -513,6 +518,15 @@ def show_notifications(node):
                             ):
                                 if notification["type"] == "MISSING_PATTERN":
                                     _missing_pattern_modal(node, notification["pattern"], notification)
+                                if notification["type"] == "NEW_PATTERN":
+                                    node.state["llm_patterns"]["patterns"].append(notification["pattern"])
+                                    node.state["notifications"].remove(notification)
+                                    if is_central:
+                                        node.send_notification_to_all_nodes(notification)
+                                    else:
+                                        node.state.pop("undetected_patterns", None)
+                                        node.state.pop("context_report", None)
+                                    st.rerun()
 
 def show_federated_sim():
     """
@@ -697,8 +711,8 @@ def show_federated_sim():
         if "setup_done" not in st.session_state or not st.session_state.setup_done:
             setup_simulated_federated()
         else:
-            tab_gen, tab_characteristics, tab_pattern, tab_struct, tab_report = st.tabs(
-                ["General", "Characteristics", "Patterns", "Structure", "Report"]
+            tab_gen, tab_notifications, tab_characteristics, tab_pattern, tab_struct, tab_report = st.tabs(
+                ["General", "Notifications", "Characteristics", "Patterns", "Structure", "Report"]
             )
             with tab_gen:
                 col1, divider , col2 = st.columns([10.9,0.2,10.9])
@@ -782,7 +796,12 @@ def show_federated_sim():
                 if "report_over_time" not in st.session_state.central_node.state:
                     st.session_state.central_node.state["report_over_time"] = []
 
-                if st.button("Add current report to history", type="secondary", width="stretch"):
+                if st.button(
+                    "Add current report to history",
+                    type="secondary",
+                    width="stretch",
+                    disabled="llm_patterns" not in st.session_state.central_node.state
+                ):
                     current_report = st.session_state.central_node.get_patterns_report()
                     record = {
                         "timestamp": str(
@@ -810,15 +829,15 @@ def show_federated_sim():
                                         final_report[timestamp][f"{regional_node} - {local_node}"] = {
                                             description: {
                                                 "occurrence": pattern_info["occurrence"],
-                                                "count": local_nodes[local_node]["count"],
-                                                "percentage": local_nodes[local_node]["percentage"]
+                                                "count": '-' if local_nodes[local_node] is None else local_nodes[local_node]["count"],
+                                                "percentage": '-' if local_nodes[local_node] is None else local_nodes[local_node]["percentage"]
                                             }
                                         }
                                     else:
                                         final_report[timestamp][f"{regional_node} - {local_node}"][description] = {
                                             "occurrence": pattern_info["occurrence"],
-                                            "count": local_nodes[local_node]["count"],
-                                            "percentage": local_nodes[local_node]["percentage"]
+                                            "count": '-' if local_nodes[local_node] is None else local_nodes[local_node]["count"],
+                                            "percentage": '-' if local_nodes[local_node] is None else local_nodes[local_node]["percentage"]
                                         }
                     # ── Derive structure ──────────────────────────────────────────────────────
                     timestamps = list(final_report.keys())
@@ -910,7 +929,8 @@ def show_federated_sim():
                                 for pk in ts_pattern_keys[ts]:
                                     entry = node_ts_data.get(pk)
                                     if entry:
-                                        html += f'<td class="td-data">{entry["count"]} ({entry["percentage"]:.2f}%)</td>'
+                                        pct = '-' if isinstance(entry["percentage"], str) else f'{entry["percentage"]:.2f}'
+                                        html += f'<td class="td-data">{entry["count"]} ({pct}%)</td>'
                                     else:
                                         html += '<td class="td-data">—</td>'
                             html += "</tr>"
@@ -918,6 +938,7 @@ def show_federated_sim():
                     html += "</tbody></table></div>"
 
                     with st.expander("📋 Pattern Legend", expanded=False):
+                        st.markdown("'**-**' - This pattern has not yet been accepted by this node\n")
                         for ts in timestamps:
                             st.markdown(f"**{ts}**")
                             for i, pk in enumerate(ts_pattern_keys[ts]):
@@ -1077,11 +1098,19 @@ def show_federated_sim():
                 with col2:
                     st.write("")
                     st.write("")
-                    if st.button("Go to interface", type="primary", width="stretch"):
+                    if st.button(
+                        "Go to interface",
+                        type="primary",
+                        width="stretch",
+                        disabled="llm_patterns" not in st.session_state.central_node.state
+                    ):
                         st.session_state.selected_node = selected_node
                         st.rerun()
 
                 setup_environment()
+
+            with tab_notifications:
+                show_notifications(st.session_state.central_node, is_central=True)
 
             with tab_pattern:
                 col1, col2 = st.columns([0.8, 0.2])
@@ -1118,6 +1147,7 @@ def show_federated_sim():
                             p["id"] = p_id
                             p_id += 1
                         st.session_state.central_node.update_shared(recalc_context_report=True)
+                    st.rerun()
                 sorted_items = sort_patterns_by_occurrence(
                     st.session_state.central_node.state["llm_patterns"]["patterns"]
                 )
@@ -1132,7 +1162,7 @@ def show_federated_sim():
                         with ignore_col:
                             if st.button(
                                 "Ignore Pattern",
-                                key=f"ignore_{pattern["id"]}",
+                                key=f"ignore_pattern_{pattern["id"]}",
                                 type="secondary",
                                 width="stretch"
                             ):
@@ -1140,7 +1170,7 @@ def show_federated_sim():
                         with edit_col:
                             if st.button(
                                 "Edit Pattern",
-                                key=f"edit_{pattern["id"]}",
+                                key=f"edit_pattern_{pattern["id"]}",
                                 type="secondary",
                                 width="stretch"
                             ):
@@ -1165,7 +1195,6 @@ def show_federated_sim():
 
                 with st.spinner("Generating report..."):
                     report = st.session_state.central_node.get_patterns_report()
-                    print(report)
                     pretty_report = _prettify_report(report)
                     # st.markdown(pretty_report, unsafe_allow_html=True)
 

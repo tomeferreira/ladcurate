@@ -1,7 +1,9 @@
 import streamlit as st
 import pandas as pd
+import copy
 import json
 import io
+import datetime as dt
 from typeguard import typechecked
 
 from src.curatedata.llm.create_samples import create_samples
@@ -168,7 +170,7 @@ class LocalNode:
     def get_patterns_report(self):
         self.state["context_report"] = search_patterns_in_dataset(
             patterns=self.state["llm_patterns"]["patterns"],
-            dataset=self.state["dataset"].copy()
+            dataset=copy.deepcopy(self.state["dataset"])
         )
         return self.state.get("context_report", None)
 
@@ -189,7 +191,7 @@ class LocalNode:
         self.state["context"] = context
         self.state["card_json"]["summary"]["dataset_description"] = context
         self.state["context_features"] = context_features
-        save_llm_patterns = llm_patterns.copy()
+        save_llm_patterns = copy.deepcopy(llm_patterns)
         p_id = 0
         for pattern in save_llm_patterns.get("patterns", []):
             pattern["id"] = p_id
@@ -199,12 +201,14 @@ class LocalNode:
         if recalc_context_report:
             self.state["context_report"] = search_patterns_in_dataset(
                 patterns=self.state["llm_patterns"]["patterns"],
-                dataset=self.state["dataset"].copy()
+                dataset=copy.deepcopy(self.state["dataset"])
             )
 
     def send_patterns_to_central_node(self):
         if "llm_patterns" in self.state:
-            self.parent.send_patterns_from_subnode_to_central(self.state["llm_patterns"]["patterns"])
+            self.parent.send_patterns_from_subnode_to_central(
+                self.state["llm_patterns"]["patterns"], self.name
+            )
 
     ### Methods for data generation
 
@@ -237,7 +241,7 @@ class LocalNode:
         dictionary = {
             "name": self.name,
             "id": self.id,
-            "state": self.state.copy()
+            "state": copy.deepcopy(self.state)
         }
         dictionary["state"].pop("logger", None)
         dictionary["state"].pop("card", None)
@@ -281,7 +285,10 @@ class RegionalNode:
     def set_name(self, name: str):
         self.name = name
 
-    
+    def send_notification_to_all_nodes(self, notification: dict):
+        for local_node in self.local_nodes:
+            local_node.add_notification(notification)
+
     def add_notification(self, node_name: str, notification: dict):
         for local_node in self.local_nodes:
             if local_node.name == node_name:
@@ -295,7 +302,7 @@ class RegionalNode:
         new_node.state["dataset_name"] = self.state.get("dataset_name", "")
         new_node.state["context"] = self.state.get("context", "")
         new_node.state["context_features"] = self.state.get("context_features", [])
-        new_node.state["llm_patterns"] = self.state.get("llm_patterns", {})
+        new_node.state["llm_patterns"] = copy.deepcopy(self.state.get("llm_patterns", {}))
         new_node.state["columns"] = self.state.get("columns", {})
         new_node.state["logger"] = self.parent.state["logger"].create_node_logger(
             node_id=f"reg_{self.id}_local_{new_node.id}"
@@ -350,13 +357,13 @@ class RegionalNode:
                 dataset_name=dataset_name,
                 context=context,
                 context_features=context_features,
-                llm_patterns=llm_patterns,
-                columns=self.state["columns"],
+                llm_patterns=copy.deepcopy(llm_patterns),
+                columns=copy.deepcopy(self.state["columns"]),
                 recalc_context_report=recalc_context_report
             )
 
-    def send_patterns_from_subnode_to_central(self, patterns: list):
-        self.parent.receive_patterns_from_subnode(patterns)
+    def send_patterns_from_subnode_to_central(self, patterns: list, origin_node: str = ""):
+        self.parent.receive_patterns_from_subnode(patterns, f"{self.name} - {origin_node}")
 
     ### Methods for data generation
 
@@ -449,7 +456,7 @@ class RegionalNode:
         return {
             "name": self.name,
             "id": self.id,
-            "state": self.state.copy(),
+            "state": copy.deepcopy(self.state),
             "local_nodes": [node.to_dict() for node in self.local_nodes]
         }
 
@@ -536,6 +543,10 @@ class CentralNode:
 
     ###
 
+    def send_notification_to_all_nodes(self, notification: dict):
+        for regional_node in self.regional_nodes:
+            regional_node.send_notification_to_all_nodes(notification)
+
     def send_notification_to_node(self, regional_name: str, local_name: str, notification: dict):
         for regional_node in self.regional_nodes:
             if regional_node.name == regional_name:
@@ -558,7 +569,7 @@ class CentralNode:
         new_node.state["dataset_name"] = self.state.get("dataset_name", "")
         new_node.state["context"] = self.state.get("context", "")
         new_node.state["context_features"] = self.state.get("context_features", [])
-        new_node.state["llm_patterns"] = self.state.get("llm_patterns", {})
+        new_node.state["llm_patterns"] = copy.deepcopy(self.state.get("llm_patterns", {}))
         new_node.state["columns"] = {
             col["name"]: {
                 "type": col["type"],
@@ -601,12 +612,12 @@ class CentralNode:
                 dataset_name=self.state.get("dataset_name", ""),
                 context=self.state.get("context", ""),
                 context_features=self.state.get("context_features", []),
-                llm_patterns=self.state.get("llm_patterns", {}),
-                columns=self.state.get("columns", {}),
+                llm_patterns=copy.deepcopy(self.state.get("llm_patterns", {})),
+                columns=copy.deepcopy(self.state.get("columns", {})),
                 recalc_context_report=recalc_context_report
             )
 
-    def receive_patterns_from_subnode(self, patterns: list):
+    def receive_patterns_from_subnode(self, patterns: list, origin_node: str = ""):
         if "llm_patterns" not in self.state:
             self.state["llm_patterns"] = {"patterns": []}
         existing_descriptions = {p["description"] for p in self.state["llm_patterns"]["patterns"]}
@@ -616,12 +627,22 @@ class CentralNode:
                 [p.get("id", -1) for p in self.state["llm_patterns"]["patterns"]],
                 default=-1
             )
+            if "notifications" not in self.state:
+                self.state["notifications"] = []
             for i, pattern in enumerate(new_patterns):
                 pattern["id"] = last_p_id + i + 1
-            self.state["llm_patterns"]["patterns"].extend(new_patterns)
-            ### Temp, mais uma vez, eventualmente não será forçado
-            self.update_shared(recalc_context_report=True)
-            ###
+                self.state["notifications"].append(
+                    {
+                        "type": "NEW_PATTERN",
+                        "origin_node": origin_node,
+                        "pattern": pattern,
+                        "message": f"New pattern '{pattern['description']}' received from {1}. "
+                                "Consider reviewing and adding it to the environment if relevant.",
+                        "id": self.notification_count,
+                        "timestamp": str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
+                    }
+                )
+                self.notification_count += 1
 
     ### Methods for data generation
 
@@ -720,7 +741,7 @@ class CentralNode:
 
     def to_dict(self):
         dictionary = {
-            "state": self.state.copy(),
+            "state": copy.deepcopy(self.state),
             "regional_nodes": [node.to_dict() for node in self.regional_nodes]
         }
         dictionary["state"].pop("general_logger", None)
