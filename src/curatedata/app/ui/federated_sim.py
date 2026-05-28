@@ -11,6 +11,7 @@ import datetime as dt
 import pandas as pd
 from jsonschema import validate, ValidationError
 from typeguard import typechecked
+import plotly.express as px
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
 from src.curatedata.app.core.federated_sim import get_patterns, generate_extra_patterns
@@ -49,7 +50,6 @@ def _get_average_samples_for_pattern(pattern_report: dict):
         avg_samples = avg_samples / num_nodes
 
     return math.ceil(avg_samples)
-
 
 def _prettify_report(report):
     """
@@ -485,6 +485,273 @@ def _missing_pattern_modal(node, pattern, notification):
         node.state["dataset"] = pd.concat([node.state["dataset"], sample_list], ignore_index=True)
         handle_dataset_change(node.state, True, True)
 
+def _show_pattern_report(final_report: dict, regions: dict, unique_nodes: list):
+    timestamps = list(final_report.keys())
+
+    # Collect patterns per timestamp
+    ts_pattern_keys = {}
+
+    # Global unique patterns
+    global_patterns = []
+
+    for ts in timestamps:
+        ts_data = final_report[ts]
+        seen_patterns = []
+
+        for node_data in ts_data.values():
+            for pk in node_data.keys():
+
+                # Per timestamp
+                if pk not in seen_patterns:
+                    seen_patterns.append(pk)
+
+                # Global
+                if pk not in global_patterns:
+                    global_patterns.append(pk)
+
+        ts_pattern_keys[ts] = seen_patterns
+
+    # Global numbering
+    pattern_number_map = {
+        pk: f"Pattern {i+1}"
+        for i, pk in enumerate(global_patterns)
+    }
+
+    # ── Build HTML ────────────────────────────────────────────────────────────
+    html = """
+    <style>
+    .rot-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+    .rot-wrapper table { border-collapse: collapse; width: 100%; }
+    .rot-wrapper th, .rot-wrapper td {
+        border: 1px solid #bdc3cc; padding: 5px 9px;
+        text-align: center; vertical-align: middle; white-space: nowrap;
+    }
+    .rot-wrapper .th-timestamp {
+        background: #1a2233; color: #fff;
+        font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+    }
+    .rot-wrapper .th-pattern {
+        background: #2c3e6b; color: #e8edf5;
+        font-weight: 600; font-size: 11px;
+    }
+    .rot-wrapper .th-corner { background: #f0f2f5; }
+    .rot-wrapper .td-region {
+        background: #e8edf5; font-weight: 600;
+        color: #1a2233; font-size: 12px; min-width: 90px;
+        position: sticky;
+        left: 0;
+        z-index: 2;
+    }
+    .rot-wrapper .td-local {
+        background: #f7f8fa; color: #444;
+        font-size: 12px; text-align: left; min-width: 100px;
+        position: sticky;
+        left: 108px;
+        z-index: 2;
+    }
+    .rot-wrapper .td-data {
+        font-size: 11px; color: #222; background: #fff; min-width: 110px;
+    }
+    .rot-wrapper tr:nth-child(even) .td-data { background: #fafbfc; }
+    .rot-wrapper tr:hover .td-data { background: #eef2f9; }
+    </style>
+    <div class="rot-wrapper"><table>
+    <thead>
+        <tr>
+        <th class="th-corner" colspan="2"></th>
+    """
+
+    for ts in timestamps:
+        num_patterns = len(ts_pattern_keys[ts])
+        html += f'<th class="th-timestamp" colspan="{num_patterns}">{ts}</th>'
+    html += "</tr><tr><th class='th-corner'></th><th class='th-corner'></th>"
+
+    # Pattern sub-headers — each timestamp gets its own labels
+    for ts in timestamps:
+        for pk in ts_pattern_keys[ts]:
+            html += f'<th class="th-pattern">{pattern_number_map[pk]}</th>'
+    html += "</tr></thead><tbody>"
+
+    # Data rows
+    for region, node_keys in regions.items():
+        rowspan = len(node_keys)
+        for i, node_key in enumerate(node_keys):
+            local_label = node_key
+            html += "<tr>"
+            if i == 0:
+                html += f'<td class="td-region" rowspan="{rowspan}">{region}</td>'
+            html += f'<td class="td-local">{local_label}</td>'
+            for ts in timestamps:
+                node_ts_data = final_report[ts].get(f"{region} - {node_key}", {})
+                for pk in ts_pattern_keys[ts]:
+                    entry = node_ts_data.get(pk)
+                    if entry:
+                        pct = '-' if isinstance(entry["percentage"], str) else f'{entry["percentage"]:.2f}'
+                        html += f'<td class="td-data">{entry["count"]} ({pct}%)</td>'
+                    else:
+                        html += '<td class="td-data">—</td>'
+            html += "</tr>"
+
+    html += "</tbody></table></div>"
+
+    with st.expander("📋 Pattern Legend", expanded=False):
+        st.markdown("'**-**' - This pattern has not yet been accepted by this node\n")
+        for pk, label in pattern_number_map.items():
+            st.markdown(f"{label}: {pk}")
+    st.components.v1.html(html, height=400, scrolling=True)
+
+def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict, unique_nodes: list):
+    st.markdown("### Analysis of patterns over time")
+
+    timestamps = list(final_report.keys())
+
+    # Collect patterns per timestamp
+    ts_pattern_keys = {}
+
+    # Global unique patterns
+    global_patterns = []
+
+    for ts in timestamps:
+        ts_data = final_report[ts]
+        seen_patterns = []
+
+        for node_data in ts_data.values():
+            for pk in node_data.keys():
+
+                # Per timestamp
+                if pk not in seen_patterns:
+                    seen_patterns.append(pk)
+
+                # Global
+                if pk not in global_patterns:
+                    global_patterns.append(pk)
+
+        ts_pattern_keys[ts] = seen_patterns
+
+    # Global numbering
+    pattern_number_map = {
+        pk: f"Pattern {i+1}"
+        for i, pk in enumerate(global_patterns)
+    }
+
+    pattern_list = [f"Pattern {i+1}" for i in range(len(global_patterns))]
+
+    tabs = st.tabs(pattern_list)
+    for tab, pk in zip(tabs, global_patterns):
+        with tab:
+            st.markdown(f"### {pattern_number_map[pk]}: {pk}")
+
+            data = []
+            for region, node_keys in regions.items():
+                for node_key in node_keys:
+                    for ts in timestamps:
+                        node_ts_data = final_report[ts].get(f"{region} - {node_key}", {})
+                        entry = node_ts_data.get(pk)
+                        if entry:
+                            data.append({
+                                "Timestamp": ts,
+                                "Node": f"{region} - {node_key}",
+                                "Count": entry["count"] if isinstance(entry["count"], int) else None,
+                                "Percentage": entry["percentage"] if isinstance(entry["count"], int) else None
+                            })
+                        else:
+                            data.append({
+                                "Timestamp": ts,
+                                "Node": f"{region} - {node_key}",
+                                "Count": 0,
+                                "Percentage": 0.0
+                            })
+            df = pd.DataFrame(data)
+            fig = px.line(
+                df,
+                x="Timestamp",
+                y="Percentage",
+                color="Node",
+                markers=True,
+                title=f"Percentage of samples with {pattern_number_map[pk]} in each node",
+                range_y=[0, min(100, df["Percentage"].max() * 1.2)]
+            )
+            st.plotly_chart(fig, width='stretch')
+
+def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, unique_nodes: list):
+    st.markdown("### Analysis of patterns per node")
+
+    timestamps = list(final_report.keys())
+
+    # Collect patterns per timestamp
+    ts_pattern_keys = {}
+
+    # Global unique patterns
+    global_patterns = []
+
+    for ts in timestamps:
+        ts_data = final_report[ts]
+        seen_patterns = []
+
+        for node_data in ts_data.values():
+            for pk in node_data.keys():
+
+                # Per timestamp
+                if pk not in seen_patterns:
+                    seen_patterns.append(pk)
+
+                # Global
+                if pk not in global_patterns:
+                    global_patterns.append(pk)
+
+        ts_pattern_keys[ts] = seen_patterns
+
+    # Global numbering
+    pattern_number_map = {
+        pk: f"Pattern {i+1}"
+        for i, pk in enumerate(global_patterns)
+    }
+
+    tabs = st.tabs(unique_nodes)
+    for tab, node_key in zip(tabs, unique_nodes):
+        with tab:
+            st.markdown(f"### {node_key}")
+
+            data = []
+            for region, node_keys in regions.items():
+                for nk in node_keys:
+                    if node_key == f"{region} - {nk}":
+                        for ts in timestamps:
+                            node_ts_data = final_report[ts].get(node_key, {})
+                            for pk in ts_pattern_keys[ts]:
+                                entry = node_ts_data.get(pk)
+                                if entry:
+                                    data.append({
+                                        "Timestamp": ts,
+                                        "Pattern": pattern_number_map[pk],
+                                        "Count": entry["count"] if isinstance(entry["count"], int) else None,
+                                        "Percentage": entry["percentage"] if isinstance(entry["count"], int) else None
+                                    })
+                                else:
+                                    data.append({
+                                        "Timestamp": ts,
+                                        "Pattern": pattern_number_map[pk],
+                                        "Count": 0,
+                                        "Percentage": 0.0
+                                    })
+            df = pd.DataFrame(data)
+            with st.container(border=True):
+                tabs = st.columns(len(timestamps))
+                for i,ts in enumerate(timestamps):
+                    with tabs[i]:
+                        ts_df = df[df["Timestamp"] == ts]
+                        fig = px.pie(
+                            ts_df,
+                            names="Pattern",
+                            values="Count",
+                            title=f"Distribution of patterns in {node_key} at {ts}"
+                        )
+                        st.plotly_chart(fig, width='stretch')
+
+
 def show_notifications(node, is_central=False):
     st.markdown("## Notifications")
 
@@ -910,110 +1177,11 @@ def show_federated_sim():
                                             "percentage": '-' if local_nodes[local_node] is None else local_nodes[local_node]["percentage"]
                                         }
                     # ── Derive structure ──────────────────────────────────────────────────────
-                    timestamps = list(final_report.keys())
+                    _show_pattern_report(final_report, regions, unique_nodes)
 
-                    ts_pattern_keys = {}
-                    for ts in timestamps:
-                        ts_data = final_report[ts]
-                        seen_patterns = []
-                        for node_data in ts_data.values():
-                            for pk in node_data.keys():
-                                if pk not in seen_patterns:
-                                    seen_patterns.append(pk)
-                        ts_pattern_keys[ts] = seen_patterns
+                    _show_pattern_report_graph_per_pattern(final_report, regions, unique_nodes)
 
-                    ts_pattern_labels = {
-                        ts: [f"Pattern {i+1}" for i in range(len(pks))]
-                        for ts, pks in ts_pattern_keys.items()
-                    }
-
-                    # ── Build HTML ────────────────────────────────────────────────────────────
-                    html = """
-                    <style>
-                    .rot-wrapper {
-                        width: 100%;
-                        overflow-x: auto;
-                    }
-                    .rot-wrapper table { border-collapse: collapse; width: 100%; }
-                    .rot-wrapper th, .rot-wrapper td {
-                        border: 1px solid #bdc3cc; padding: 5px 9px;
-                        text-align: center; vertical-align: middle; white-space: nowrap;
-                    }
-                    .rot-wrapper .th-timestamp {
-                        background: #1a2233; color: #fff;
-                        font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
-                    }
-                    .rot-wrapper .th-pattern {
-                        background: #2c3e6b; color: #e8edf5;
-                        font-weight: 600; font-size: 11px;
-                    }
-                    .rot-wrapper .th-corner { background: #f0f2f5; }
-                    .rot-wrapper .td-region {
-                        background: #e8edf5; font-weight: 600;
-                        color: #1a2233; font-size: 12px; min-width: 90px;
-                        position: sticky;
-                        left: 0;
-                        z-index: 2;
-                    }
-                    .rot-wrapper .td-local {
-                        background: #f7f8fa; color: #444;
-                        font-size: 12px; text-align: left; min-width: 100px;
-                        position: sticky;
-                        left: 108px;
-                        z-index: 2;
-                    }
-                    .rot-wrapper .td-data {
-                        font-size: 11px; color: #222; background: #fff; min-width: 110px;
-                    }
-                    .rot-wrapper tr:nth-child(even) .td-data { background: #fafbfc; }
-                    .rot-wrapper tr:hover .td-data { background: #eef2f9; }
-                    </style>
-                    <div class="rot-wrapper"><table>
-                    <thead>
-                        <tr>
-                        <th class="th-corner" colspan="2"></th>
-                    """
-
-                    for ts in timestamps:
-                        num_patterns = len(ts_pattern_keys[ts])
-                        html += f'<th class="th-timestamp" colspan="{num_patterns}">{ts}</th>'
-                    html += "</tr><tr><th class='th-corner'></th><th class='th-corner'></th>"
-
-                    # Pattern sub-headers — each timestamp gets its own labels
-                    for ts in timestamps:
-                        for label in ts_pattern_labels[ts]:
-                            html += f'<th class="th-pattern">{label}</th>'
-                    html += "</tr></thead><tbody>"
-
-                    # Data rows
-                    for region, node_keys in regions.items():
-                        rowspan = len(node_keys)
-                        for i, node_key in enumerate(node_keys):
-                            local_label = node_key
-                            html += "<tr>"
-                            if i == 0:
-                                html += f'<td class="td-region" rowspan="{rowspan}">{region}</td>'
-                            html += f'<td class="td-local">{local_label}</td>'
-                            for ts in timestamps:
-                                node_ts_data = final_report[ts].get(f"{region} - {node_key}", {})
-                                for pk in ts_pattern_keys[ts]:
-                                    entry = node_ts_data.get(pk)
-                                    if entry:
-                                        pct = '-' if isinstance(entry["percentage"], str) else f'{entry["percentage"]:.2f}'
-                                        html += f'<td class="td-data">{entry["count"]} ({pct}%)</td>'
-                                    else:
-                                        html += '<td class="td-data">—</td>'
-                            html += "</tr>"
-
-                    html += "</tbody></table></div>"
-
-                    with st.expander("📋 Pattern Legend", expanded=False):
-                        st.markdown("'**-**' - This pattern has not yet been accepted by this node\n")
-                        for ts in timestamps:
-                            st.markdown(f"**{ts}**")
-                            for i, pk in enumerate(ts_pattern_keys[ts]):
-                                st.markdown(f"&nbsp;&nbsp;&nbsp;Pattern {i+1}: {pk}")
-                    st.components.v1.html(html, height=600, scrolling=True)
+                    _show_pattern_report_graph_per_node(final_report, regions, unique_nodes)
 
                 if st.button(
                     "Notify local nodes about missing patterns",
