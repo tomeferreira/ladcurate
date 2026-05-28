@@ -117,9 +117,19 @@ def generate_extra_patterns():
             st.session_state.central_node.state["llm_patterns"]["patterns"].extend(
                 st.session_state.new_patterns["patterns"]
             )
-            #### Temp, mais uma vez, eventualmente não será forçado
-            st.session_state.central_node.update_shared(recalc_context_report=True)
-            ####
+            for pattern in st.session_state.new_patterns["patterns"]:
+                st.session_state.central_node.send_notification_to_all_nodes(
+                    {
+                        "type": "NEW_PATTERN",
+                        "origin_node": "Central node",
+                        "pattern": pattern,
+                        "message": f"New pattern '{pattern['description']}' received from Central node. "
+                                "Consider reviewing and adding it to the environment if relevant.",
+                        "id": st.session_state.central_node.notification_count,
+                        "timestamp": str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
+                    }
+                )
+                st.session_state.central_node.notification_count += 1
             st.session_state.pending_toast.append(
                 {
                     "text": f"Added {len(st.session_state.new_patterns['patterns'])} "
@@ -636,7 +646,7 @@ class CentralNode:
                         "type": "NEW_PATTERN",
                         "origin_node": origin_node,
                         "pattern": pattern,
-                        "message": f"New pattern '{pattern['description']}' received from {1}. "
+                        "message": f"New pattern '{pattern['description']}' received from {origin_node}. "
                                 "Consider reviewing and adding it to the environment if relevant.",
                         "id": self.notification_count,
                         "timestamp": str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))

@@ -856,10 +856,8 @@ def _generate_extra_patterns(state):
             state["llm_patterns"]["patterns"].extend(
                 st.session_state.new_patterns["patterns"]
             )
-            #### Temp, mais uma vez, eventualmente não será forçado
             state.pop("undetected_patterns", None)
             state.pop("context_report", None)
-            ####
             st.session_state.pending_toast.append(
                 {
                     "text": f"Added {len(st.session_state.new_patterns['patterns'])} "

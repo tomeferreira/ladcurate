@@ -148,7 +148,16 @@ def _ignore_pattern_modal(pattern):
     with col1:
         if st.button("Yes, ignore pattern", type="primary", width="stretch"):
             st.session_state.central_node.state["llm_patterns"]["patterns"].remove(pattern)
-            st.session_state.central_node.update_shared(recalc_context_report=True)
+            st.session_state.central_node.send_notification_to_all_nodes(
+                {
+                    "type": "PATTERN_REMOVED",
+                    "pattern": pattern,
+                    "timestamp": str(dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+                    "message": f"Pattern '{pattern['description']}' has been removed by the central node.",
+                    "id": st.session_state.central_node.notification_count
+                }
+            )
+            st.session_state.central_node.notification_count += 1
             st.session_state.pending_toast.append(
                 {
                     "text": f"Pattern '{pattern['description']}' ignored.",
@@ -271,11 +280,27 @@ def _edit_pattern_modal(pattern, p_id: int):
     col1, col2 = st.columns(2)
     with col1:
         if st.button("Save changes", type="primary", width="stretch"):
-            pattern["features"] = st.session_state.edit_pattern["features"]
-            st.session_state.central_node.update_shared(recalc_context_report=True)
+            pattern = st.session_state.edit_pattern
+            st.session_state.central_node.send_notification_to_all_nodes(
+                {
+                    "type": "PATTERN_EDIT",
+                    "pattern": pattern,
+                    "timestamp": str(dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+                    "message": f"Pattern '{pattern['id']}' has been edited by the central node. New description: '{pattern['description']}'.",
+                    "id": st.session_state.central_node.notification_count
+                }
+            )
+            st.session_state.central_node.notification_count += 1
+            for p in st.session_state.central_node.state["llm_patterns"]["patterns"]:
+                if p["id"] == pattern["id"]:
+                    p["description"] = pattern["description"]
+                    p["features"] = pattern["features"]
+                    p["occurrence"] = pattern["occurrence"]
+            st.session_state.pop("edit_pattern", None)
             st.rerun()
     with col2:
         if st.button("Back", type="secondary", width="stretch"):
+            st.session_state.pop("edit_pattern", None)
             st.rerun()
 
 @st.dialog("Create Pattern", width='medium')
@@ -399,7 +424,18 @@ def _create_pattern_modal(patterns):
             st.session_state.pattern_to_add["id"] = p_id
             patterns.append(st.session_state.pattern_to_add)
             st.session_state.pop("pattern_to_add", None)
-            st.session_state.central_node.update_shared(recalc_context_report=True)
+            st.session_state.central_node.send_notification_to_all_nodes(
+                {
+                    "type": "NEW_PATTERN",
+                    "origin_node": "Central node",
+                    "pattern": st.session_state.pattern_to_add,
+                    "message": f"New pattern '{st.session_state.pattern_to_add['description']}' received from Central node. "
+                            "Consider reviewing and adding it to the environment if relevant.",
+                    "id": st.session_state.central_node.notification_count,
+                    "timestamp": str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
+                }
+            )
+            st.session_state.central_node.notification_count += 1
             st.rerun()
     with col2:
         if st.button("Back", type="secondary", width="stretch"):
@@ -482,6 +518,10 @@ def show_notifications(node, is_central=False):
                             st.markdown("⚠️")
                         if notification["type"] == "NEW_PATTERN":
                             st.markdown("🆕")
+                        if notification["type"] == "PATTERN_EDIT":
+                            st.markdown("✏️")
+                        if notification["type"] == "PATTERN_REMOVED":
+                            st.markdown("❌")
 
                     with text_col:
                         time_subcol, message_subcol, ignore_col, accept_col = st.columns([0.1, 0.7, 0.1, 0.1])
@@ -527,6 +567,36 @@ def show_notifications(node, is_central=False):
                                         node.state.pop("undetected_patterns", None)
                                         node.state.pop("context_report", None)
                                     st.rerun()
+                                if notification["type"] == "PATTERN_EDIT":
+                                    pattern = next(
+                                        (p for p in node.state["llm_patterns"]["patterns"] if p["id"] == notification["pattern"]["id"]),
+                                        None
+                                    )
+                                    if pattern is not None:
+                                        pattern["description"] = notification["pattern"]["description"]
+                                        pattern["features"] = notification["pattern"]["features"]
+                                        pattern["occurrence"] = notification["pattern"]["occurrence"]
+                                        node.state["notifications"].remove(notification)
+                                        if is_central:
+                                            node.send_notification_to_all_nodes(notification)
+                                        else:
+                                            node.state.pop("undetected_patterns", None)
+                                            node.state.pop("context_report", None)
+                                        st.rerun()
+                                if notification["type"] == "PATTERN_REMOVED":
+                                    pattern = next(
+                                        (p for p in node.state["llm_patterns"]["patterns"] if p["id"] == notification["pattern"]["id"]),
+                                        None
+                                    )
+                                    if pattern is not None:
+                                        node.state["llm_patterns"]["patterns"].remove(pattern)
+                                        node.state["notifications"].remove(notification)
+                                        if is_central:
+                                            node.send_notification_to_all_nodes(notification)
+                                        else:
+                                            node.state.pop("undetected_patterns", None)
+                                            node.state.pop("context_report", None)
+                                        st.rerun()
 
 def show_federated_sim():
     """
@@ -805,7 +875,7 @@ def show_federated_sim():
                     current_report = st.session_state.central_node.get_patterns_report()
                     record = {
                         "timestamp": str(
-                            dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                            str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
                         ),
                         "report": current_report
                     }
