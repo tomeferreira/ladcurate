@@ -181,8 +181,8 @@ def _show_collection_section(state, collection):
                 "To be determined"
             ]
         for m in collection["methods_used"]:
-            if m not in state.collection_methods_options:
-                state.collection_methods_options.append(m)
+            if m not in state["collection_methods_options"]:
+                state["collection_methods_options"].append(m)
         collection["methods_used"] = st.multiselect(
             "Select **all applicable** methods used to collect data:",
             options=state["collection_methods_options"],
@@ -357,8 +357,8 @@ def _show_collection_section(state, collection):
             ]
 
         for v in collection["cadence"]:
-            if v not in state.cadence_options:
-                state.cadence_options.append(v)
+            if v not in state["cadence_options"]:
+                state["cadence_options"].append(v)
 
         collection["cadence"] = st.multiselect(
             "Select **all applicable**",
@@ -876,8 +876,8 @@ def _show_use_with_other_data(state, data):
                 "Should not be used with other data",
                 "Unknown"
             ]
-        if data["safety_level"] not in state.safety_level_options:
-            state.safety_level_options.append(data["safety_level"])
+        if data["safety_level"] not in state["safety_level_options"]:
+            state["safety_level_options"].append(data["safety_level"])
         data["safety_level"] = st.selectbox(
             "Select **one**",
             options=state["safety_level_options"],
@@ -1028,8 +1028,8 @@ def _show_forking_and_sampling(state, data):
                 "Should not be forked and/or sampled",
                 "Unknown"
             ]
-        if data["safety_level"] not in state.safety_level_forking_options:
-            state.safety_level_forking_options.append(data["safety_level"])
+        if data["safety_level"] not in state["safety_level_forking_options"]:
+            state["safety_level_forking_options"].append(data["safety_level"])
         data["safety_level"] = st.selectbox(
             "Select **one**",
             options=state["safety_level_forking_options"],
@@ -1062,8 +1062,8 @@ def _show_forking_and_sampling(state, data):
                 "Unsampled"
             ]
         for v in data["acceptable_sampling_methods"]:
-            if v not in state.acceptable_sampling_methods_options:
-                state.acceptable_sampling_methods_options.append(v)
+            if v not in state["acceptable_sampling_methods_options"]:
+                state["acceptable_sampling_methods_options"].append(v)
         data["acceptable_sampling_methods"] = st.multiselect(
             "Select **all applicable** acceptable methods to sample this dataset",
             options=state["acceptable_sampling_methods_options"],
@@ -1192,8 +1192,8 @@ def _show_use_in_ml_or_ai_systems(state, data):
                 "Fine Tuning"
             ]
         for v in data["dataset_use_cases"]:
-            if v not in state.ml_ai_use_cases_options:
-                state.ml_ai_use_cases_options.append(v)
+            if v not in state["ml_ai_use_cases_options"]:
+                state["ml_ai_use_cases_options"].append(v)
         data["dataset_use_cases"] = st.multiselect(
             "Select **all applicable**",
             options=state["ml_ai_use_cases_options"],
@@ -1649,7 +1649,7 @@ def show_authorship_tab(state):
             "Others (please specify)"
         ]
 
-        for industry in state.card_json["authorship"]["publishers"].get("industry_types", []):
+        for industry in state["card_json"]["authorship"]["publishers"].get("industry_types", []):
             if industry not in options:
                 options.append(industry)
 
@@ -1908,8 +1908,8 @@ def show_dataset_overview_tab(state):
         card_overview = state["card_json"]["dataset_overview"]
 
         for v in card_overview["data_subjects"]:
-            if v not in state.data_subjects_options:
-                state.data_subjects_options.append(v)
+            if v not in state["data_subjects_options"]:
+                state["data_subjects_options"].append(v)
 
         card_overview["data_subjects"] = st.multiselect(
             "Select ***all applicable*** subjects contained the dataset",
@@ -2001,8 +2001,8 @@ def show_dataset_overview_tab(state):
             ]
 
         for v in card_sensitivity["sensitivity_types"]:
-            if v not in state.sensitivity_options:
-                state.sensitivity_options.append(v)
+            if v not in state["sensitivity_options"]:
+                state["sensitivity_options"].append(v)
 
         card_sensitivity["sensitivity_types"] = (
             st.multiselect(
@@ -2102,8 +2102,8 @@ def show_dataset_overview_tab(state):
             ]
 
         for v in card_sensitivity["risk_types"]:
-            if v not in state.risk_type_options:
-                state.risk_type_options.append(v)
+            if v not in state["risk_type_options"]:
+                state["risk_type_options"].append(v)
 
         card_sensitivity["risk_types"] = (
             st.multiselect(
@@ -2551,8 +2551,8 @@ def show_motivations_intentions_tab(state):
                 "Production"
             ]
 
-        if card_motivations["purposes"] not in state.purpose_options:
-            state.purpose_options.append(card_motivations["purposes"])
+        if card_motivations["purposes"] not in state["purpose_options"]:
+            state["purpose_options"].append(card_motivations["purposes"])
 
         current_value = card_motivations["purposes"]
 
@@ -2627,8 +2627,8 @@ def show_motivations_intentions_tab(state):
                 "Only approved use"
             ]
 
-        if card_intended_use["dataset_uses"] not in state.uses_options:
-            state.uses_options.append(card_intended_use["dataset_uses"])
+        if card_intended_use["dataset_uses"] not in state["uses_options"]:
+            state["uses_options"].append(card_intended_use["dataset_uses"])
 
         current_value = card_intended_use["dataset_uses"]
 
@@ -2778,8 +2778,8 @@ def show_access_retention_wipeout_tab(state):
                 "External - Open Acess"
             ]
 
-        if card_access["access_type"] not in state.access_type_options:
-            state.access_type_options.append(card_access["access_type"])
+        if card_access["access_type"] not in state["access_type_options"]:
+            state["access_type_options"].append(card_access["access_type"])
 
         card_access["access_type"] = st.selectbox(
             "Select **one**:",
@@ -3129,8 +3129,8 @@ def show_human_and_other_sensitive_attributes_tab(state):
             ]
 
         for v in card_human_and_other_sensitive_attributes["sensitive_human_attributes"]:
-            if v not in state.human_attribute_options:
-                state.human_attribute_options.append(v)
+            if v not in state["human_attribute_options"]:
+                state["human_attribute_options"].append(v)
 
         card_human_and_other_sensitive_attributes["sensitive_human_attributes"] = st.multiselect(
             ("Select **all attributes** that are represented "
@@ -3495,8 +3495,8 @@ def show_transformations_tab(state):
             ]
 
         for v in card_transformations["synopsis"]["types_applied"]:
-            if v not in state.transformation_type_options:
-                state.transformation_type_options.append(v)
+            if v not in state["transformation_type_options"]:
+                state["transformation_type_options"].append(v)
 
         card_transformations["synopsis"]["types_applied"] = st.multiselect(
             "Select **all applicable** transformations that were applied to the dataset.",
@@ -3703,8 +3703,8 @@ def show_annotations_labeling_tab(state):
                 "Teams", "Unlabeled"
             ]
         for v in card_annotations_labeling["workforce_types"]:
-            if v not in state.workforce_type_options:
-                state.workforce_type_options.append(v)
+            if v not in state["workforce_type_options"]:
+                state["workforce_type_options"].append(v)
 
         card_annotations_labeling["workforce_types"] = st.multiselect(
             "Select **all applicable** annotation workforce types or methods used",
@@ -4122,8 +4122,8 @@ def show_validation_types_tab(state):
             ]
 
         for v in card_validation_types["methods"]:
-            if v not in state.validation_method_options:
-                state.validation_method_options.append(v)
+            if v not in state["validation_method_options"]:
+                state["validation_method_options"].append(v)
 
         card_validation_types["methods"] = st.multiselect(
             "Select **all applicable**:",
@@ -4454,8 +4454,8 @@ def show_sampling_methods_tab(state):
             ]
 
         for m in card_sampling_methods["method_used"]:
-            if m not in state.method_used_options:
-                state.method_used_options.append(m)
+            if m not in state["method_used_options"]:
+                state["method_used_options"].append(m)
 
         card_sampling_methods["method_used"] = st.multiselect(
             "Select **all applicable** methods used in the creation of this dataset:",

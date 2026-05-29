@@ -85,7 +85,7 @@ if st.session_state.get("mode","") == "single":
             st.download_button(
                 label="Download CSV",
                 data=csv,
-                file_name=f"{st.session_state.card_json["summary"]["dataset_name"]}.csv",
+                file_name=f"{st.session_state["card_json"]["summary"]["dataset_name"]}.csv",
                 mime="text/csv",
                 width="stretch"
             )
@@ -112,7 +112,7 @@ if st.session_state.get("mode","") == "single":
                         card_json = json.load(card)
                         validate(instance=card_json, schema=schema)
 
-                        st.session_state.card_json = card_json
+                        st.session_state["card_json"] = card_json
                         st.session_state.last_uploaded_card = card.file_id
                         handle_card_json_upload()
 

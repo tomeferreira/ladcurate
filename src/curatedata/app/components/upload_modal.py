@@ -140,8 +140,8 @@ def upload_modal():
                 state.pop("card_json", None)
                 state.pop("llm_patterns", None)
                 init_card_json()
-                state.card_json["summary"]["dataset_name"] = Path(uploaded.name).stem
-                state.card_json["summary"]["dataset_description"] = dataset_description
+                state["card_json"]["summary"]["dataset_name"] = Path(uploaded.name).stem
+                state["card_json"]["summary"]["dataset_description"] = dataset_description
                 context_features = [
                     (
                         f"{key} -> {col['type']} ({col['description']} {{{col['categories']}}})"
@@ -154,7 +154,7 @@ def upload_modal():
                 state.columns = columns
                 state.context_features = "; ".join(context_features)
                 state.card = DataCard(
-                    state.card_json["summary"]["dataset_name"],
+                    state["card_json"]["summary"]["dataset_name"],
                     save_path=state.logger.get_current_dataset_save_dir(),
                 )
                 state.page = "Data Profiling"

@@ -79,17 +79,17 @@ def get_data_fields(state):
         for feature, vals in state["columns"].items()
     ]
 
-def _recreate_card_filler_agent():
-    st.session_state.card_filler_agent = make_agent(
-        card_path=st.session_state.card.get_json_path(),
-        report=st.session_state.report_str,
-        logger=st.session_state.logger,
-        mode= st.session_state.card_filler_mode,
+def _recreate_card_filler_agent(state):
+    state["card_filler_agent"] = make_agent(
+        card_path=state["card"].get_json_path(),
+        report=state["report_str"],
+        logger=state["logger"],
+        mode= state["card_filler_mode"],
         verbose=True
     )
 
 @st.dialog("Card Filler Agent", width='large', on_dismiss=_on_dialog_dismiss)
-def card_filler_agent_dialog():
+def card_filler_agent_dialog(state):
 
     # --- Load JSON Card Schema ---
     with open(
@@ -101,17 +101,17 @@ def card_filler_agent_dialog():
 
     # --- Logic start ---
 
-    if "card_filler_mode" not in st.session_state:
-        st.session_state.card_filler_mode = "strict"
+    if "card_filler_mode" not in state:
+        state["card_filler_mode"] = "strict"
 
-    st.session_state.card.save_json(st.session_state.card_json)
-    if "card_filler_agent" not in st.session_state:
+    state["card"].save_json(state["card_json"])
+    if "card_filler_agent" not in state:
         with st.spinner("Initializing agent..."):
-            st.session_state.card_filler_agent = make_agent(
-                card_path=st.session_state.card.get_json_path(),
-                report=st.session_state.report_str,
-                logger=st.session_state.logger,
-                mode=st.session_state.card_filler_mode,
+            state["card_filler_agent"] = make_agent(
+                card_path=state["card"].get_json_path(),
+                report=state["report_str"],
+                logger=state["logger"],
+                mode=state["card_filler_mode"],
                 verbose=True
             )
 
@@ -124,8 +124,8 @@ def card_filler_agent_dialog():
     if "agent_session_ended" not in state:
         state["agent_session_ended"] = False
 
-    if "agent_messages" not in st.session_state:
-        st.session_state.agent_messages = []
+    if "agent_messages" not in state:
+        state["agent_messages"] = []
 
     st.warning(
         "This agent may change the contents of your Data Card. Please save it "
@@ -136,7 +136,7 @@ def card_filler_agent_dialog():
     # st.write("This agent will attempt to fill in missing fields in the Data Card "
     #         "based on the current contents of the card and the dataset statistics.")
 
-    if st.session_state.card_filler_mode == "strict":
+    if state["card_filler_mode"] == "strict":
         st.info(
             "Strict mode: The agent will only fill in fields for which it has high confidence "
             "based on the current card content. It will leave other fields blank."
@@ -157,7 +157,8 @@ def card_filler_agent_dialog():
             "low confidence. It will make its best guess based on the current card content."
         ),
         key="card_filler_mode",
-        on_change=_recreate_card_filler_agent
+        on_change=_recreate_card_filler_agent,
+        kwargs={"state": state},
     )
 
     for turn in state["agent_session_history"]:
@@ -185,11 +186,11 @@ def card_filler_agent_dialog():
                         task=user_input,
                         schema=schema,
                         card_path=state["card"].get_json_path(),
-                        messages=st.session_state.agent_messages,
+                        messages=state["agent_messages"],
                     )
-                    st.session_state.agent_messages = updated_messages
+                    state["agent_messages"] = updated_messages
 
-                    with open(st.session_state.card.get_json_path(), "r", encoding="utf-8") as f:
+                    with open(state["card"].get_json_path(), "r", encoding="utf-8") as f:
                         state["card_json"] = json.load(f)
 
                 st.info(response)
