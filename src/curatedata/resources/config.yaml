@@ -1,14 +1,8 @@
 paths:
   prompts:
-    advisor_system: "src\\curatedata\\resources\\prompts\\agents\\advisor\\system_prompt.txt"
-    advisor_user: "src\\curatedata\\resources\\prompts\\agents\\advisor\\user_prompt.txt"
     card_filler_role: 
       strict: "src\\curatedata\\resources\\prompts\\agents\\card_filler\\role.md"
       liberty: "src\\curatedata\\resources\\prompts\\agents\\card_filler\\role_liberty.md"
-    check_card_system: "src\\curatedata\\resources\\prompts\\check_card\\system_prompt.txt"
-    check_card_user: "src\\curatedata\\resources\\prompts\\check_card\\user_prompt.txt"
-    compare_cards_system: "src\\curatedata\\resources\\prompts\\compare_cards\\system_prompt.txt"
-    compare_cards_user: "src\\curatedata\\resources\\prompts\\compare_cards\\user_prompt.txt"
     problems_system: "src\\curatedata\\resources\\prompts\\problems\\system_prompt.txt"
     problems_user: "src\\curatedata\\resources\\prompts\\problems\\user_prompt.txt"
     context_system: "src\\curatedata\\resources\\prompts\\context\\system_prompt.txt"

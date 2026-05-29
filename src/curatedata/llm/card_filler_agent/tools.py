@@ -126,7 +126,11 @@ def get_card_field(field_path: str) -> str:
     doc = _load()
     try:
         value = _get_by_path(doc, field_path)
-        return json.dumps({"path": field_path, "value": value}, separators=(',', ':'), ensure_ascii=False)
+        return json.dumps(
+            {"path": field_path, "value": value},
+            separators=(',', ':'),
+            ensure_ascii=False
+        )
     except KeyError as e:
         return json.dumps({"error": str(e), "path": field_path})
 
@@ -196,7 +200,11 @@ def set_card_field(path: str, value, reason: str) -> str:
       - value: the new value to set (any JSON type)
       - reason: brief explanation of why this change is being made
     Example input:
-      {"path": "summary.dataset_description", "value": "A dataset of...", "reason": "Field was empty"}
+      {
+        "path": "summary.dataset_description",
+        "value": "A dataset of...",
+        "reason": "Field was empty"
+      }
 
     IMPORTANT: Only call this after explaining your reasoning in the conversation.
     One call per field — do not batch multiple writes into one call.

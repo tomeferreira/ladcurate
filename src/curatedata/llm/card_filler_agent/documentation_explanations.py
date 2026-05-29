@@ -35,7 +35,8 @@ FIELD_EXPLANATIONS = {
 		"Select **all applicable** industry types to which the publishing "
         "organizations belong"
 		"Options: Corporate - Tech; Corporate - Non-Tech (please specify); Academic - Tech; "
-        "Academic - Non-Tech (please specify); Not-for-profit - Tech; Not-for-profit - Non-Tech (please specify); "
+        "Academic - Non-Tech (please specify); Not-for-profit - Tech; "
+        "Not-for-profit - Non-Tech (please specify); "
         "Individual (please specify); Others (please specify)"
     ),
 	"authorship.publishers.contact_details.publishing_poc": (
@@ -103,7 +104,8 @@ FIELD_EXPLANATIONS = {
 		"Provide a short description of the content in a data point"
     ),
 	"dataset_overview.patterns": (
-		"DO NOT CHANGE THIS FIELD - This is a system-generated field that captures patterns that should be present in the dataset"
+		"DO NOT CHANGE THIS FIELD - This is a system-generated field that "
+        "captures patterns that should be present in the dataset"
     ),
 	"dataset_overview.description_statistics": (
 		"Provide basic descriptive statistics for each field. "
@@ -428,10 +430,10 @@ FIELD_EXPLANATIONS = {
 	"provenance.changes_on_update": (
 		"Summarize the changes that occur when the dataset is refreshed."
 		"Format: {'source_type': '', 'summary': ''}"
-    ),	
+    ),
 
     # ── Human and Other Sensitive Attributes ──
-	
+
     "human_and_other_sensitive_attributes.sensitive_human_attributes": (
 		"Select **all attributes** that are represented (directly or "
         "indirectly) in the dataset."
@@ -581,7 +583,8 @@ FIELD_EXPLANATIONS = {
 	),
 	"extended_use.use_in_ml_or_ai_systems.known_correlations": (
 		"Summarize any known correlations with the indicated features in this dataset."
-		"Format: {'fields': ['', ''], 'description': '', 'impact_on_dataset_use': '', 'risks_from_correlation':'', 'notes': ''}"
+		"Format: {'fields': ['', ''], 'description': '', 'impact_on_dataset_use': '', "
+        "'risks_from_correlation':'', 'notes': ''}"
 	),
 	"extended_use.use_in_ml_or_ai_systems.split_statistics": (
 		"Provide the sizes of each split. As appropriate, provide any "
@@ -740,7 +743,8 @@ FIELD_EXPLANATIONS = {
 	),
 	"validation_types.breakdowns": (
 		"Provide a description of the fields and data points that were validated."
-		"Format: {'validation_type': '', 'n_data_points_validated': '', 'fields_validated': [], 'caption': '' }"
+		"Format: {'validation_type': '', 'n_data_points_validated': '', "
+        "'fields_validated': [], 'caption': '' }"
 	),
 	"validation_types.description": (
 		"Provide a description of the methods used to validate the dataset."
@@ -779,7 +783,9 @@ FIELD_EXPLANATIONS = {
 
     # ── Sampling Methods ──
 
-    "sampling_methods": "Fill out the following block if your dataset employs any sampling methods.",
+    "sampling_methods": (
+        "Fill out the following block if your dataset employs any sampling methods."
+    ),
 	"sampling_methods.method_used": (
 		"Select **all applicable** methods used in the creation of this dataset"
 		"Options: Cluster Sampling, Haphazard Sampling, Multi-stage Sampling, "

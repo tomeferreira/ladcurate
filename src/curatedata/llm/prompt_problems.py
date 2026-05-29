@@ -57,7 +57,9 @@ def get_data_problems(
     attempt = 0
     while not valid:
         if attempt >= max_retries:
-            raise Exception(f"Failed to get valid response from model {llm_model} after {max_retries} attempts")
+            raise Exception(
+                f"Failed to get valid response from model {llm_model} after {max_retries} attempts"
+            )
 
         try:
             start = time.perf_counter()

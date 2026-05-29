@@ -120,7 +120,8 @@ def run_session_streamlit(
                 HumanMessage(
                     content=(
                         f"The card JSON is now invalid. Validation error:\n{e}\n\n"
-                        "Please call set_card_field again to fix only the wrongly formatted field(s). "
+                        "Please call set_card_field again to fix only the wrongly "
+                        "formatted field(s). "
                         "Do not rewrite the whole card."
                     )
                 )
@@ -173,7 +174,8 @@ def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = 
                 HumanMessage(
                     content=(
                         f"The card JSON is now invalid. Validation error:\n{e}\n\n"
-                        "Please call set_card_field again to fix only the wrongly formated field(s). "
+                        "Please call set_card_field again to fix only the "
+                        "wrongly formated field(s). "
                         "Do not rewrite the whole card."
                         )
                     )
