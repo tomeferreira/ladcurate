@@ -1,7 +1,6 @@
 import streamlit as st
 import logging
 
-from components.comment_save_modal import comment_and_save_modal
 from core.visualisation import (
     create_scatter,
     create_histogram,
@@ -69,6 +68,3 @@ def show_visualisation(state = st.session_state):
 
     if fig:
         st.plotly_chart(fig, width="stretch")
-
-        if st.button("Comment and Save", width="stretch"):
-            comment_and_save_modal()

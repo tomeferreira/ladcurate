@@ -10,8 +10,6 @@ from ui.data_card_editor import show_data_card_editor
 from ui.data_card import show_data_card
 from ui.federated_sim import show_federated_sim
 
-from _development_only import show_session_state
-
 from components.upload_modal import upload_modal
 from helpers import reset_dataset, handle_card_json_upload
 from src.curatedata.loggers.loggers import RunLogger
@@ -74,9 +72,6 @@ if st.session_state.get("mode","") == "single":
 
         if st.button("📂 Load Dataset", width="stretch"):
             upload_modal()
-
-        if st.button("Show current session state"):
-            show_session_state()
 
         st.divider()
 

@@ -59,7 +59,9 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
                             if feature_values is None:
                                 mask &= st.session_state.new_df[feature_name].isna()
                             elif isinstance(feature_values, list):
-                                mask &= st.session_state.new_df[feature_name].astype(str).isin([str(v) for v in feature_values])
+                                mask &= st.session_state.new_df[feature_name].astype(str).isin(
+                                    [str(v) for v in feature_values]
+                                )
                             elif isinstance(feature_values, dict) \
                                 and "min" in feature_values and "max" in feature_values:
                                 mask = mask & (
@@ -69,7 +71,10 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
                             else:
                                 mask &= st.session_state.new_df[feature_name].astype(str) == str(feature_values)
                             mask &= mask.fillna(False)
-                        st.session_state.new_df.drop(index=st.session_state.new_df[mask].index, inplace=True)
+                        st.session_state.new_df.drop(
+                            index=st.session_state.new_df[mask].index,
+                            inplace=True
+                        )
                         st.session_state.pop(f"remove_{counter}", None)
                 with col2:
                     if st.button(
@@ -141,8 +146,10 @@ def upload_extra_data(reg_node_id, node, log):
                         "Duplicate Samples", "Duplicate Samples (%)", "Samples in patterns",
                          "Samples not in patterns"],
             "Values": [st.session_state.new_df.shape[1], st.session_state.new_df.shape[0],
-                       st.session_state.new_df.isna().sum().sum(), round(st.session_state.new_df.isna().mean().mean() * 100, 2),
-                       st.session_state.new_df.duplicated().sum(), round(st.session_state.new_df.duplicated().mean() * 100, 2),
+                       st.session_state.new_df.isna().sum().sum(),
+                       round(st.session_state.new_df.isna().mean().mean() * 100, 2),
+                       st.session_state.new_df.duplicated().sum(),
+                       round(st.session_state.new_df.duplicated().mean() * 100, 2),
                        samples_in_patterns,samples_not_in_patterns]
         }
 

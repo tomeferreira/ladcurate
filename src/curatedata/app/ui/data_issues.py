@@ -272,13 +272,14 @@ def _set_parameters_for_method(
                     custom_value = st.number_input(
                         "Desired Imbalance Ratio (Minority Class Count / Majority Class Count)",
                         min_value=float(round(imbal, 2) + 0.01),
-                        # Added 0.01 to ensure the custom ratio is greater than the current imbalance ratio
+                        # Added 0.01 to ensure the ratio is greater than the current imb ratio
                         value=float(1.0),
                         step=float(0.01),
                         disabled=params[param_name] != "custom",
                         key=f"{method}_custom_sampling_strategy"
                     )
-                    params[param_name] = custom_value if params[param_name] == "custom" else params[param_name]
+                    params[param_name] = custom_value if params[param_name] == "custom" \
+                                         else params[param_name]
             else:
                 params[param_name] = st.slider(
                     param_name,
@@ -303,7 +304,10 @@ def _set_parameters_for_method(
                     )
             with col2:
                 st.write("")
-                if st.checkbox(f"Set {param_name} to None", key=f"{method}_{param_name}_none_checkbox"):
+                if st.checkbox(
+                    f"Set {param_name} to None",
+                    key=f"{method}_{param_name}_none_checkbox"
+                ):
                     params[param_name] = None
 
     if st.button("Save Parameters", width="stretch"):
@@ -324,7 +328,7 @@ def _render_target_and_method_selectors(state, categorical_features):
         st.session_state.imb_target_col = categorical_features[0]
     if state["dataset"].isna().sum().sum() > 0:
         st.info("Please address missing data issues before oversampling.")
-    
+
     col1, col2 = st.columns(2)
 
     with col1:
@@ -345,7 +349,12 @@ def _render_target_and_method_selectors(state, categorical_features):
         with subcol2:
             st.write("")
             method = st.session_state.imb_method
-            if st.button("⚙️", help="Change method's parameters", key="imbalance_method_params", width="stretch"):
+            if st.button(
+                "⚙️",
+                help="Change method's parameters",
+                key="imbalance_method_params",
+                width="stretch"
+            ):
                 if method == "RandomOverSampler":
                     st.toast("No parameters available for this method!")
                 elif method in imbalance_options:
@@ -495,8 +504,9 @@ def show_missing_data(state):
             st.write("")
             if st.button(
                 "⚙️",
-                help=("Change method's parameters. Only some parameters for certain methods are currently "
-                "available, the remaining will use default values."),
+                help=("Change method's parameters. "
+                      "Only some parameters for certain methods are currently "
+                      "available, the remaining will use default values."),
                 key="imputation_method_params",
                 width="stretch"
             ):

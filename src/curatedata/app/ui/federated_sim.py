@@ -105,7 +105,9 @@ def _prettify_report(report):
                 if i == 0:
                     rows += (
                         f"<tr>"
-                        f"<td rowspan='{len(local_nodes_list)}' style='padding: 4px 12px; text-align: center; vertical-align: middle; font-weight: bold; border-right: 1px solid #ccc;'>{regional_node}</td>"
+                        f"<td rowspan='{len(local_nodes_list)}' "
+                        "style='padding: 4px 12px; text-align: center; vertical-align: middle; "
+                        f"font-weight: bold; border-right: 1px solid #ccc;'>{regional_node}</td>"
                         f"<td style='padding: 4px 12px;'>{local_node}</td>"
                         f"<td style='padding: 4px 12px;'>{('-' if local_report is None else local_report['count'])}</td>"
                         f"<td style='padding: 4px 12px;'>{('-' if local_report is None else round(local_report['percentage'], 2))}%</td>"
@@ -153,7 +155,8 @@ def _ignore_pattern_modal(pattern):
                     "type": "PATTERN_REMOVED",
                     "pattern": pattern,
                     "timestamp": str(dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
-                    "message": f"Pattern '{pattern['description']}' has been removed by the central node.",
+                    "message": 
+                        f"Pattern '{pattern['description']}' has been removed by the central node.",
                     "id": st.session_state.central_node.notification_count
                 }
             )
@@ -176,11 +179,13 @@ def _edit_pattern_modal(pattern, p_id: int):
             col["name"]: {
                 "type": col["type"],
                 "description": col["description"],
-                "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] else None
+                "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] \
+                              else None
             }
             for col in st.session_state.central_node.state["columns"]
         }
-    if "edit_pattern" not in st.session_state or p_id != st.session_state.edit_pattern.get("id", -1):
+    if "edit_pattern" not in st.session_state \
+        or p_id != st.session_state.edit_pattern.get("id", -1):
         st.session_state.edit_pattern = copy.deepcopy(pattern)
 
     st.session_state.edit_pattern["description"] = st.text_area(
@@ -212,7 +217,9 @@ def _edit_pattern_modal(pattern, p_id: int):
         if st.button("Add feature to pattern", type="secondary", width="stretch"):
             st.session_state.edit_pattern["features"][feature_to_add] = None
 
-    for i, (feature_name, feature_val) in enumerate(list(st.session_state.edit_pattern["features"].items())):
+    for i, (feature_name, feature_val) in enumerate(
+        list(st.session_state.edit_pattern["features"].items())
+    ):
         col1, col2, col3, col4 = st.columns([0.25, 0.5, 0.15, 0.1])
         with col1:
             st.write("")
@@ -247,7 +254,9 @@ def _edit_pattern_modal(pattern, p_id: int):
                     feature_val = feature_val[0]
                 elif len(feature_val) == 0:
                     feature_val = None
-            elif st.session_state.feature_info[feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
+            elif st.session_state.feature_info[feature_name]["type"] in [
+                "Continuous Real", "Continuous Integer"
+            ]:
                 subcol1, subcol2 = st.columns(2)
                 with subcol1:
                     min_val = st.number_input(
@@ -286,7 +295,8 @@ def _edit_pattern_modal(pattern, p_id: int):
                     "type": "PATTERN_EDIT",
                     "pattern": pattern,
                     "timestamp": str(dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
-                    "message": f"Pattern '{pattern['id']}' has been edited by the central node. New description: '{pattern['description']}'.",
+                    "message": f"Pattern '{pattern['id']}' has been edited by the central node. "
+                               f"New description: '{pattern['description']}'.",
                     "id": st.session_state.central_node.notification_count
                 }
             )
@@ -313,7 +323,8 @@ def _create_pattern_modal(patterns):
             col["name"]: {
                 "type": col["type"],
                 "description": col["description"],
-                "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] else None
+                "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] \
+                              else None
             }
             for col in st.session_state.central_node.state["columns"]
         }
@@ -352,7 +363,9 @@ def _create_pattern_modal(patterns):
         if st.button("Add feature to pattern", type="secondary", width="stretch"):
             st.session_state.pattern_to_add["features"][feature_to_add] = None
 
-    for i, (feature_name, feature_val) in enumerate(list(st.session_state.pattern_to_add["features"].items())):
+    for i, (feature_name, feature_val) in enumerate(
+        list(st.session_state.pattern_to_add["features"].items())
+    ):
         col1, col2, col3, col4 = st.columns([0.25, 0.5, 0.15, 0.1])
         with col1:
             st.write("")
@@ -387,7 +400,9 @@ def _create_pattern_modal(patterns):
                     feature_val = feature_val[0]
                 elif len(feature_val) == 0:
                     feature_val = None
-            elif st.session_state.feature_info[feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
+            elif st.session_state.feature_info[feature_name]["type"] in [
+                "Continuous Real", "Continuous Integer"
+            ]:
                 subcol1, subcol2 = st.columns(2)
                 with subcol1:
                     min_val = st.number_input(
@@ -429,8 +444,9 @@ def _create_pattern_modal(patterns):
                     "type": "NEW_PATTERN",
                     "origin_node": "Central node",
                     "pattern": st.session_state.pattern_to_add,
-                    "message": f"New pattern '{st.session_state.pattern_to_add['description']}' received from Central node. "
-                            "Consider reviewing and adding it to the environment if relevant.",
+                    "message": f"New pattern '{st.session_state.pattern_to_add['description']}' "
+                               "received from Central node. "
+                               "Consider reviewing and adding it to the environment if relevant.",
                     "id": st.session_state.central_node.notification_count,
                     "timestamp": str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
                 }
@@ -465,13 +481,18 @@ def _missing_pattern_modal(node, pattern, notification):
                 )
                 n_samples_to_generate = n_samples - len(sample_list)
                 if n_samples_to_generate > 0:
-                    # Since LLMs have a limit on how many samples they can gen, we generate in batches of 100
+                    # Since LLMs have a limit on context, we generate in batches
                     while len(sample_list) < n_samples:
-                        with st.spinner(f"Generating remaining samples with LLM... ({n_samples_to_generate} left)"):
+                        with st.spinner(
+                            f"Generating remaining samples with LLM... ({n_samples_to_generate} left)"
+                        ):
                             gen_samples_n = min(n_samples_to_generate, 100)
                             generated_samples = node.generate_samples(pattern, gen_samples_n)
                             n_samples_to_generate -= len(generated_samples)
-                            sample_list = pd.concat([sample_list, generated_samples], ignore_index=True)
+                            sample_list = pd.concat(
+                                [sample_list, generated_samples],
+                                ignore_index=True
+                            )
     with col2:
         if st.button(
             "Generate samples with LLM",
@@ -485,7 +506,7 @@ def _missing_pattern_modal(node, pattern, notification):
         node.state["dataset"] = pd.concat([node.state["dataset"], sample_list], ignore_index=True)
         handle_dataset_change(node.state, True, True)
 
-def _show_pattern_report(final_report: dict, regions: dict, unique_nodes: list):
+def _show_pattern_report(final_report: dict, regions: dict):
     timestamps = list(final_report.keys())
 
     # Collect patterns per timestamp
@@ -589,7 +610,8 @@ def _show_pattern_report(final_report: dict, regions: dict, unique_nodes: list):
                 for pk in ts_pattern_keys[ts]:
                     entry = node_ts_data.get(pk)
                     if entry:
-                        pct = '-' if isinstance(entry["percentage"], str) else f'{entry["percentage"]:.2f}'
+                        pct = '-' if isinstance(entry["percentage"], str) \
+                              else f'{entry["percentage"]:.2f}'
                         html += f'<td class="td-data">{entry["count"]} ({pct}%)</td>'
                     else:
                         html += '<td class="td-data">—</td>'
@@ -603,7 +625,7 @@ def _show_pattern_report(final_report: dict, regions: dict, unique_nodes: list):
             st.markdown(f"{label}: {pk}")
     st.components.v1.html(html, height=400, scrolling=True)
 
-def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict, unique_nodes: list):
+def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict):
     st.markdown("### Analysis of patterns over time")
 
     timestamps = list(final_report.keys())
@@ -654,8 +676,10 @@ def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict, un
                             data.append({
                                 "Timestamp": ts,
                                 "Node": f"{region} - {node_key}",
-                                "Count": entry["count"] if isinstance(entry["count"], int) else None,
-                                "Percentage": entry["percentage"] if isinstance(entry["count"], int) else None
+                                "Count": entry["count"] if isinstance(entry["count"], int) \
+                                         else None,
+                                "Percentage": entry["percentage"] if \
+                                              isinstance(entry["count"], int) else None
                             })
                         else:
                             data.append({
@@ -727,8 +751,10 @@ def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, uniqu
                                     data.append({
                                         "Timestamp": ts,
                                         "Pattern": pattern_number_map[pk],
-                                        "Count": entry["count"] if isinstance(entry["count"], int) else None,
-                                        "Percentage": entry["percentage"] if isinstance(entry["count"], int) else None
+                                        "Count": entry["count"] if isinstance(entry["count"], int) \
+                                                 else None,
+                                        "Percentage": entry["percentage"] if \
+                                                      isinstance(entry["count"], int) else None
                                     })
                                 else:
                                     data.append({
@@ -791,7 +817,9 @@ def show_notifications(node, is_central=False):
                             st.markdown("❌")
 
                     with text_col:
-                        time_subcol, message_subcol, ignore_col, accept_col = st.columns([0.1, 0.7, 0.1, 0.1])
+                        time_subcol, message_subcol, ignore_col, accept_col = st.columns(
+                            [0.1, 0.7, 0.1, 0.1]
+                        )
 
                         with time_subcol:
                             st.markdown(
@@ -824,9 +852,15 @@ def show_notifications(node, is_central=False):
                                 width="stretch"
                             ):
                                 if notification["type"] == "MISSING_PATTERN":
-                                    _missing_pattern_modal(node, notification["pattern"], notification)
+                                    _missing_pattern_modal(
+                                        node,
+                                        notification["pattern"],
+                                        notification
+                                    )
                                 if notification["type"] == "NEW_PATTERN":
-                                    node.state["llm_patterns"]["patterns"].append(notification["pattern"])
+                                    node.state["llm_patterns"]["patterns"].append(
+                                        notification["pattern"]
+                                    )
                                     node.state["notifications"].remove(notification)
                                     if is_central:
                                         node.send_notification_to_all_nodes(notification)
@@ -836,7 +870,10 @@ def show_notifications(node, is_central=False):
                                     st.rerun()
                                 if notification["type"] == "PATTERN_EDIT":
                                     pattern = next(
-                                        (p for p in node.state["llm_patterns"]["patterns"] if p["id"] == notification["pattern"]["id"]),
+                                        (
+                                            p for p in node.state["llm_patterns"]["patterns"] \
+                                                if p["id"] == notification["pattern"]["id"]
+                                        ),
                                         None
                                     )
                                     if pattern is not None:
@@ -852,7 +889,10 @@ def show_notifications(node, is_central=False):
                                         st.rerun()
                                 if notification["type"] == "PATTERN_REMOVED":
                                     pattern = next(
-                                        (p for p in node.state["llm_patterns"]["patterns"] if p["id"] == notification["pattern"]["id"]),
+                                        (
+                                            p for p in node.state["llm_patterns"]["patterns"] \
+                                                if p["id"] == notification["pattern"]["id"]
+                                        ),
                                         None
                                     )
                                     if pattern is not None:
@@ -973,7 +1013,8 @@ def show_federated_sim():
                     help="Upload a JSON file to update the data card with its contents.\n" +
                         "The JSON should follow the same structure as the one " + 
                         "exported from the data card page. " +
-                        "Fields such as data statistics will be updated to reflect the current dataset."
+                        "Fields such as data statistics will be updated " + 
+                        "to reflect the current dataset."
                 )
 
                 if card is not None and st.session_state.get("last_uploaded_card") != card.file_id:
@@ -1058,7 +1099,9 @@ def show_federated_sim():
                     st.header("General Overview")
 
                     general_data = {
-                        "Metric": ["Nº of Regional Nodes", "Nº of Local Nodes", "Nº of Empty Local Nodes"],
+                        "Metric": [
+                            "Nº of Regional Nodes", "Nº of Local Nodes", "Nº of Empty Local Nodes"
+                        ],
                         "Value": [
                             len(st.session_state.central_node.regional_nodes),
                             sum(
@@ -1177,9 +1220,9 @@ def show_federated_sim():
                                             "percentage": '-' if local_nodes[local_node] is None else local_nodes[local_node]["percentage"]
                                         }
                     # ── Derive structure ──────────────────────────────────────────────────────
-                    _show_pattern_report(final_report, regions, unique_nodes)
+                    _show_pattern_report(final_report, regions)
 
-                    _show_pattern_report_graph_per_pattern(final_report, regions, unique_nodes)
+                    _show_pattern_report_graph_per_pattern(final_report, regions)
 
                     _show_pattern_report_graph_per_node(final_report, regions, unique_nodes)
 
@@ -1202,16 +1245,24 @@ def show_federated_sim():
                                 if local_info["count"] == 0:
                                     pattern_aux = pattern_info.copy()
                                     pattern_aux["description"] = pattern
-                                    num_samples = _get_average_samples_for_pattern(pattern_info["nodes"])
+                                    num_samples = _get_average_samples_for_pattern(
+                                        pattern_info["nodes"]
+                                    )
                                     if num_samples > 0:
                                         notification = {
                                             "type": "MISSING_PATTERN",
                                             "pattern": pattern_aux,
                                             "occurrence": pattern_info["occurrence"],
-                                            "message": f"The pattern '{pattern}' has not been found in your local dataset. " +
-                                                    f"Do you wish to fill this gap with {num_samples} samples?",
+                                            "message": f"The pattern '{pattern}' has not been "
+                                                       "found in your local dataset. Do you wish "
+                                                       f"to fill this gap with {num_samples} "
+                                                       "samples?",
                                             "num_samples": num_samples,
-                                            "timestamp": str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")),
+                                            "timestamp": str(
+                                                dt.datetime.now(
+                                                    dt.timezone.utc
+                                                ).strftime("%Y-%m-%d %H:%M:%S")
+                                            ),
                                             "id": st.session_state.central_node.notification_count
                                         }
                                         st.session_state.central_node.send_notification_to_node(
@@ -1224,8 +1275,10 @@ def show_federated_sim():
                                     else:
                                         st.session_state.pending_toast.append(
                                             {
-                                                "text": f"The pattern '{pattern}' has not been found in your local nodes, " +
-                                                        "so no samples size estimation can be made, and local nodes will not be notified.",
+                                                "text": f"The pattern '{pattern}' has not been "
+                                                        "found in your local nodes, so no samples "
+                                                        "size estimation can be made, and local "
+                                                        "nodes will not be notified.",
                                                 "icon": "⚠️"
                                             }
                                         )
@@ -1240,7 +1293,8 @@ def show_federated_sim():
                     else:
                         st.session_state.pending_toast.append(
                             {
-                                "text": "No missing patterns found in local nodes, so no notifications sent.",
+                                "text": "No missing patterns found in local nodes, "
+                                        "so no notifications sent.",
                                 "icon": "✅"
                             }
                         )
@@ -1252,7 +1306,8 @@ def show_federated_sim():
                 dataset_name_temp = st.text_input(
                     "Problem / Dataset Name",
                     value=st.session_state.central_node.state.get("dataset_name", ""),
-                    placeholder="What is the problem or dataset that this simulation will be based on?"
+                    placeholder="What is the problem or dataset that "
+                                "this simulation will be based on?"
                 )
 
                 context_temp = st.text_area(
@@ -1292,8 +1347,9 @@ def show_federated_sim():
                                 col["categories"] = st.text_input(
                                     "Feature Categories",
                                     value=col.get("categories", ""),
-                                    placeholder="List the categories for this feature strictly following the format: "
-                                                "category1-description1, category2-description2, ...",
+                                    placeholder="List the categories for this feature strictly "
+                                                "following the format: "
+                                                "category1-description1, category2-...",
                                     key=f"feature_cats_{col['id']}"
                                 )
 
@@ -1301,7 +1357,9 @@ def show_federated_sim():
                     st.session_state.central_node.state["dataset_name"] = dataset_name_temp
                     st.session_state.central_node.state["context"] = context_temp
                     st.session_state.central_node.state["columns"] = columns
-                    #### Temp, deveria enviar uma notificação para os locais, e estes poderiam, ou não, aceitar
+                    #### Temp,
+                    #### deveria enviar uma notificação para os locais,
+                    #### e estes poderiam, ou não, aceitar
                     st.session_state.central_node.update_shared()
                     ####
                     st.session_state.pending_toast.append(
@@ -1355,7 +1413,11 @@ def show_federated_sim():
                 col1.header("Data patterns")
                 with col2:
                     st.write("")
-                    if st.button("Generate extra patterns with LLM", type="secondary", width="stretch"):
+                    if st.button(
+                        "Generate extra patterns with LLM",
+                        type="secondary",
+                        width="stretch"
+                    ):
                         generate_extra_patterns()
                 if "llm_patterns" not in st.session_state.central_node.state:
                     with st.spinner("Getting expected patterns..."):
@@ -1414,13 +1476,16 @@ def show_federated_sim():
                             ):
                                 _edit_pattern_modal(pattern, pattern["id"])
                 if st.button("Add Pattern", type="primary", width="stretch"):
-                    _create_pattern_modal(st.session_state.central_node.state["llm_patterns"]["patterns"])
+                    _create_pattern_modal(
+                        st.session_state.central_node.state["llm_patterns"]["patterns"]
+                    )
 
             with tab_report:
                 col1, col2 = st.columns([0.9, 0.1])
                 col1.header("Report")
                 with col2:
-                    report = st.session_state.final_report if "final_report" in st.session_state else None
+                    report = st.session_state.final_report if \
+                        "final_report" in st.session_state else None
                     st.write("")
                     if report is not None:
                         st.download_button(
@@ -1429,7 +1494,6 @@ def show_federated_sim():
                             file_name=f"{st.session_state.central_node.state['dataset_name']}_report.html",
                             mime="text/html"
                         )
-                    
 
                 with st.spinner("Generating report..."):
                     report = st.session_state.central_node.get_patterns_report()

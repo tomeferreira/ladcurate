@@ -60,7 +60,7 @@ def create_samples_modal(state, pattern: dict, node=None):
                 state["generated_samples"] = sample_list
                 if len(sample_list) < num_samples:
                     log.info(
-                        "Neighbour samples found (%d) are less than requested (%d). Will generate remaining samples with LLM.", 
+                        "Neighbour samples found (%d) are less than requested (%d). Will generate remaining samples with LLM.",
                         len(sample_list), num_samples
                     )
                     ss.modal_num_samples = num_samples - len(sample_list)

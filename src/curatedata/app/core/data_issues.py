@@ -59,9 +59,18 @@ def impute_missing_values(
         method = IterativeImputer()
         method.set_params(**params)
     elif imputation_method == "missForest":
-        random_forest_params = {k: v for k, v in params.items() if k in ["n_estimators", "max_depth", "min_samples_leaf"]}
+        random_forest_params = {
+            k: v for k, v in params.items() if k in [
+                "n_estimators",
+                "max_depth",
+                "min_samples_leaf"
+            ]
+        }
         remaining_params = {k: v for k, v in params.items() if k not in random_forest_params}
-        method = IterativeImputer(estimator=RandomForestRegressor(n_jobs=N_JOBS, **random_forest_params), **remaining_params)
+        method = IterativeImputer(
+            estimator=RandomForestRegressor(n_jobs=N_JOBS, **random_forest_params),
+            **remaining_params
+        )
     elif imputation_method == "KNN":
         method = KNNImputer()
         method.set_params(**params)
@@ -103,7 +112,10 @@ def impute_missing_values(
                     .astype(object)
                 )
 
-    imputed_df_aux[features_to_impute] = apply_types(imputed_df_aux[features_to_impute], dtypes_to_cast)
+    imputed_df_aux[features_to_impute] = apply_types(
+        imputed_df_aux[features_to_impute],
+        dtypes_to_cast
+    )
 
     imputed_df = df.copy()
     imputed_df[features_to_impute] = imputed_df_aux[features_to_impute]
@@ -180,7 +192,13 @@ def oversample_data(
         x = df_encoded.drop(columns=[target_column])
         y = df_encoded[target_column]
         if oversampling_method == "SMOTE-ENN":
-            enn_pars = {k: v for k, v in params.items() if k in ["sampling_strategy","n_neighbors", "kind_sel"]}
+            enn_pars = {
+                k: v for k, v in params.items() if k in [
+                    "sampling_strategy",
+                    "n_neighbors",
+                    "kind_sel"
+                ]
+            }
             method = SMOTEENN(
                 smote=SMOTE(**smote_pars),
                 enn=EditedNearestNeighbours(**enn_pars)
@@ -238,7 +256,9 @@ def fill_transformation_for_card(
         state = st.session_state
     ):
     if transformation_name not in state["card_json"]["transformations"]["synopsis"]["types_applied"]:
-        state["card_json"]["transformations"]["synopsis"]["types_applied"].append(transformation_name)
+        state["card_json"]["transformations"]["synopsis"]["types_applied"].append(
+            transformation_name
+        )
         if "transformation_type_options" not in state:
             state["transformation_type_options"] = []
         if transformation_name not in state["transformation_type_options"]:
@@ -254,7 +274,11 @@ def fill_transformation_for_card(
 
     if fields_transformed is not None:
         for field in fields_transformed:
-            state["card_json"]["transformations"]["breakdown"][transformation_key]["fields"].append({"name": field, "count":""})
+            state["card_json"]["transformations"]["breakdown"][transformation_key]["fields"].append(
+                {"name": field, "count":""}
+            )
     if method_used is not None:
-        state["card_json"]["transformations"]["breakdown"][transformation_key]["methods"]["platforms"].append({"name": method_used, "description":""})
+        state["card_json"]["transformations"]["breakdown"][transformation_key]["methods"]["platforms"].append(
+            {"name": method_used, "description":""}
+        )
 

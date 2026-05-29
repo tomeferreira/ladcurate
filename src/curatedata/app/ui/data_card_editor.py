@@ -260,7 +260,8 @@ def _show_collection_section(state, collection):
                 freq = st.selectbox(
                     "Update Frequency for Collected Data",
                     options=state["update_frequencies"],
-                    index=state["update_frequencies"].index(method["update_frequency"]) if method["update_frequency"] in state["update_frequencies"] else 0,
+                    index=state["update_frequencies"].index(method["update_frequency"]) if \
+                          method["update_frequency"] in state["update_frequencies"] else 0,
                     key=f"prov_method_freq_{i}"
                 )
                 method["update_frequency"] = freq
@@ -354,7 +355,7 @@ def _show_collection_section(state, collection):
                 "**Dynamic:** Data is updated regularly from single or multiple sources.",
                 "**Others:** Please specify"
             ]
-        
+
         for v in collection["cadence"]:
             if v not in state.cadence_options:
                 state.cadence_options.append(v)
@@ -962,8 +963,13 @@ def _show_use_with_other_data(state, data):
                         if st.button("Remove", key=f"use_other_unsafe_remove_{i}"):
                             data["known_unsafe_datasets_or_types"].pop(i)
                             st.rerun()
-            if st.button("+ Add Known Unsafe Dataset or Type", key="data_editor_use_other_unsafe_add"):
-                data["known_unsafe_datasets_or_types"].append({"dataset_or_type": "", "summary": ""})
+            if st.button(
+                "+ Add Known Unsafe Dataset or Type",
+                key="data_editor_use_other_unsafe_add"
+            ):
+                data["known_unsafe_datasets_or_types"].append(
+                    {"dataset_or_type": "", "summary": ""}
+                )
                 st.rerun()
 
         with st.expander("Limitation(s) and Recommendation(s)", expanded=True):
@@ -995,7 +1001,10 @@ def _show_use_with_other_data(state, data):
                     if st.button("Remove", key=f"use_other_limitation_remove_{i}"):
                         data["limitations_and_recommendations"]["list"].pop(i)
                         st.rerun()
-            if st.button("+ Add Limitation and Recommendation", key="data_editor_use_other_limitation_add"):
+            if st.button(
+                "+ Add Limitation and Recommendation",
+                key="data_editor_use_other_limitation_add"
+            ):
                 data["limitations_and_recommendations"]["list"].append(
                     {"limitation": "", "summary_recommendation": ""}
                 )
@@ -1154,7 +1163,10 @@ def _show_forking_and_sampling(state, data):
                     if st.button("Remove", key=f"use_other_forking_limitation_remove_{i}"):
                         data["limitations_and_recommendations"]["list"].pop(i)
                         st.rerun()
-            if st.button("+ Add Limitation and Recommendation", key="data_editor_use_other_forking_limitation_add"):
+            if st.button(
+                "+ Add Limitation and Recommendation",
+                key="data_editor_use_other_forking_limitation_add"
+            ):
                 data["limitations_and_recommendations"]["list"].append(
                     {"limitation": "", "summary_recommendation": ""}
                 )
@@ -1324,7 +1336,8 @@ def _show_use_in_ml_or_ai_systems(state, data):
                 key=f"known_correlation_extended_use_{i}_impact_on_use"
             )
             correlation["risks_from_correlation"] = st.text_area(
-                "Risks from correlation - Summarize here. Include recommended mitigative steps if available.",
+                "Risks from correlation - Summarize here. "
+                "Include recommended mitigative steps if available.",
                 value=correlation["risks_from_correlation"],
                 key=f"known_correlation_extended_use_{i}_risks_from_correlation"
             )
@@ -1344,9 +1357,13 @@ def _show_use_in_ml_or_ai_systems(state, data):
                 )
                 data["known_correlations"].pop(i)
                 st.rerun()
-        if st.button("+ Add Known Correlation", key="data_editor_known_correlation_extended_use_add"):
+        if st.button(
+            "+ Add Known Correlation",
+            key="data_editor_known_correlation_extended_use_add"
+        ):
             data["known_correlations"].append(
-                {"fields": ["", ""], "description": "", "impact_on_dataset_use": "", "risks_from_correlation":"", "notes": ""}
+                {"fields": ["", ""], "description": "",
+                 "impact_on_dataset_use": "", "risks_from_correlation":"", "notes": ""}
             )
             st.rerun()
 
@@ -1637,7 +1654,8 @@ def show_authorship_tab(state):
                 options.append(industry)
 
         selected_industries = st.multiselect(
-            "Select **all applicable** industry types to which the publishing organizations belong:",
+            "Select **all applicable** industry types "
+            "to which the publishing organizations belong:",
             options=options,
             default=state["card_json"]["authorship"]["publishers"].get("industry_types", [])
         )
@@ -1717,7 +1735,8 @@ def show_authorship_tab(state):
     with st.expander("Team(s)", expanded=True):
 
         teams = st.text_input(
-            "Provide the names of the groups or team(s) that own the dataset (separated with a ';')",
+            "Provide the names of the groups or team(s) "
+            "that own the dataset (separated with a ';')",
             value="; ".join(
                 publisher
                 for publisher in state["card_json"]["authorship"]["dataset_owners"].get(
@@ -1832,7 +1851,8 @@ def show_authorship_tab(state):
         institutions = st.text_input(
             "Provide the names of the funding institution(s) (separated with a ';')",
             value="; ".join(
-                institution for institution in state["card_json"]["authorship"]["funding_sources"].get(
+                institution for institution \
+                in state["card_json"]["authorship"]["funding_sources"].get(
                     "institutions",
                     ""
                 )
@@ -1979,7 +1999,7 @@ def show_dataset_overview_tab(state):
                 "Children's Data",
                 "None"
             ]
-        
+
         for v in card_sensitivity["sensitivity_types"]:
             if v not in state.sensitivity_options:
                 state.sensitivity_options.append(v)
@@ -2331,7 +2351,7 @@ def show_example_of_data_points_tab(state):
             ]
 
         current_value = state["card_json"]["example_of_data_points"]["primary_data_modality"]
-        
+
         if current_value not in state["data_modality_options"]:
             state["data_modality_options"].append(current_value)
 
@@ -2965,7 +2985,10 @@ def show_access_retention_wipeout_tab(state):
                 log.info("[Data Card Editor] Removing acceptable means of deletion: %s", means)
                 card_wipeout["acceptable_means_of_deletion"].pop(i)
                 st.rerun()
-        if st.button("+ Add Acceptable Means of Deletion", key="data_editor_acceptable_means_of_deletion_add"):
+        if st.button(
+            "+ Add Acceptable Means of Deletion",
+            key="data_editor_acceptable_means_of_deletion_add"
+        ):
             card_wipeout["acceptable_means_of_deletion"].append("")
             st.rerun()
 
@@ -2986,7 +3009,10 @@ def show_access_retention_wipeout_tab(state):
                 log.info("[Data Card Editor] Removing post-deletion obligation: %s", obligation)
                 sequence_of_obligations.pop(i)
                 st.rerun()
-        if st.button("+ Add Post-Deletion Obligation", key="data_editor_post_deletion_obligation_add"):
+        if st.button(
+            "+ Add Post-Deletion Obligation",
+            key="data_editor_post_deletion_obligation_add"
+        ):
             sequence_of_obligations.append("")
             st.rerun()
 
@@ -3315,7 +3341,7 @@ def show_human_and_other_sensitive_attributes_tab(state):
             )
             show_notes(
                 correlation,
-                ("Use additional notes to capture any other relevant information or considerations."),
+                "Use additional notes to capture any other relevant information or considerations.",
                 key=f"known_correlation_{i}_notes"
             )
             if st.button(
@@ -3409,7 +3435,7 @@ def show_human_and_other_sensitive_attributes_tab(state):
                 )
                 card_human_and_other_sensitive_attributes["risks_and_mitigations"].pop(i)
                 st.rerun()
-            
+
         if st.button(
             "+ Add Risk and Mitigation Entry",
             key="data_editor_risk_and_mitigation_add"
@@ -3467,7 +3493,7 @@ def show_transformations_tab(state):
                 "Converting Data Types", "Data Aggregation", "Dimensionality Reduction",
                 "Joining Input Sources", "Redaction or Anonymization"
             ]
-        
+
         for v in card_transformations["synopsis"]["types_applied"]:
             if v not in state.transformation_type_options:
                 state.transformation_type_options.append(v)
@@ -4180,7 +4206,8 @@ def show_validation_types_tab(state):
                 )
             if st.button("+ Add Validation Breakdown", key="data_editor_validation_breakdown_add"):
                 card_validation_types["breakdowns"].append(
-                    {"validation_type": "", "n_data_points_validated": "", "fields_validated": [], "caption": "" }
+                    {"validation_type": "", "n_data_points_validated": "",
+                     "fields_validated": [], "caption": "" }
                 )
                 st.rerun()
 
@@ -4243,7 +4270,10 @@ def show_validation_types_tab(state):
                     )
                     card_validation_types["description"].pop(i)
                     st.rerun()
-            if st.button("+ Add Validation Description", key="data_editor_validation_description_add"):
+            if st.button(
+                "+ Add Validation Description",
+                key="data_editor_validation_description_add"
+            ):
                 card_validation_types["description"].append(
                     {
                         "validation_type": "",
@@ -4266,7 +4296,9 @@ def show_validation_types_tab(state):
         with st.container(border=True):
             st.markdown("Provide characteristics of the validator pool(s). Use additional "
                         "notes to capture any other relevant information or considerations.")
-            for i, characteristics in enumerate(card_description_of_human_validators["characteristics"]):
+            for i, characteristics in enumerate(
+                card_description_of_human_validators["characteristics"]
+            ):
                 characteristics["validation_type"] = st.text_input(
                     "Validation Type for Human Validators",
                     value=characteristics["validation_type"],
@@ -4297,14 +4329,20 @@ def show_validation_types_tab(state):
                     value=characteristics["expertise_required"],
                     key=f"human_validators_characteristics_expertise_required_input_{i}"
                 )
-                if st.button("Remove Characteristic", key=f"human_validators_characteristics_remove_{i}"):
+                if st.button(
+                    "Remove Characteristic",
+                    key=f"human_validators_characteristics_remove_{i}"
+                ):
                     log.info(
                         "[Data Card Editor] Removing human validator characteristic: %s",
                         characteristics
                     )
                     card_description_of_human_validators["characteristics"].pop(i)
                     st.rerun()
-            if st.button("+ Add Characteristic", key="data_editor_human_validators_characteristics_add"):
+            if st.button(
+                "+ Add Characteristic",
+                key="data_editor_human_validators_characteristics_add"
+            ):
                 card_description_of_human_validators["characteristics"].append(
                     {
                         "validation_type": "",
@@ -4457,7 +4495,9 @@ def show_sampling_methods_tab(state):
                 width="stretch",
                 hide_index=True
             )
-            card_sampling_methods["characteristics"][i] = dict(zip(edited_df["Field"], edited_df["Value"]))
+            card_sampling_methods["characteristics"][i] = dict(
+                zip(edited_df["Field"], edited_df["Value"])
+            )
 
             if st.button("Remove", key=f"sampling_method_characteristic_remove_{i}"):
                 log.info(
@@ -4783,7 +4823,10 @@ def show_known_applications_benchmarks_tab(state):
                 )
                 card_known_applications_benchmarks["expected_performance_and_caveats"].pop(i)
                 st.rerun()
-        if st.button("+ Add Expected Performance and Known Caveats", key="data_editor_performance_add"):
+        if st.button(
+            "+ Add Expected Performance and Known Caveats",
+            key="data_editor_performance_add"
+        ):
             card_known_applications_benchmarks["expected_performance_and_caveats"].append(
                 {
                     "model_name":"",
@@ -4893,7 +4936,12 @@ def show_data_card_editor(state = st.session_state):
     with col2:
         st.write("")
         st.write("")
-        st.button("Card Filler Agent", on_click=card_filler_agent_dialog, kwargs={"state": state}, key="card_filler_agent_button")
+        st.button(
+            "Card Filler Agent",
+            on_click=card_filler_agent_dialog,
+            kwargs={"state": state},
+            key="card_filler_agent_button"
+        )
     (summary_tab, authorship_tab, dataset_overview_tab, example_of_data_points_tab,
         motivations_intentions_tab, access_retention_wipeout_tab, provenance_tab,
         human_and_other_sensitive_attributes_tab, extended_use_tab, transformations_tab,

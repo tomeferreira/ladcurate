@@ -109,7 +109,10 @@ def generate_extra_patterns():
             if "llm_patterns" not in st.session_state.central_node.state:
                 st.session_state.central_node.state["llm_patterns"] = {"patterns": []}
             last_p_id = max(
-                [p.get("id", -1) for p in st.session_state.central_node.state["llm_patterns"]["patterns"]],
+                [
+                    p.get("id", -1) for p in \
+                    st.session_state.central_node.state["llm_patterns"]["patterns"]
+                ],
                 default=-1
             )
             for i, pattern in enumerate(st.session_state.new_patterns["patterns"]):
@@ -123,10 +126,13 @@ def generate_extra_patterns():
                         "type": "NEW_PATTERN",
                         "origin_node": "Central node",
                         "pattern": pattern,
-                        "message": f"New pattern '{pattern['description']}' received from Central node. "
+                        "message": f"New pattern '{pattern['description']}' "
+                                "received from Central node. "
                                 "Consider reviewing and adding it to the environment if relevant.",
                         "id": st.session_state.central_node.notification_count,
-                        "timestamp": str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
+                        "timestamp": str(
+                            dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                        )
                     }
                 )
                 st.session_state.central_node.notification_count += 1
@@ -257,7 +263,8 @@ class LocalNode:
         dictionary["state"].pop("card", None)
         dictionary["state"].pop("report", None)
         dataset = dictionary["state"].get("dataset")
-        dictionary["state"]["dataset"] = dataset.to_dict(orient="records") if dataset is not None else None
+        dictionary["state"]["dataset"] = dataset.to_dict(orient="records") \
+                                         if dataset is not None else None
         return dictionary
 
     @typechecked
@@ -265,7 +272,9 @@ class LocalNode:
         self.name = data["name"]
         self.id = data["id"]
         self.state = data["state"]
-        self.state["dataset"] = pd.DataFrame(self.state["dataset"]) if self.state["dataset"] is not None else None
+        self.state["dataset"] = pd.DataFrame(
+            self.state["dataset"]
+        ) if self.state["dataset"] is not None else None
 
 class RegionalNode:
     """
@@ -426,12 +435,16 @@ class RegionalNode:
 
         if len(samples) < 30:
             self.parent.state["general_logger"].log.info(
-                f"Not enough samples to calculate statistics for pattern '{pattern['description']}' in "
+                "Not enough samples to calculate statistics "
+                f"for pattern '{pattern['description']}' in "
                 f"{self.name}. Available samples: {len(samples)}"
             )
         else:
             features = self.state["columns"].keys()
-            numeric_features = [name for name, info in self.state["columns"].items() if info["type"] in ["Continuous Integer", "Continuous Real"]]
+            numeric_features = [
+                name for name, info in self.state["columns"].items() \
+                if info["type"] in ["Continuous Integer", "Continuous Real"]
+            ]
             for feature in features:
                 if feature in samples.columns:
                     if feature in [f["name"] for f in numeric_features]:
@@ -584,7 +597,8 @@ class CentralNode:
             col["name"]: {
                 "type": col["type"],
                 "description": col["description"],
-                "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] else None
+                "categories": col["categories"] if col["type"] in ["Categorical", "Binary"] \
+                    else None
             }
             for col in self.state["columns"]
         }
@@ -646,10 +660,13 @@ class CentralNode:
                         "type": "NEW_PATTERN",
                         "origin_node": origin_node,
                         "pattern": pattern,
-                        "message": f"New pattern '{pattern['description']}' received from {origin_node}. "
+                        "message": f"New pattern '{pattern['description']}' "
+                                f"received from {origin_node}. "
                                 "Consider reviewing and adding it to the environment if relevant.",
                         "id": self.notification_count,
-                        "timestamp": str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
+                        "timestamp": str(
+                            dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                        )
                     }
                 )
                 self.notification_count += 1

@@ -15,7 +15,8 @@ from components.create_samples_modal import create_samples_modal
 from components.patterns import get_patterns_html
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 from src.curatedata.llm.prompt_problems import get_data_problems
-from src.curatedata.utils.helpers import get_numeric_features, load_config, sort_patterns_by_occurrence
+from src.curatedata.utils.helpers import (get_numeric_features, load_config,
+                                          sort_patterns_by_occurrence)
 from src.curatedata.plotting.patterns import plot_pattern_ranges
 from src.curatedata.app.helpers import handle_dataset_change
 from src.curatedata.llm.prompt_context import get_context_patterns
@@ -74,7 +75,9 @@ def _create_pattern_modal(state, patterns:list):
         if st.button("Add feature to pattern", type="secondary", width="stretch"):
             st.session_state.pattern_to_add["features"][feature_to_add] = None
 
-    for i, (feature_name, feature_val) in enumerate(list(st.session_state.pattern_to_add["features"].items())):
+    for i, (feature_name, feature_val) in enumerate(
+        list(st.session_state.pattern_to_add["features"].items())
+    ):
         col1, col2, col3, col4 = st.columns([0.25, 0.5, 0.15, 0.1])
         with col1:
             st.write("")
@@ -109,7 +112,9 @@ def _create_pattern_modal(state, patterns:list):
                     feature_val = feature_val[0]
                 elif len(feature_val) == 0:
                     feature_val = None
-            elif state["columns"][feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
+            elif state["columns"][feature_name]["type"] in [
+                "Continuous Real", "Continuous Integer"
+            ]:
                 subcol1, subcol2 = st.columns(2)
                 with subcol1:
                     min_val = st.number_input(
@@ -156,8 +161,13 @@ def _create_pattern_modal(state, patterns:list):
 
 @st.dialog("Edit Pattern", width='medium')
 def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
-    if "edit_pattern" not in st.session_state or p_id != st.session_state.edit_pattern.get("id", -1):
-        actual_pattern = next((p for p in st.session_state["llm_patterns"]["patterns"] if p["description"] == pattern["description"]), None)
+    if "edit_pattern" not in st.session_state \
+        or p_id != st.session_state.edit_pattern.get("id", -1):
+        actual_pattern = next(
+            (p for p in st.session_state["llm_patterns"]["patterns"] \
+             if p["description"] == pattern["description"]),
+            None
+        )
         st.session_state.edit_pattern = copy.deepcopy(actual_pattern)
     st.session_state.edit_pattern["description"] = st.text_area(
         "Pattern Description",
@@ -188,7 +198,9 @@ def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
         if st.button("Add feature to pattern", type="secondary", width="stretch"):
             st.session_state.edit_pattern["features"][feature_to_add] = None
 
-    for i, (feature_name, feature_val) in enumerate(list(st.session_state.edit_pattern["features"].items())):
+    for i, (feature_name, feature_val) in enumerate(
+        list(st.session_state.edit_pattern["features"].items())
+    ):
         col1, col2, col3, col4 = st.columns([0.25, 0.5, 0.15, 0.1])
         with col1:
             st.write("")
@@ -223,7 +235,9 @@ def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
                     feature_val = feature_val[0]
                 elif len(feature_val) == 0:
                     feature_val = None
-            elif state["columns"][feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
+            elif state["columns"][feature_name]["type"] in [
+                "Continuous Real", "Continuous Integer"
+            ]:
                 subcol1, subcol2 = st.columns(2)
                 with subcol1:
                     min_val = st.number_input(
@@ -315,7 +329,9 @@ def _delete_undetected_pattern(
                 if feature_values is None:
                     mask &= state["dataset"][feature_name].isna()
                 elif isinstance(feature_values, list):
-                    mask &= state["dataset"][feature_name].astype(str).isin([str(v) for v in feature_values])
+                    mask &= state["dataset"][feature_name].astype(str).isin(
+                        [str(v) for v in feature_values]
+                    )
                 elif isinstance(feature_values, dict) \
                     and "min" in feature_values and "max" in feature_values:
                     mask = mask & (
@@ -391,7 +407,9 @@ def _delete_pattern(
                 if feature_values is None:
                     mask &= state["dataset"][feature_name].isna()
                 elif isinstance(feature_values, list):
-                    mask &= state["dataset"][feature_name].astype(str).isin([str(v) for v in feature_values])
+                    mask &= state["dataset"][feature_name].astype(str).isin(
+                        [str(v) for v in feature_values]
+                    )
                 elif isinstance(feature_values, dict) \
                     and "min" in feature_values and "max" in feature_values:
                     mask = mask & (
@@ -435,7 +453,9 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
         for pattern in group:
             with st.expander(pattern["description"], expanded=True):
 
-                html_col, btn_col1, btn_col2, btn_col3, btn_col4 = st.columns([0.6, 0.1, 0.1, 0.1, 0.1])
+                html_col, btn_col1, btn_col2, btn_col3, btn_col4 = st.columns(
+                    [0.6, 0.1, 0.1, 0.1, 0.1]
+                )
                 with btn_col1:
                     if node is None:
                         if st.button(
@@ -483,7 +503,10 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                                 p_id=pattern.get("id", -1)
                             )
                 with html_col:
-                    st.markdown(get_patterns_html(pattern, after_search=True), unsafe_allow_html=True)
+                    st.markdown(
+                        get_patterns_html(pattern, after_search=True),
+                        unsafe_allow_html=True
+                    )
 
                 counter+=1
 
@@ -925,7 +948,7 @@ def render_patterns(state, node = None):
                 pattern["id"] = p_id
                 p_id += 1
             state["llm_patterns"] = llm_patterns
-                
+
             state["context_report"] = context_report
             log.info("[Data Profiling] Context pattern generation completed")
 
@@ -948,7 +971,11 @@ def render_patterns(state, node = None):
             "params": {"min_cluster_size": int(state["dataset"].shape[0]*0.05)}
         }
 
-    if st.button("Change detection method / parameters", key="change_method_button", width="stretch"):
+    if st.button(
+        "Change detection method / parameters",
+        key="change_method_button",
+        width="stretch"
+    ):
         _undetected_pattern_config_modal(state)
 
     if "undetected_patterns" not in state:
@@ -1014,7 +1041,8 @@ def render_patterns(state, node = None):
     ):
         p_id = max([p.get("id", -1) for p in state["llm_patterns"]["patterns"]]+[-1]) + 1
         for pattern in save_patterns:
-            if pattern["description"] in [p["description"] for p in state["llm_patterns"]["patterns"]]:
+            if pattern["description"] in [p["description"] \
+               for p in state["llm_patterns"]["patterns"]]:
                 continue
             aux_pattern = {
                 "description": pattern["description"],
