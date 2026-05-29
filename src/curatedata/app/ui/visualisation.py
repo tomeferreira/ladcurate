@@ -13,12 +13,12 @@ from src.curatedata.utils.helpers import get_numeric_features, get_categorical_f
 
 log = logging.getLogger("streamlit_app")
 
-def show_visualisation():
+def show_visualisation(state = st.session_state):
     st.title("Visualisation")
     st.markdown("### Custom Visualisation")
 
-    numeric_cols = get_numeric_features(st.session_state.df, dtype=st.session_state.columns)
-    categorical_cols = get_categorical_features(st.session_state.df, dtype=st.session_state.columns)
+    numeric_cols = get_numeric_features(state["dataset"], dtype=state["columns"])
+    categorical_cols = get_categorical_features(state["dataset"], dtype=state["columns"])
 
     plot_type = st.selectbox("Plot Type", ["Scatter Plot", "Histogram", "Box Plot", "Bar Chart"])
 
@@ -31,7 +31,7 @@ def show_visualisation():
         y = c2.selectbox("Y", numeric_cols, index=min(1, len(numeric_cols) - 1))
         color = c3.selectbox("Color by", ["None"] + categorical_cols)
         fig = create_scatter(
-            st.session_state.df,
+            state["dataset"],
             x,
             y,
             color if color != "None" else None
@@ -43,7 +43,7 @@ def show_visualisation():
         col = c1.selectbox("Column", numeric_cols)
         color = c2.selectbox("Color by", ["None"] + categorical_cols)
         fig = create_histogram(
-            st.session_state.df,
+            state["dataset"],
             col,
             color if color != "None" else None
         )
@@ -54,7 +54,7 @@ def show_visualisation():
         col = c1.selectbox("Column", numeric_cols)
         group = c2.selectbox("Group by", ["None"] + categorical_cols)
         fig = create_box(
-            st.session_state.df,
+            state["dataset"],
             col,
             group if group != "None" else None
         )
@@ -65,7 +65,7 @@ def show_visualisation():
             st.warning("No categorical columns available for Bar Chart.")
             return
         col = st.selectbox("Column", categorical_cols)
-        fig = create_bar(st.session_state.df, col)
+        fig = create_bar(state["dataset"], col)
 
     if fig:
         st.plotly_chart(fig, width="stretch")

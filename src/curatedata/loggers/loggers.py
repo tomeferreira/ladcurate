@@ -12,9 +12,9 @@ from pathlib import Path
 from langchain_core.callbacks import BaseCallbackHandler
 from typeguard import typechecked
 
-
-def setup_run_logger(run_dir):
-    logger = logging.getLogger("streamlit_app")
+@typechecked
+def setup_run_logger(run_dir, node_id: str | None = None):
+    logger = logging.getLogger(f"streamlit_app_{node_id}" if node_id else "streamlit_app")
     logger.setLevel(logging.DEBUG)
 
     handler = logging.FileHandler(run_dir / "run.log", encoding="utf-8")
@@ -34,6 +34,7 @@ def setup_run_logger(run_dir):
 
 # --- Helpers ---
 
+@typechecked
 def _truncate(text, max_chars: int = 300) -> str:
     """Truncate long strings for readable log lines."""
     text = str(text).strip().replace("\n", " ")
@@ -41,7 +42,7 @@ def _truncate(text, max_chars: int = 300) -> str:
         return text
     return text[:max_chars] + f"  …[+{len(text) - max_chars} chars]"
 
-
+@typechecked
 def _elapsed(start: float | None) -> str:
     if start is None:
         return "?ms"
@@ -59,9 +60,20 @@ class RunLogger:
     """
 
     @typechecked
-    def __init__(self, run_id: str | None = None, base_log_dir: str = "src\\curatedata\\logs"):
+    def __init__(
+        self,
+        run_id: str | None = None,
+        base_log_dir: str = "src\\curatedata\\logs",
+        node_id: str | None = None
+    ):
         self.run_id = self._generate_run_id() if run_id is None else run_id
-        self.run_dir = Path(base_log_dir) / self.run_id
+        self.node_id = node_id
+
+        if node_id is not None:
+            self.run_dir = Path(base_log_dir) / self.run_id / f"node_{node_id}"
+        else:
+            self.run_dir = Path(base_log_dir) / self.run_id
+
         self.start_time = datetime.now().isoformat()
 
         self.run_dir.mkdir(parents=True, exist_ok=True)
@@ -73,21 +85,24 @@ class RunLogger:
             "status": "running"
         })
 
-        self.log = setup_run_logger(self.run_dir)
+        self.log = setup_run_logger(self.run_dir, node_id)
         self.log.info("[Logger] Run started. Logging to: %s", self.run_dir)
 
     ##############################
     #   Utility/Helper Methods   #
     ##############################
 
+    @typechecked
     def get_run_id(self) -> str:
         """Returns the current run ID."""
         return self.run_id
 
+    @typechecked
     def get_current_dataset_save_dir(self) -> str:
         """Returns the directory path where current run logs are being saved."""
         return str(f"{self.run_dir}/datasets/{self.active_dataset_id}")
 
+    @typechecked
     def set_active_dataset(self, file_bytes: bytes, dataset_name: str):
         """Create folder for new dataset"""
         file_hash = hashlib.md5(file_bytes).hexdigest()[:7]
@@ -96,7 +111,7 @@ class RunLogger:
         dataset_dir = self.run_dir / "datasets" / self.active_dataset_id
 
         for subfolder in ["versions", "reports", "patterns", "problems",
-                          "advisor", "card_filler", "data", "create_samples"]:
+                          "card_filler", "data", "create_samples"]:
             (dataset_dir / subfolder).mkdir(parents=True, exist_ok=True)
 
         # Write dataset summary
@@ -118,28 +133,33 @@ class RunLogger:
 
         self.log.info("[Logger] Run finalized. Outputs in: %s", self.run_dir)
 
-    def _write_json(self, relative_path: str, data: dict):
+    @typechecked
+    def _write_json(self, relative_path: str, data):
         """Writes a dict to a JSON file, overwriting if it exists."""
         full_path = self.run_dir / relative_path
         with open(full_path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=4, default=str)
 
+    @typechecked
     def _append_jsonl(self, relative_path: str, entry: dict):
         """Appends a dict as a single line to a .jsonl file."""
         full_path = self.run_dir / relative_path
         with open(full_path, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, default=str) + "\n")
 
+    @typechecked
     def _write_text(self, relative_path: str, content: str):
         """Writes plain text content to a file, overwriting if it exists."""
         full_path = self.run_dir / relative_path
         with open(full_path, "w", encoding="utf-8") as f:
             f.write(content)
 
+    @typechecked
     def _generate_run_id(self) -> str:
         """Generates a unique run ID based on the current timestamp."""
         return "run_" + datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
+    @typechecked
     def _load_versions_index(self) -> list:
         """Loads the versions index for the active dataset, 
         or returns empty list if it doesn't exist."""
@@ -155,20 +175,28 @@ class RunLogger:
     #######################
 
     @typechecked
-    def log_step_json_report(self, step: str, report: dict, iteration: int | None = None):
+    def log_step_json_report(
+        self,
+        step: str,
+        report: dict,
+        path: str | None = None,
+        iteration: int | None = None
+    ):
         """
         Saves a step's final structured output.
         """
         it_suffix = f"_{iteration}" if iteration is not None else ""
 
-        filename_map = {
-            "reports": f"{self.dataset_version}_report.json",
-            "patterns": f"{self.dataset_version}_pattern_report{it_suffix}.json",
-            "problems": f"{self.dataset_version}_problem_report{it_suffix}.json",
-            "advisor": f"{self.dataset_version}_suggestions{it_suffix}.json"
-        }
-        filename = filename_map.get(step, f"{step}_output{it_suffix}.json")
-        self._write_json(f"datasets/{self.active_dataset_id}/{step}/{filename}", report)
+        if path is None:
+            filename_map = {
+                "reports": f"{self.dataset_version}_report{it_suffix}.json",
+                "patterns": f"{self.dataset_version}_pattern_report{it_suffix}.json",
+                "problems": f"{self.dataset_version}_problem_report{it_suffix}.json"
+            }
+            filename = filename_map.get(step, f"{step}_output{it_suffix}.json")
+            self._write_json(f"datasets/{self.active_dataset_id}/{step}/{filename}", report)
+        else:
+            self._write_json(path, report)
         self.log.info("[Logger] %s report saved.", step)
 
     @typechecked
@@ -271,7 +299,8 @@ class RunLogger:
         arguments,
         elapsed: str,
         result: dict,
-        reasoning: str = ""
+        reasoning: str = "",
+        path: str | None = None
     ):
         """Appends a tool call entry to the agent's tool_calls*.jsonl file."""
 
@@ -284,10 +313,16 @@ class RunLogger:
             "elapsed": elapsed,
             "reasoning": reasoning
         }
-        self._append_jsonl(
-            f"datasets/{self.active_dataset_id}/{agent}/tool_calls.jsonl",
-            entry
-        )
+        if path is None:
+            self._append_jsonl(
+                f"datasets/{self.active_dataset_id}/{agent}/tool_calls.jsonl",
+                entry
+            )
+        else:
+            self._append_jsonl(
+                path,
+                entry
+            )
 
     @typechecked
     def log_human_feedback(
@@ -308,7 +343,6 @@ class RunLogger:
             f"datasets/{self.active_dataset_id}/{agent}/human_feedback.jsonl",
             entry
         )
-
 
 class AgentLoggerCallback(BaseCallbackHandler):
     """
@@ -361,7 +395,8 @@ class AgentLoggerCallback(BaseCallbackHandler):
             tool=pending["name"] if pending else "unknown",
             arguments=pending["args"] if pending else {},
             elapsed = elapsed,
-            result=output if isinstance(output, dict) else {"output": str(output)}
+            result=output if isinstance(output, dict) else {"output": str(output)},
+            path="tool_call.jsonl" if self.agent=="report" else None
         )
         self.log.info(
             f"[{self._call_index:03d}] TOOL END   ◀  {elapsed}"
@@ -471,3 +506,45 @@ class AgentLoggerCallback(BaseCallbackHandler):
 
     def summary(self) -> str:
         return f"{self._call_index} total calls logged"
+
+class FederatedSession:
+    """
+    Coordinates a simulated federated run across multiple nodes.
+    Owns the shared run_id and writes a top-level session summary.
+    """
+    @typechecked
+    def __init__(self, base_log_dir: str = "src\\curatedata\\logs"):
+        self.run_id = "run_" + datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        self.n_nodes = 0
+        self.base_log_dir = base_log_dir
+        self.session_dir = Path(base_log_dir) / self.run_id
+
+        self.session_dir.mkdir(parents=True, exist_ok=True)
+
+        self.log = setup_run_logger(self.session_dir)
+        self._write_session_summary("running")
+
+    @typechecked
+    def create_node_logger(self, node_id: str) -> RunLogger:
+        """Instantiate a fully independent RunLogger scoped to this node."""
+        self.n_nodes += 1
+        return RunLogger(
+            run_id=self.run_id,
+            base_log_dir=self.base_log_dir,
+            node_id=node_id
+        )
+
+    def finalize(self):
+        self._write_session_summary("completed")
+
+    @typechecked
+    def _write_session_summary(self, status: str):
+        summary = {
+            "run_id": self.run_id,
+            "mode": "federated",
+            "n_nodes": self.n_nodes,
+            "start_time": datetime.now().isoformat(),
+            "status": status
+        }
+        with open(self.session_dir / "federated_summary.json", "w", encoding="utf-8") as f:
+            json.dump(summary, f, indent=4)

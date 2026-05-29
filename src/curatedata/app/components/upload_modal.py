@@ -4,18 +4,13 @@ import logging
 from jsonschema import validate, ValidationError
 from pathlib import Path
 
-from src.curatedata.app.helpers import handle_dataset_change
+from src.curatedata.app.helpers import handle_dataset_change, init_card_json
 from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.documentation.data_card import DataCard
 from src.curatedata.utils.helpers import load_config
 
 config = load_config()
 log = logging.getLogger("streamlit_app")
-
-def _init_card_json():
-    if "card_json" not in st.session_state:
-        with open(config["paths"]["templates"]["card_json"], "r", encoding="utf-8") as f:
-            st.session_state.card_json = json.load(f)
 
 @st.dialog("📂 Load Dataset", width="large")
 def upload_modal():
@@ -38,7 +33,7 @@ def upload_modal():
             "        \"feature1\": {\n"
             "            \"type\": \"Categorical\",\n"
             "            \"description\": \"This feature represents ...\",\n"
-            "            \"categories\": \"cat1 - This category means ...\", "
+            "            \"categories\": \"cat1 - This category means ..., "
             "cat2 - This category means ..., cat3 - This category means ...\",\n"
             "        },\n"
             "        \"feature2\": {\n"
@@ -118,7 +113,8 @@ def upload_modal():
             if columns[key]["type"] == "Categorical" \
                 or columns[key]["type"] == "Binary":
                 columns[key]["categories"] = st.text_input(
-                    f"Categories for {key} (comma separated)",
+                    f"Categories for {key} (must follow this format: "
+                    "category1-description1, category2-description2, ...)",
                     placeholder=f"List the categories for {key}, separated by commas " +
                     "and provide an explanation when needed, by separating with -",
                     key=f"{key}_cats"
@@ -140,10 +136,10 @@ def upload_modal():
                     label = "Initial Version"
                 )
 
-                state.df = df
+                state.dataset = df
                 state.pop("card_json", None)
                 state.pop("llm_patterns", None)
-                _init_card_json()
+                init_card_json()
                 state.card_json["summary"]["dataset_name"] = Path(uploaded.name).stem
                 state.card_json["summary"]["dataset_description"] = dataset_description
                 context_features = [

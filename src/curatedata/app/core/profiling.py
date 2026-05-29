@@ -4,13 +4,14 @@ import plotly.express as px
 import pandas as pd
 import missingno as msno
 from sklearn.cluster import HDBSCAN, DBSCAN, OPTICS
-from sklearn.tree import DecisionTreeClassifier
+from typeguard import typechecked
 
 from src.curatedata.llm.prompt_context import get_context_patterns
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset, get_not_detected_patterns
 from src.curatedata.loggers.loggers import RunLogger
 
-def get_overview(report_table: dict) -> list[dict,dict]:
+@typechecked
+def get_overview(report_table: dict) -> tuple[dict,dict]:
 
     overview_data = {
         "Metric": ["Features", "Samples", "Missing Cells",
@@ -46,20 +47,19 @@ def create_correlation_heatmap(correlation_matrix):
     fig.tight_layout()
     return fig
 
+@typechecked
 def generate_context_patterns(
         llm_model: str,
         dataset_name: str,
         context: dict,
         logger: RunLogger,
-        report: str,
         dataset: pd.DataFrame
     ) -> tuple[dict, list]:
     llm_patterns = get_context_patterns(
         llm_model=llm_model,
         dataset_name=dataset_name,
         context=context,
-        logger=logger,
-        report=report
+        logger=logger
     )
 
     context_report = search_patterns_in_dataset(
@@ -69,7 +69,7 @@ def generate_context_patterns(
 
     return llm_patterns, context_report
 
-
+@typechecked
 def find_undetected_patterns(
         patterns: list,
         df: pd.DataFrame,
@@ -97,7 +97,8 @@ def find_undetected_patterns(
         info[pattern["description"]] = patterns
     return info
 
-def get_numeric_feature_stats(stats: dict):
+@typechecked
+def get_numeric_feature_stats(stats: dict) -> dict:
     return {
         "summary_metrics": {
             "Metric": ["Distinct (%)", "Missing (%)", "Infinite (%)", "Zeros (%)", "Negative (%)"],
@@ -123,7 +124,8 @@ def get_numeric_feature_stats(stats: dict):
         }
     }
 
-def get_categorical_feature_stats(stats: dict):
+@typechecked
+def get_categorical_feature_stats(stats: dict) -> dict:
     return {
         "summary_metrics": {
             "Metric": ["Distinct (%)", "Missing (%)"],
@@ -147,6 +149,7 @@ def create_interactions_plot(
 ):
     return px.scatter(df, x=x, y=y, opacity=0.6, title=f"{x} vs {y}")
 
+@typechecked
 def generate_missing_data_figure(df, plot_type: str):
     fig, ax = plt.subplots(figsize=(10, 4))
     if plot_type == "matrix":
@@ -160,9 +163,10 @@ def generate_missing_data_figure(df, plot_type: str):
     fig.tight_layout(pad=4.0)
     return fig
 
+@typechecked
 def get_automatic_problems(state) -> pd.DataFrame:
 
-    alerts = state.report.alerts
+    alerts = state["report"].alerts
     data = {
         "Problem": [str(alert) for alert in alerts],
     }

@@ -1,24 +1,35 @@
+"""
+Helper functions for the Streamlit app
+"""
 import streamlit as st
 import logging
+import json
+from pathlib import Path
+from typeguard import typechecked
 
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
+from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.utils.helpers import load_config
-
-from core.data_card_editor import get_dataset_snapshot, get_description_statistics, get_data_fields
+from src.curatedata.documentation.data_card import DataCard
+from src.curatedata.app.core.data_card_editor import get_dataset_snapshot, get_description_statistics, get_data_fields
 
 log = logging.getLogger("streamlit_app")
 config = load_config()
 
-def auto_fill_card_json():
-    state = st.session_state
-    state.card_json["dataset_overview"]["dataset_snapshot"] = get_dataset_snapshot(state)
-    state.card_json["dataset_overview"]["description_statistics"]["features"] = get_description_statistics(state)
-    state.card_json["example_of_data_points"]["data_fields"]["fields"] = get_data_fields(state)
+def init_card_json(state = st.session_state):
+    if "card_json" not in state:
+        with open(config["paths"]["templates"]["card_json"], "r", encoding="utf-8") as f:
+            state["card_json"] = json.load(f)
 
-def handle_card_json_upload():
+def auto_fill_card_json(state = st.session_state):
+    state["card_json"]["dataset_overview"]["dataset_snapshot"] = get_dataset_snapshot(state)
+    state["card_json"]["dataset_overview"]["description_statistics"]["features"] = get_description_statistics(state)
+    state["card_json"]["example_of_data_points"]["data_fields"]["fields"] = get_data_fields(state)
+
+def handle_card_json_upload(state = st.session_state):
     log.info("[Data Card JSON Upload] Handling uploaded JSON for data card.")
     try:
-        auto_fill_card_json()
+        auto_fill_card_json(state)
         log.info("[Data Card JSON Upload] State updated with uploaded JSON. Rerunning app.")
         st.rerun()
     except Exception as e:
@@ -26,34 +37,38 @@ def handle_card_json_upload():
         st.error("There was an error processing the uploaded JSON. Please ensure it "
                  "is in the correct format and try again.")
 
-def handle_dataset_rollback(version_num: int):
+@typechecked
+def handle_dataset_rollback(version_num: int, state = st.session_state):
     log.info("[Dataset Rollback] Rolling back to previous dataset version.")
-    state = st.session_state
     state.pop("undetected_patterns", None)
     state.pop("context_report", None)
     state.pop("method_chosen_and_params", None)
-    state.df = state.logger.load_dataset_version(version_num)
+    state["dataset"] = state["logger"].load_dataset_version(version_num)
     #### TEMP Solution (Idealmente davamos load do report da versão correspondente)
-    report, state.report_str = get_ydataprofiling_report_summary(
-        state.df,
+    report, state["report_str"] = get_ydataprofiling_report_summary(
+        state["dataset"],
         schema = {
             key: "categorical" if col["type"] in ["Categorical", "Binary"]
                 else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
                 else "unsupported"
-            for key, col in state.columns.items()
+            for key, col in state["columns"].items()
         }
     )
-    state.report = report.get_description()
+    state["report"] = report.get_description()
     #####
-    state.problems_report = state.logger.load_problems_report_version(version_num)
-    auto_fill_card_json()
+    state["problems_report"] = state["logger"].load_problems_report_version(version_num)
+    auto_fill_card_json(state)
     log.info("[Dataset Rollback] Rolled back to previous dataset version. State updated.")
     st.rerun()
 
-def handle_dataset_change(reset_report: bool = True, dataset_changed: bool = True):
+@typechecked
+def handle_dataset_change(
+    state = st.session_state,
+    reset_report: bool = True,
+    dataset_changed: bool = True
+):
     log.info("[Dataset Change] Dataset change detected. Resetting state and regenerating report.")
-    state = st.session_state
-    state.changed = dataset_changed
+    state["changed"] = dataset_changed
     state.pop("undetected_patterns", None)
     state.pop("undetected_selections", None)
     state.pop("context_report", None)
@@ -65,24 +80,24 @@ def handle_dataset_change(reset_report: bool = True, dataset_changed: bool = Tru
     if reset_report:
         state.pop("report", None)
         state.pop("report_str", None)
-        report, state.report_str = get_ydataprofiling_report_summary(
-            state.df,
+        report, state["report_str"] = get_ydataprofiling_report_summary(
+            state["dataset"],
             schema = {
                 key: "categorical" if col["type"] in ["Categorical", "Binary"]
                     else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
                     else "unsupported"
-                for key, col in state.columns.items()
+                for key, col in state["columns"].items()
             }
         )
-        state.report = report.get_description()
-        state.logger.log_step_json_report(
+        state["report"] = report.get_description()
+        state["logger"].log_step_json_report(
             step = "reports",
             report = {
-                "report": state.report.__dict__,
-                "report_str": state.report_str
+                "report": state["report"].__dict__,
+                "report_str": state["report_str"]
             }
         )
-    auto_fill_card_json()
+    auto_fill_card_json(state)
     log.info("[Dataset Change] Dataset changed. State reset and report regenerated.")
     st.rerun()
 
@@ -113,3 +128,68 @@ def make_dictionary_for_custom_transformation():
         "human_oversight": "",
         "additional_considerations": ""
     }
+
+def reset_dataset(state = st.session_state):
+    state["dataset"] = state["logger"].load_dataset_version(1)
+    state["changed"] = False
+    state["logger"].log_transformation(
+            operation = "Dataset Reset",
+            reason = "User Triggered"
+        )
+    # Por agora fica sempre para o 1º, depois posso alterar
+    handle_dataset_rollback(1)
+
+@typechecked
+def upload_dataset(
+        local_node: dict,
+        node_id: str
+    ):
+    col1, col2 = st.columns([0.8,0.2])
+
+    with col1:
+        uploaded = st.file_uploader(
+            "Select a Dataset",
+            type=["csv", "json", "jsonl", "dta", "tsv", "xlsx", "xls",
+                "parquet", "hdf", "h5", "sas7bdat", "xpt", "pkl", "pickle"],
+            key=f"dataset_upload_{node_id}"
+        )
+
+    with col2:
+        st.write("")
+        st.write("")
+        if st.button(
+            "Load Dataset",
+            key=f"load_dataset_{node_id}",
+            type='secondary',
+            width="stretch"
+        ) and uploaded:
+            local_node["dataset"] = load_dataset(uploaded)
+            init_card_json(local_node)
+            local_node["card_json"]["summary"]["dataset_name"] = local_node["dataset_name"]
+            local_node["card_json"]["summary"]["dataset_description"] = local_node["context"]
+            report, local_node["report_str"] = get_ydataprofiling_report_summary(
+                local_node["dataset"],
+                schema = {
+                    key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                        else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                        else "unsupported"
+                    for key, col in local_node["columns"].items()
+                }
+            )
+            local_node["report"] = report.get_description()
+            local_node["logger"].set_active_dataset(uploaded.getvalue(), Path(uploaded.name).stem)
+            local_node["logger"].save_dataset_version(
+                df = local_node["dataset"],
+                label = "Initial Version"
+            )
+            local_node["card"] = DataCard(
+                dataset_name=local_node["dataset_name"]+f"_{node_id}",
+                save_path=local_node["logger"].get_current_dataset_save_dir()
+            )
+            local_node["is_setup"] = True
+
+            local_node["logger"].log.info(
+                "[Node %s][Dataset Upload] Dataset loaded with shape: %s.",
+                node_id,
+                str(local_node["dataset"].shape)
+            )

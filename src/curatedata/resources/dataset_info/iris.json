@@ -1,4 +1,0 @@
-{
-    "Context":"Predicting the class of iris flowers. Each instance is a plant.",
-    "Features": "sepal length -> Continuous real (Sepal Lenght (Cm));sepal width -> Continuous real (Sepal Width (Cm));petal length -> Continuous real (Petal Lenght (Cm));petal width -> Continuous real (Petal Width (Cm)); class -> Categorical (Target Label - {Iris-setosa;Iris-versicolor;Iris-virginica})"
-}

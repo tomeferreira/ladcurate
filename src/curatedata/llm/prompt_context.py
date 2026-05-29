@@ -1,9 +1,7 @@
-import os
 import json
 import json5
 import re
 import time
-import pandas as pd
 from jinja2 import Template
 from pathlib import Path
 from jsonschema import validate, ValidationError
@@ -21,9 +19,9 @@ def get_context_patterns(
           dataset_name: str,
           context: dict,
           logger: RunLogger,
-          temperature = 0.1,
-          report: str | None = None,
+          temperature = 0,
           verbose: bool = False,
+          path: str | None = None,
           max_retries: int = 5
     ) -> dict:
 
@@ -35,17 +33,10 @@ def get_context_patterns(
     user_prompt = Template(user_prompt_template)
     system_prompt = Template(system_prompt_template).render()
 
-    if report is not None:
-        user_prompt = user_prompt.render(
-            context=context["Context"],
-            features=context["Features"],
-            report=report
-        )
-    else:
-        user_prompt = user_prompt.render(
-            context=context["Context"],
-            features=context["Features"]
-        )
+    user_prompt = user_prompt.render(
+        context=context["Context"],
+        features=context["Features"]
+    )
 
     pattern_schema_path = config["paths"]["schemas"]["pattern"]
     with open(pattern_schema_path, "r", encoding="utf-8") as f:
@@ -54,6 +45,8 @@ def get_context_patterns(
     valid = False
     attempt = 0
     while not valid:
+        if attempt >= max_retries:
+                raise Exception(f"Failed to get valid response from model {llm_model} after {max_retries} attempts")
 
         try:
             start = time.perf_counter()
@@ -62,8 +55,6 @@ def get_context_patterns(
         except Exception as e:
             print(f"Error getting response from model {llm_model}: {e}")
             print("Waiting 30s and trying again...")
-            if attempt >= max_retries:
-                raise Exception(f"Failed to get valid response from model {llm_model} after {max_retries} attempts")
             attempt += 1
             time.sleep(30)
             continue
@@ -135,25 +126,6 @@ def get_context_patterns(
         "type": "initial"
     }
 
-    logger.log_step_json_report(step="patterns", report=log)
+    logger.log_step_json_report(step="patterns", path=path, report=log)
 
     return data_dict
-
-if __name__ == "__main__":
-    df = pd.read_csv("datasets/bccoimbra.csv")
-    log_dir = config["paths"]["logs"]
-    logger = RunLogger(run_id="test_context",base_log_dir=log_dir)
-    # report = get_ydataprofiling_report_summary(df)
-    prompt_dataset_info_path = os.path.join(
-        config["paths"]["prompts"]["dataset_info"],
-        "bccoimbra.json"
-    )
-    context = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
-    get_context_patterns(
-        "openai/gpt-oss-120b:free",
-        "bccoimbra",
-        context,
-        logger,
-        report=None,
-        verbose=True
-    )

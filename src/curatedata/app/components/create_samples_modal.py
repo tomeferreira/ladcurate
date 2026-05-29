@@ -9,75 +9,126 @@ from src.curatedata.app.helpers import handle_dataset_change
 config = load_config()
 log = logging.getLogger("streamlit_app")
 
-def format_feature(name, value):
+def format_feature_value(value):
     if value is None:
-        return f"{name}: N/A"
+        return "N/A"
     if isinstance(value, list):
-        return f"{name}: {', '.join(str(v) for v in value)}"
+        return ', '.join(str(v) for v in value)
     if isinstance(value, dict):
-        return f"{name}: [{value['min']}, {value['max']}]"
-    return f"{name}: {value}"
+        return f"[{value['min']}, {value['max']}]"
+    return str(value)
 
 @st.dialog("Create samples", width="large")
-def create_samples_modal(
-        pattern: dict
-    ):
+def create_samples_modal(state, pattern: dict, node=None):
 
-    state = st.session_state
+    ss = st.session_state
+    if "modal_stage" not in ss:
+        ss.modal_stage = "idle"
+    if "modal_neighbour_samples" not in ss:
+        ss.modal_neighbour_samples = None
 
-    for feature in pattern["features"]:
-        st.markdown(f"#### {feature}")
-        st.markdown(format_feature(feature, pattern["features"][feature]))
+    data = {
+        "Feature": list(pattern["features"].keys()),
+        "Value": [format_feature_value(v) for v in pattern["features"].values()]
+    }
+    st.dataframe(pd.DataFrame(data), hide_index=True, width='stretch')
+    num_samples = st.number_input("Number of samples to create", min_value=1)
 
-    num_samples = st.number_input(
-        "Number of samples to create",
-        min_value=1,
-        max_value=1000
-    )
+    # --- Stage: idle ---
+    if ss.modal_stage == "idle":
+        if st.button("Create Samples", width="stretch"):
+            if node:
+                with st.spinner("Looking for regional samples..."):
+                    sample_list = node.get_samples_from_neighbouring_nodes(pattern, num_samples)
+                if sample_list is not None and sample_list.shape[0] > 0:
+                    ss.modal_neighbour_samples = sample_list
+                    ss.modal_num_samples = num_samples
+                    ss.modal_stage = "awaiting_choice"
+                else:
+                    ss.modal_stage = "generating"
+            else:
+                ss.modal_stage = "generating"
+            ss.modal_num_samples = num_samples
 
-    if st.button("Create Samples"):
-        log.info("Creating %s samples for pattern: %s", num_samples, pattern["description"])
-        if num_samples is None:
-            st.error("Please enter a number of samples.")
-            return
-        with st.spinner("Creating samples..."):
-            state.generated_samples = create_samples(
-                llm_model=config["llm_agents"]["generate_samples"],
-                dataset_name=state.card_json["summary"]["dataset_name"],
-                pattern=pattern,
-                context={
-                        "Context": st.session_state.card_json["summary"]["dataset_description"],
-                        "Features": st.session_state.context_features
-                    },
-                report=state.report_str,
-                columns=state.df.columns.tolist(),
-                num_samples=num_samples,
-                logger=state.logger,
-                temperature=0,
-                verbose=False,
-                max_retries=5
-            )
-        log.info("Created samples:\n%s", state.generated_samples)
-
-    if "generated_samples" in state and not state.generated_samples.empty:
-        st.markdown("#### Created Samples")
-        st.dataframe(state.generated_samples)
+    # --- Stage: awaiting_choice (neighbour samples found) ---
+    if ss.modal_stage == "awaiting_choice":
+        sample_list = ss.modal_neighbour_samples
+        st.success(f"Found {len(sample_list)} samples from neighbouring nodes.")
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("Accept Samples"):
-                with st.spinner("Adding samples to dataset..."):
-                    log.info("Accepting samples and adding to dataset.")
-                    state.df = pd.concat([state.df, state.generated_samples], ignore_index=True)
-                st.dataframe(state.df)
-                st.success(f"Added {len(state.generated_samples)} samples to the dataset.")
-                state.pop("generated_samples", None)
-                state.logger.save_dataset_version(state.df, "after_adding_samples")
-                log.info("Logged new dataset version after adding samples.")
-                handle_dataset_change(reset_report=True)
+            if st.button("Use samples from other nodes", width="stretch"):
+                state["generated_samples"] = sample_list
+                if len(sample_list) < num_samples:
+                    log.info(
+                        "Neighbour samples found (%d) are less than requested (%d). Will generate remaining samples with LLM.", 
+                        len(sample_list), num_samples
+                    )
+                    ss.modal_num_samples = num_samples - len(sample_list)
+                    ss.modal_stage = "generating"
+                else:
+                    ss.modal_stage = "done"
+                ss.modal_neighbour_samples = None
+                log.info(
+                    "Using samples from neighbouring nodes for pattern: %s",
+                    pattern["description"]
+                )
         with col2:
-            if st.button("Reject Samples"):
+            if st.button("Do not use samples from other nodes", width="stretch"):
+                ss.modal_neighbour_samples = None
+                ss.modal_stage = "generating"
+                log.info("Rejected neighbour samples, falling back to LLM.")
+
+    # --- Stage: generating (LLM) ---
+    if ss.modal_stage == "generating":
+        if node:
+            with st.spinner("Creating samples..."):
+                new_samples = node.generate_samples(pattern, ss.modal_num_samples)
+            state["generated_samples"] = new_samples
+        else:
+            with st.spinner("Creating samples..."):
+                state["generated_samples"] = create_samples(
+                    llm_model=config["llm_agents"]["generate_samples"],
+                    dataset_name=state["card_json"]["summary"]["dataset_name"],
+                    pattern=pattern,
+                    context={
+                        "Context": state["card_json"]["summary"]["dataset_description"],
+                        "Features": state["context_features"]
+                    },
+                    report=state["report_str"],
+                    columns=state["dataset"].columns.tolist(),
+                    num_samples=ss.modal_num_samples,
+                    logger=state["logger"],
+                    temperature=0,
+                    verbose=False,
+                    max_retries=5
+                )
+        ss.modal_stage = "done"
+        log.info("Created samples:\n%s", state["generated_samples"])
+
+    # --- Stage: done (show results) ---
+    if ss.modal_stage == "done" \
+    and state.get("generated_samples") is not None and \
+    not state["generated_samples"].empty:
+        st.markdown("#### Created Samples")
+        st.dataframe(state["generated_samples"])
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("Accept Samples", width="stretch"):
+                with st.spinner("Adding samples to dataset..."):
+                    state["dataset"] = pd.concat(
+                        [state["dataset"],
+                        state["generated_samples"]],
+                        ignore_index=True
+                    )
+                st.success(f"Added {len(state['generated_samples'])} samples to the dataset.")
+                state.pop("generated_samples", None)
+                ss.modal_stage = "idle"
+                state["logger"].save_dataset_version(state["dataset"], "after_adding_samples")
+                log.info("Logged new dataset version after adding samples.")
+                handle_dataset_change(state, reset_report=True)
+        with col2:
+            if st.button("Reject Samples", width="stretch"):
                 log.info("Rejected generated samples for pattern: %s", pattern["description"])
                 state.pop("generated_samples", None)
+                ss.modal_stage = "idle"
                 st.info("Samples rejected.")
-                st.rerun()
-

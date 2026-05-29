@@ -1,7 +1,0 @@
-Act as a senior quality control engineer.
-
-Your task is to detect erros in the 'Data Card Received'.
-
-**Rules:**
-- Fields filled differently but with equal meaning MUST be flagged as a WARNING.
-- Fields that contradict the source of truth MUST be flagged as an ERROR.

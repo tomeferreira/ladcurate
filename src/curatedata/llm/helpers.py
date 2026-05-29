@@ -3,6 +3,7 @@ import pandas as pd
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage, HumanMessage
 from dotenv import load_dotenv
+from typeguard import typechecked
 
 load_dotenv()
 
@@ -14,7 +15,7 @@ def search_pattern_helper(pattern, dataset):
         if feature_values is None:
             mask &= dataset[feature_name].isna()
         elif isinstance(feature_values, list):
-            mask = mask & dataset[feature_name].isin(feature_values)
+            mask &= dataset[feature_name].astype(str).isin([str(v) for v in feature_values])
         elif isinstance(feature_values, dict) \
             and "min" in feature_values and "max" in feature_values:
             mask = mask & (
@@ -22,17 +23,18 @@ def search_pattern_helper(pattern, dataset):
                     (dataset[feature_name] <= feature_values["max"] + eps)
                 )
         else:
-            mask = mask & (dataset[feature_name] == feature_values)
+            mask &= dataset[feature_name].astype(str) == str(feature_values)
         mask &= mask.fillna(False)
 
     return mask
 
+@typechecked
 def static_llm_call(
             llm_model: str,
             system_prompt: str,
             user_prompt: str,
-            temperature: float = 0.1
-        ) -> str:
+            temperature: float = 0
+        ):
     llm = ChatOpenAI(
         model=llm_model,
         base_url="https://openrouter.ai/api/v1",

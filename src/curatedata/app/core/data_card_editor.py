@@ -20,27 +20,27 @@ def _reset_card_widget_keys():
         st.session_state.pop(k, None)
 
 def get_dataset_snapshot(state):
-    desc = state.report.table
-    variables_desc = state.report.variables
+    desc = state["report"].table
+    variables_desc = state["report"].variables
     return {
         "size_of_dataset": f"{desc["memory_size"]} Bytes",
         "number_of_rows": str(desc["n"]),
         "number_of_features": str(desc["n_var"]),
         "number_of_classes": 
-            str(variables_desc[st.session_state.df.columns[-1]]["n_distinct"]) \
-            if variables_desc[st.session_state.df.columns[-1]]["type"] in ["Categorical", "Binary"]\
+            str(variables_desc[state["dataset"].columns[-1]]["n_distinct"]) \
+            if variables_desc[state["dataset"].columns[-1]]["type"] in ["Categorical", "Binary"]\
             else "N/A",
         "missing_values_count": str(desc["n_cells_missing"]),
         "missing_values_percentage": str(round(desc["p_cells_missing"] * 100, 3)),
         "duplicate_rows_count": str(desc["n_duplicates"]),
         "duplicate_rows_percentage": str(round(desc["p_duplicates"], 3)),
-        "caption": state.card_json["dataset_overview"]["dataset_snapshot"]["caption"],
-        "notes": state.card_json["dataset_overview"]["dataset_snapshot"]["notes"]
+        "caption": state["card_json"]["dataset_overview"]["dataset_snapshot"]["caption"],
+        "notes": state["card_json"]["dataset_overview"]["dataset_snapshot"]["notes"]
     }
 
 def get_description_statistics(state):
-    desc = state.report.table
-    variables_desc = state.report.variables
+    desc = state["report"].table
+    variables_desc = state["report"].variables
     return {
             feature: {
                 "count":
@@ -76,7 +76,7 @@ def get_data_fields(state):
                 (f" Categories: {vals.get('categories', '')}" if vals.get("categories") else "")
             ),
         }
-        for feature, vals in state.columns.items()
+        for feature, vals in state["columns"].items()
     ]
 
 def _recreate_card_filler_agent():
@@ -115,14 +115,14 @@ def card_filler_agent_dialog():
                 verbose=True
             )
 
-    if "agent_message_count" not in st.session_state:
-        st.session_state.agent_message_count = 0
+    if "agent_message_count" not in state:
+        state["agent_message_count"] = 0
 
-    if "agent_session_history" not in st.session_state:
-        st.session_state.agent_session_history = []
+    if "agent_session_history" not in state:
+        state["agent_session_history"] = []
 
-    if "agent_session_ended" not in st.session_state:
-        st.session_state.agent_session_ended = False
+    if "agent_session_ended" not in state:
+        state["agent_session_ended"] = False
 
     if "agent_messages" not in st.session_state:
         st.session_state.agent_messages = []
@@ -160,47 +160,47 @@ def card_filler_agent_dialog():
         on_change=_recreate_card_filler_agent
     )
 
-    for turn in st.session_state.agent_session_history:
+    for turn in state["agent_session_history"]:
         with st.chat_message("user"):
             st.write(turn["user"])
         with st.chat_message("assistant"):
             st.info(turn["agent"])
 
-    if not st.session_state.agent_session_ended:
+    if not state["agent_session_ended"]:
         user_input = st.chat_input(
-            "Message the agent…" if st.session_state.agent_message_count !=0
+            "Message the agent…" if state["agent_message_count"] !=0
             else "Fill in all missing fields in the Data Card based on the current information.",
             key="agent_chat_input",
         )
 
         if user_input:
-            st.session_state.agent_message_count += 1
+            state["agent_message_count"] += 1
             with st.chat_message("user"):
                 st.write(user_input)
 
             with st.chat_message("assistant"):
                 with st.spinner("Working on it..."):
                     response, updated_messages = run_session_streamlit(
-                        agent=st.session_state.card_filler_agent,
+                        agent=state["card_filler_agent"],
                         task=user_input,
                         schema=schema,
-                        card_path=st.session_state.card.get_json_path(),
+                        card_path=state["card"].get_json_path(),
                         messages=st.session_state.agent_messages,
                     )
                     st.session_state.agent_messages = updated_messages
 
                     with open(st.session_state.card.get_json_path(), "r", encoding="utf-8") as f:
-                        st.session_state.card_json = json.load(f)
+                        state["card_json"] = json.load(f)
 
                 st.info(response)
 
-            st.session_state.agent_session_history.append(
+            state["agent_session_history"].append(
                 {"user": user_input, "agent": response}
             )
 
-        if st.session_state.agent_session_history:
-            if st.button("End session", key="end_agent_session"):
-                st.session_state.agent_session_ended = True
+        if state["agent_session_history"]:
+            if st.button("End session", key="end_agent_session", width='stretch'):
+                state["agent_session_ended"] = True
     else:
         st.divider()
         st.markdown("**Session complete.** Optional feedback:")

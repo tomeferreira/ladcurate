@@ -8,6 +8,8 @@ import nh3
 from pathlib import Path
 from typeguard import typechecked
 
+from src.curatedata.utils.helpers import sort_patterns_by_occurrence
+
 class DataCard():
     """
     Class to create and manage a data card for dataset documentation.
@@ -174,12 +176,7 @@ class DataCard():
 
     @typechecked
     def _format_patterns(self, patterns: list) -> str:
-        occurrence_order = {"COMMON": 0, "UNCOMMON": 1, "RARE": 2}
-
-        sorted_items = sorted(
-            patterns,
-            key=lambda item: occurrence_order[item["occurrence"]]
-        )
+        sorted_items = sort_patterns_by_occurrence(patterns)
 
         found = [item for item in sorted_items if item["matching_rows"]]
         not_found = [item for item in sorted_items if not item["matching_rows"]]

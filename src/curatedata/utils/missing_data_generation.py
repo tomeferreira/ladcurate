@@ -5,7 +5,6 @@ using different missingness mechanisms (MCAR, MAR, MNAR).
 
 import pandas as pd
 import numpy as np
-import os
 from typeguard import typechecked
 
 from mdatagen.multivariate.mMCAR import mMCAR

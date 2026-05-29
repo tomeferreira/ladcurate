@@ -3,8 +3,6 @@ import json
 import time
 import json5
 import re
-import os
-import pandas as pd
 from pathlib import Path
 from jinja2 import Template
 from dotenv import load_dotenv
@@ -12,11 +10,7 @@ from jsonschema import validate, ValidationError
 from typeguard import typechecked
 
 from src.curatedata.loggers.loggers import RunLogger
-from src.curatedata.utils.load_data import load_dataset
-from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.helpers import load_config
-from src.curatedata.utils.preprocessing import preprocess_data
-from src.curatedata.utils.missing_data_generation import multivariate_md_generation
 from src.curatedata.llm.helpers import static_llm_call
 
 load_dotenv()
@@ -29,7 +23,7 @@ def get_data_problems(
           dataset_name: str,
           context: dict,
           logger: RunLogger,
-          temperature: float = 0.1,
+          temperature: float = 0,
           report: str | None = None,
           verbose: bool = False,
           max_retries: int = 5
@@ -62,6 +56,8 @@ def get_data_problems(
     valid = False
     attempt = 0
     while not valid:
+        if attempt >= max_retries:
+            raise Exception(f"Failed to get valid response from model {llm_model} after {max_retries} attempts")
 
         try:
             start = time.perf_counter()
@@ -70,8 +66,6 @@ def get_data_problems(
         except Exception as e:
             print(f"Error getting response from model {llm_model}: {e}")
             print("Waiting 30s and trying again...")
-            if attempt >= max_retries:
-                raise Exception(f"Failed to get valid response from model {llm_model} after {max_retries} attempts")
             attempt+=1
             time.sleep(30)
             continue
@@ -144,27 +138,3 @@ def get_data_problems(
         logger.log_step_json_report(step="problems", report=log)
 
     return data_dict
-
-if __name__ == "__main__":
-    dataset = load_dataset("datasets\\bccoimbra.csv")
-    x, y = preprocess_data(dataset)
-    x,_ = multivariate_md_generation(x, y, method="MCAR", missing_rate=40)
-    y = dataset["Classification"]
-    df = pd.concat([x, y], axis=1)
-    df.columns = dataset.columns
-    _, report = get_ydataprofiling_report_summary(df)
-    prompt_dataset_info_path = os.path.join(
-        config["paths"]["prompts"]["dataset_info"],
-        "bccoimbra.json"
-    )
-    dataset_info = json.load(open(prompt_dataset_info_path, encoding="utf-8"))
-    logger = RunLogger(run_id="test_problems")
-    get_data_problems(
-        llm_model="openai/gpt-oss-120b:free",
-        dataset_name="bccoimbra",
-        context=dataset_info,
-        logger=logger,
-        temperature=0,
-        report=report,
-        verbose=True
-    )

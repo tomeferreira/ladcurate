@@ -5,7 +5,7 @@ Module for searching patterns in datasets.
 import pandas as pd
 import numpy as np
 from sklearn.cluster import HDBSCAN, DBSCAN, OPTICS
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.preprocessing import MinMaxScaler, OneHotEncoder
 from typeguard import typechecked
 
 from src.curatedata.utils.helpers import get_categorical_features, get_numeric_features
@@ -18,11 +18,12 @@ NOISE_CLUSTERERS = (HDBSCAN, DBSCAN, OPTICS)
 # Helper Functions #
 ####################
 
+@typechecked
 def _preprocess_features(
     df: pd.DataFrame,
     continuous_features: list,
     categorical_features: list
-) -> tuple[np.ndarray, StandardScaler | None, OneHotEncoder | None, list]:
+) -> tuple[pd.DataFrame, MinMaxScaler | None, OneHotEncoder | None, list]:
     scaler = None
     encoder = None
     ohe_columns = []
@@ -35,6 +36,7 @@ def _preprocess_features(
 
     return df, scaler, encoder, ohe_columns
 
+@typechecked
 def _format_cluster_rules(
     n_samples: int,
     df_not_detected: pd.DataFrame,
@@ -86,7 +88,6 @@ def get_not_detected_patterns(
             detection_method = None
 
     # --- Build mask for known pattern ---
-    mask = pd.Series(True, index=dataset.index)
     mask = search_pattern_helper(pattern, dataset)
 
     features = pattern["features"].keys()
@@ -136,8 +137,6 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
     pattern_info = list()
 
     for pattern in patterns:
-        mask = pd.Series(True, index=dataset.index)
-
         mask = search_pattern_helper(pattern, dataset)
 
         count = mask.sum()
@@ -156,21 +155,3 @@ def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
         )
 
     return pattern_info
-
-if __name__ == "__main__":
-    import json
-    with open(
-        "src\\curatedata\\logs\\run_2026-03-31_16-23-19\\patterns\\pattern_report.json",
-        "r",
-        encoding="utf-8"
-    ) as f:
-        patterns = json.load(f)
-    patterns = patterns["response"]["patterns"]
-    dataset = pd.read_csv("datasets_test\\bccoimbra_missing.csv")
-    clustering_methods = [DBSCAN(), HDBSCAN(), OPTICS()]
-    for clusterer in clustering_methods:
-        print(f"Using clusterer: {clusterer.__class__.__name__}")
-        for pattern in patterns:
-            print(f"Pattern: {pattern['description']}")
-            print(get_not_detected_patterns(pattern, dataset, mode="tree"))
-        wait = input("Press Enter to continue to the next clusterer...")

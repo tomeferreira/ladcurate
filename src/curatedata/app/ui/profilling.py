@@ -2,20 +2,23 @@ import streamlit as st
 import re
 import matplotlib.pyplot as plt
 import logging
+import copy
 import pandas as pd
+from typeguard import typechecked
 
-from helpers import handle_dataset_rollback
 from core.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns,
                             find_undetected_patterns, get_numeric_feature_stats,
                             get_categorical_feature_stats, create_feature_histogram,
                             create_interactions_plot, generate_missing_data_figure,
                             get_automatic_problems)
 from components.create_samples_modal import create_samples_modal
+from components.patterns import get_patterns_html
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 from src.curatedata.llm.prompt_problems import get_data_problems
-from src.curatedata.utils.helpers import get_numeric_features
+from src.curatedata.utils.helpers import get_numeric_features, load_config, sort_patterns_by_occurrence
 from src.curatedata.plotting.patterns import plot_pattern_ranges
-from src.curatedata.utils.helpers import load_config
+from src.curatedata.app.helpers import handle_dataset_change
+from src.curatedata.llm.prompt_context import get_context_patterns
 
 log = logging.getLogger("streamlit_app")
 config = load_config()
@@ -29,56 +32,395 @@ def format_feature(name, value):
         return f"{name}: [{value['min']}, {value['max']}]"
     return f"{name}: {value}"
 
-def _ignore_undetected_pattern(undetected_patterns: dict, pattern: dict) -> None:
-    for key, pattern_list in undetected_patterns.items():
-        undetected_patterns[key] = [
-            p for p in pattern_list
-            if p["features"] != pattern["features"]
-        ]
-    return undetected_patterns
+@typechecked
+def _send_patterns_to_central_node(state, node):
+    if node is not None and "llm_patterns" in state:
+        node.send_patterns_to_central_node()
 
-def _ignore_pattern(patterns: list, pattern: dict) -> None:
-    patterns = [
-        p for p in patterns
-        if p["description"] != pattern["description"]
-    ]
-    return patterns
+@st.dialog("Create Pattern", width='medium')
+def _create_pattern_modal(state, patterns:list):
+    if "pattern_to_add" not in st.session_state:
+        st.session_state.pattern_to_add = {
+            "description": "",
+            "occurrence": "COMMON",
+            "features": {}
+        }
+    st.session_state.pattern_to_add["description"] = st.text_area(
+        "Pattern Description",
+        value=st.session_state.pattern_to_add["description"],
+        key="pattern_desc"
+    )
 
-def _delete_pattern(
-        dataset: pd.DataFrame,
+    st.session_state.pattern_to_add["occurrence"] = st.selectbox(
+        "Pattern Occurrence",
+        ["COMMON", "UNCOMMON", "RARE"],
+        index=["COMMON", "UNCOMMON", "RARE"].index(st.session_state.pattern_to_add["occurrence"]),
+        key="pattern_occurrence"
+    )
+
+    col1, col2 = st.columns([0.6, 0.4])
+    with col1:
+        feature_to_add = st.selectbox(
+            "Feature to add to pattern",
+            options=[
+                col for col, _ in state["columns"].items()
+                if col not in st.session_state.pattern_to_add["features"]
+            ],
+            key="feature_to_add"
+        )
+    with col2:
+        st.write("")
+        st.write("")
+        if st.button("Add feature to pattern", type="secondary", width="stretch"):
+            st.session_state.pattern_to_add["features"][feature_to_add] = None
+
+    for i, (feature_name, feature_val) in enumerate(list(st.session_state.pattern_to_add["features"].items())):
+        col1, col2, col3, col4 = st.columns([0.25, 0.5, 0.15, 0.1])
+        with col1:
+            st.write("")
+            st.write("")
+            st.markdown(f"**{feature_name}**")
+        with col3:
+            st.write("")
+            st.write("")
+            is_null = st.checkbox(
+                "None",
+                value=feature_val is None,
+                key=f"{i}_null"
+            )
+        with col2:
+            if is_null:
+                feature_val = None
+            elif state["columns"][feature_name]["type"] in ["Categorical", "Binary"]:
+                categories = state["columns"][feature_name]["categories"].split(",")
+                categories = [cat.split("-")[0].strip() for cat in categories]
+                if isinstance(feature_val, list):
+                    default_vals = [str(v) for v in feature_val if str(v) in categories]
+                elif feature_val is not None and str(feature_val) in categories:
+                    default_vals = [str(feature_val)]
+                else:
+                    default_vals = []
+                feature_val = st.multiselect(
+                    feature_name,
+                    options=categories,
+                    default=default_vals
+                )
+                if len(feature_val) == 1:
+                    feature_val = feature_val[0]
+                elif len(feature_val) == 0:
+                    feature_val = None
+            elif state["columns"][feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
+                subcol1, subcol2 = st.columns(2)
+                with subcol1:
+                    min_val = st.number_input(
+                        "Minimum",
+                        step= 1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        value= 0 if feature_val is None else feature_val.get("min", 0.0),
+                        key=f"{i}_min"
+                    )
+                with subcol2:
+                    max_val = st.number_input(
+                        "Maximum",
+                        step=1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        value= 0 if feature_val is None else feature_val.get("max", 1.0),
+                        key=f"{i}_max"
+                    )
+                feature_val = {"min": min_val, "max": max_val}
+        with col4:
+            st.write("")
+            st.write("")
+            if st.button(
+                "X",
+                key=f"remove_feature_create_{i}",
+                type="secondary",
+                width="stretch"
+            ):
+                del st.session_state.pattern_to_add["features"][feature_name]
+        if feature_name in st.session_state.pattern_to_add["features"]:
+            st.session_state.pattern_to_add["features"][feature_name] = feature_val
+
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Save changes", type="primary", width="stretch"):
+            p_id = max([p["id"] for p in patterns]+[-1]) + 1
+            st.session_state.pattern_to_add["id"] = p_id
+            patterns.append(st.session_state.pattern_to_add)
+            st.session_state.pop("pattern_to_add", None)
+            state.pop("undetected_patterns", None)
+            state.pop("context_report", None)
+            st.rerun()
+    with col2:
+        if st.button("Back", type="secondary", width="stretch"):
+            st.session_state.pop("pattern_to_add", None)
+            st.rerun()
+
+@st.dialog("Edit Pattern", width='medium')
+def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
+    if "edit_pattern" not in st.session_state or p_id != st.session_state.edit_pattern.get("id", -1):
+        actual_pattern = next((p for p in st.session_state["llm_patterns"]["patterns"] if p["description"] == pattern["description"]), None)
+        st.session_state.edit_pattern = copy.deepcopy(actual_pattern)
+    st.session_state.edit_pattern["description"] = st.text_area(
+        "Pattern Description",
+        value=st.session_state.edit_pattern["description"],
+        key="pattern_desc"
+    )
+
+    st.session_state.edit_pattern["occurrence"] = st.selectbox(
+        "Pattern Occurrence",
+        ["COMMON", "UNCOMMON", "RARE"],
+        index=["COMMON", "UNCOMMON", "RARE"].index(state.edit_pattern["occurrence"]),
+        key="pattern_occurrence"
+    )
+
+    col1, col2 = st.columns([0.6, 0.4])
+    with col1:
+        feature_to_add = st.selectbox(
+            "Feature to add to pattern",
+            options=[
+                col for col, _ in state["columns"].items()
+                if col not in st.session_state.edit_pattern["features"]
+            ],
+            key="feature_to_add"
+        )
+    with col2:
+        st.write("")
+        st.write("")
+        if st.button("Add feature to pattern", type="secondary", width="stretch"):
+            st.session_state.edit_pattern["features"][feature_to_add] = None
+
+    for i, (feature_name, feature_val) in enumerate(list(st.session_state.edit_pattern["features"].items())):
+        col1, col2, col3, col4 = st.columns([0.25, 0.5, 0.15, 0.1])
+        with col1:
+            st.write("")
+            st.write("")
+            st.markdown(f"**{feature_name}**")
+        with col3:
+            st.write("")
+            st.write("")
+            is_null = st.checkbox(
+                "None",
+                value=feature_val is None,
+                key=f"{i}_null"
+            )
+        with col2:
+            if is_null:
+                feature_val = None
+            elif state["columns"][feature_name]["type"] in ["Categorical", "Binary"]:
+                categories = state["columns"][feature_name]["categories"].split(",")
+                categories = [cat.split("-")[0].strip() for cat in categories]
+                if isinstance(feature_val, list):
+                    default_vals = [str(v) for v in feature_val if str(v) in categories]
+                elif feature_val is not None and str(feature_val) in categories:
+                    default_vals = [str(feature_val)]
+                else:
+                    default_vals = []
+                feature_val = st.multiselect(
+                    feature_name,
+                    options=categories,
+                    default=default_vals
+                )
+                if len(feature_val) == 1:
+                    feature_val = feature_val[0]
+                elif len(feature_val) == 0:
+                    feature_val = None
+            elif state["columns"][feature_name]["type"] in ["Continuous Real", "Continuous Integer"]:
+                subcol1, subcol2 = st.columns(2)
+                with subcol1:
+                    min_val = st.number_input(
+                        "Minimum",
+                        step= 1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        value= 0 if feature_val is None else feature_val.get("min", 0.0),
+                        key=f"{i}_min"
+                    )
+                with subcol2:
+                    max_val = st.number_input(
+                        "Maximum",
+                        step=1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        value= 0 if feature_val is None else feature_val.get("max", 1.0),
+                        key=f"{i}_max"
+                    )
+                feature_val = {"min": min_val, "max": max_val}
+        with col4:
+            st.write("")
+            st.write("")
+            if st.button(
+                "X",
+                key=f"remove_feature_{i}",
+                type="secondary",
+                width="stretch"
+            ):
+                del st.session_state.edit_pattern["features"][feature_name]
+        if feature_name in st.session_state.edit_pattern["features"]:
+            st.session_state.edit_pattern["features"][feature_name] = feature_val
+
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Save changes", type="primary", width="stretch"):
+            state["llm_patterns"]["patterns"] = [
+                p if p["description"] != pattern["description"] else st.session_state.edit_pattern
+                for p in state["llm_patterns"]["patterns"]
+            ]
+            st.session_state.pop("edit_pattern", None)
+            state.pop("undetected_patterns", None)
+            state.pop("context_report", None)
+            st.rerun()
+    with col2:
+        if st.button("Back", type="secondary", width="stretch"):
+            st.session_state.pop("edit_pattern", None)
+            st.rerun()
+
+@st.dialog("Ignore Undetected Pattern", width="small")
+def _ignore_undetected_pattern(state, undetected_patterns: dict, pattern: dict) -> None:
+    st.warning(
+        f"Are you sure you want to ignore the pattern ```{pattern['features']}```?\n"
+        "This action cannot be undone."
+    )
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Yes, ignore pattern", type="primary", width="stretch"):
+            for key, pattern_list in undetected_patterns.items():
+                state["undetected_patterns"][key] = [
+                    p for p in pattern_list
+                    if p["features"] != pattern["features"]
+                ]
+            st.session_state.pending_toast.append(
+                {
+                    "text": f"Undetected Pattern '{pattern['features']}' ignored.",
+                    "icon": "✅"
+                }
+            )
+            st.rerun()
+    with col2:
+        if st.button("No, keep pattern", type="secondary", width="stretch"):
+            st.rerun()
+
+@st.dialog("Delete Undetected Pattern", width="small")
+def _delete_undetected_pattern(
+        state,
         pattern: dict
     ) -> None:
 
-    mask = pd.Series(True, index=dataset.index)
-    eps = 1e-6
-
-    for feature_name, feature_values in pattern["features"].items():
-        if feature_values is None:
-            mask &= dataset[feature_name].isna()
-        elif isinstance(feature_values, list):
-            mask = mask & dataset[feature_name].isin(feature_values)
-        elif isinstance(feature_values, dict) \
-            and "min" in feature_values and "max" in feature_values:
-            mask = mask & (
-                    (dataset[feature_name] >= feature_values["min"] - eps) &
-                    (dataset[feature_name] <= feature_values["max"] + eps)
-                )
-        else:
-            mask = mask & (dataset[feature_name] == feature_values)
-        mask &= mask.fillna(False)
-
-    dataset.drop(index=dataset[mask].index, inplace=True)
-
-    return dataset
-
-def _format_context_checking(context_checking_results: list[dict]) -> None:
-
-    occurrence_order = {"COMMON": 0, "UNCOMMON": 1, "RARE": 2}
-
-    sorted_items = sorted(
-        context_checking_results,
-        key=lambda item: occurrence_order[item["occurrence"]]
+    st.warning(
+        "Are you sure you want to remove all samples "
+        f"from the pattern ```{pattern['features']}```?\n"
+        "This action cannot be undone."
     )
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Yes, remove samples", type="primary", width="stretch"):
+            mask = pd.Series(True, index=state["dataset"].index)
+            eps = 1e-6
+
+            for feature_name, feature_values in pattern["features"].items():
+                if feature_values is None:
+                    mask &= state["dataset"][feature_name].isna()
+                elif isinstance(feature_values, list):
+                    mask &= state["dataset"][feature_name].astype(str).isin([str(v) for v in feature_values])
+                elif isinstance(feature_values, dict) \
+                    and "min" in feature_values and "max" in feature_values:
+                    mask = mask & (
+                            (state["dataset"][feature_name] >= feature_values["min"] - eps) &
+                            (state["dataset"][feature_name] <= feature_values["max"] + eps)
+                        )
+                else:
+                    mask &= state["dataset"][feature_name].astype(str) == str(feature_values)
+                mask &= mask.fillna(False)
+            state["dataset"].drop(index=state["dataset"][mask].index, inplace=True)
+            st.session_state.pending_toast.append(
+                {
+                    "text": f"Samples from undetected pattern '{pattern['features']}' removed.",
+                    "icon": "✅"
+                }
+            )
+            handle_dataset_change(
+                state,
+                reset_report=True,
+                dataset_changed=True
+            )
+    with col2:
+        if st.button("No, keep samples", type="secondary", width="stretch"):
+            st.rerun()
+
+@st.dialog("Ignore Pattern", width="small")
+def _ignore_pattern(state, patterns: list, pattern: dict) -> None:
+    st.warning(
+        f"Are you sure you want to ignore the pattern ```{pattern['description']}```?\n"
+        "This action cannot be undone."
+    )
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Yes, ignore pattern", type="primary", width="stretch"):
+            state["llm_patterns"]["patterns"] = [
+                p for p in state["llm_patterns"]["patterns"]
+                if p["description"] != pattern["description"]
+            ]
+            state["context_report"] = [
+                p for p in patterns
+                if p["description"] != pattern["description"]
+            ]
+            state.pop("undetected_patterns", None)
+            st.session_state.pending_toast.append(
+                {
+                    "text": f"Pattern '{pattern['description']}' ignored.",
+                    "icon": "✅"
+                }
+            )
+            st.rerun()
+    with col2:
+        if st.button("No, keep pattern", type="secondary", width="stretch"):
+            st.rerun()
+
+@st.dialog("Delete Pattern", width="small")
+def _delete_pattern(
+        state,
+        pattern: dict
+    ) -> None:
+
+    st.warning(
+        "Are you sure you want to remove all samples "
+        f"from the pattern ```{pattern['description']}```?\n"
+        "This action cannot be undone."
+    )
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Yes, remove samples", type="primary", width="stretch"):
+            mask = pd.Series(True, index=state["dataset"].index)
+            eps = 1e-6
+
+            for feature_name, feature_values in pattern["features"].items():
+                if feature_values is None:
+                    mask &= state["dataset"][feature_name].isna()
+                elif isinstance(feature_values, list):
+                    mask &= state["dataset"][feature_name].astype(str).isin([str(v) for v in feature_values])
+                elif isinstance(feature_values, dict) \
+                    and "min" in feature_values and "max" in feature_values:
+                    mask = mask & (
+                            (state["dataset"][feature_name] >= feature_values["min"] - eps) &
+                            (state["dataset"][feature_name] <= feature_values["max"] + eps)
+                        )
+                else:
+                    mask &= state["dataset"][feature_name].astype(str) == str(feature_values)
+                mask &= mask.fillna(False)
+            state["dataset"].drop(index=state["dataset"][mask].index, inplace=True)
+            state.pop("undetected_patterns", None)
+            st.session_state.pending_toast.append(
+                {
+                    "text": f"Samples from pattern '{pattern['description']}' removed.",
+                    "icon": "✅"
+                }
+            )
+            handle_dataset_change(
+                state,
+                reset_report=True,
+                dataset_changed=True
+            )
+    with col2:
+        if st.button("No, keep samples", type="secondary", width="stretch"):
+            st.rerun()
+
+@typechecked
+def _format_context_checking(state, context_checking_results: list[dict], node = None) -> None:
+    sorted_items = sort_patterns_by_occurrence(context_checking_results)
 
     found = [item for item in sorted_items if item["matching_rows"]]
     not_found = [item for item in sorted_items if not item["matching_rows"]]
@@ -93,114 +435,64 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
         for pattern in group:
             with st.expander(pattern["description"], expanded=True):
 
-                html_col, btn_col1, btn_col2, btn_col3 = st.columns([0.7, 0.1, 0.1, 0.1])
+                html_col, btn_col1, btn_col2, btn_col3, btn_col4 = st.columns([0.6, 0.1, 0.1, 0.1, 0.1])
                 with btn_col1:
-                    if st.button(
-                        "👁 Ignore",
-                        key=f"ignore_{counter}",
-                        help="Ignore this pattern"
-                    ):
-                        st.session_state.context_report = _ignore_pattern(
-                            st.session_state.context_report,
-                            pattern
-                        )
-                        st.toast("Pattern ignored.", duration="short")
-                        st.rerun()
+                    if node is None:
+                        if st.button(
+                            "👁 Ignore",
+                            key=f"ignore_context_{counter}",
+                            help="Ignore this pattern",
+                            width="stretch"
+                        ):
+                            _ignore_pattern(
+                                state,
+                                state.context_report,
+                                pattern
+                            )
                 with btn_col2:
                     if st.button(
                         "✖ Remove",
-                        key=f"remove_{counter}",
-                        help="Remove samples matching this pattern"
+                        key=f"remove_context_{counter}",
+                        help="Remove samples matching this pattern",
+                        disabled=not pattern["matching_rows"],
+                        width="stretch"
                     ):
-                        _delete_pattern(st.session_state.df, pattern)
-                        st.session_state.context_report = _ignore_pattern(
-                            st.session_state.context_report,
+                        _delete_pattern(
+                            state,
                             pattern
                         )
-                        st.toast("Pattern removed from dataset.", duration="short")
-                        st.rerun()
                 with btn_col3:
                     if st.button(
                         "➕ Create samples",
-                        key=f"create_{counter}",
-                        help="Synthetically create samples for this pattern"
+                        key=f"create_context_{counter}",
+                        help="Synthetically create samples for this pattern",
+                        width="stretch"
                     ):
-                        create_samples_modal(pattern=pattern)
-
-                # --- Occurrence badge + details ---
-                if pattern["occurrence"] == "COMMON":
-                    color = "#2ca24c"
-                elif pattern["occurrence"] == "UNCOMMON":
-                    color = "#e6a23c"
-                elif pattern["occurrence"] == "RARE":
-                    color = "#e83838"
-                else:
-                    raise ValueError(f"Unknown occurrence type: {pattern['occurrence']}")
-
-                features_items = "".join(
-                    f"<li>{format_feature(name, val)}</li>"
-                    for name, val in pattern["features"].items()
-                )
-
-                html = (
-                    "<div style='display: flex; align-items: center; gap: 20px;'>"
-
-                    # Badge
-                    f"<div style='"
-                    f"min-width: 120px; height: 120px; "
-                    f"border: 4px solid {color}; border-radius: 50%;"
-                    f"display: flex; align-items: center; justify-content: center;"
-                    f"color: {color}; font-weight: bold; font-size: 20px;'>"
-                    f"{pattern['occurrence']}"
-                    f"</div>"
-
-                    # Details
-                    "<div style='display: flex; flex-direction: column; gap: 4px;'>"
-                    f"<p style='margin: 0;'>Count: {pattern['count']}</p>"
-                    f"<p style='margin: 0;'>Percentage: {round(pattern['percentage'], 2)}%</p>"
-                    "<p style='margin: 0;'>Features:</p>"
-                    f"<ul style='margin: 0;'>{features_items}</ul>"
-                    "</div>"
-
-                    "</div>"
-                )
-
-                # --- Matching rows table ---
-                if pattern["matching_rows"]:
-                    headers = pattern["matching_rows"][0].keys()
-                    table_html = (
-                        "<details style='margin-top: 12px;'>"
-                        "<summary style='cursor: pointer; font-weight: bold;'>"
-                        "Matching Rows (up to 5)</summary>"
-                        "<table style='border-collapse: collapse; "
-                        "margin-top: 6px; font-size: 13px;'>"
-                        "<tr>"
-                    )
-                    for col in headers:
-                        table_html += (
-                            f"<th style='border: 1px solid #555; "
-                            f"padding: 4px 10px; text-align: left;"
-                            f"background-color: #2a2a2a;'>{col}</th>"
-                        )
-                    table_html += "</tr>"
-                    for row in pattern["matching_rows"]:
-                        table_html += "<tr>"
-                        for val in row.values():
-                            table_html += "<td style='border: 1px solid #555;"
-                            table_html += f"padding: 4px 10px;'>{val}</td>"
-                        table_html += "</tr>"
-                    table_html += "</table></details>"
-                    html += table_html
+                        create_samples_modal(pattern=pattern, state=state, node=node)
+                with btn_col4:
+                    if node is None:
+                        if st.button(
+                            "✏️ Edit",
+                            key=f"edit_context_{counter}",
+                            help="Edit this pattern",
+                            width="stretch"
+                        ):
+                            _edit_pattern_modal(
+                                state=state,
+                                pattern=pattern,
+                                p_id=pattern.get("id", -1)
+                            )
+                with html_col:
+                    st.markdown(get_patterns_html(pattern, after_search=True), unsafe_allow_html=True)
 
                 counter+=1
 
-                html_col.markdown(html, unsafe_allow_html=True)
-
-def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
+@typechecked
+def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int, node = None) -> bool:
     key = f"{i}_pattern_{j}"
 
-    if key not in st.session_state.undetected_selections:
-        st.session_state.undetected_selections[key] = False
+    if key not in state["undetected_selections"]:
+        state["undetected_selections"][key] = False
 
     with st.container(border=True):
         (check_col, pattern_col, occurrence_button,
@@ -215,41 +507,40 @@ def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
             if st.button(
                 "👁 Ignore",
                 key=f"{i}_ignore_{j}",
-                help="Ignore this pattern"
+                help="Ignore this pattern",
+                width="stretch"
             ):
-                st.session_state.undetected_patterns = _ignore_undetected_pattern(
-                    st.session_state.undetected_patterns,
+                _ignore_undetected_pattern(
+                    state,
+                    state.undetected_patterns,
                     pattern
                 )
-                st.toast("Pattern ignored.", duration="short")
-                st.rerun()
         with btn_col2:
             if st.button(
                 "✖ Remove",
                 key=f"{i}_remove_{j}",
-                help="Remove samples matching this pattern"
+                help="Remove samples matching this pattern",
+                width="stretch"
             ):
-                _delete_pattern(st.session_state.df, pattern)
-                st.session_state.undetected_patterns = _ignore_undetected_pattern(
-                    st.session_state.undetected_patterns,
+                _delete_undetected_pattern(
+                    state,
                     pattern
                 )
-                st.toast("Pattern removed from dataset.", duration="short")
-                st.rerun()
         with btn_col3:
             if st.button(
                 "➕ Create samples",
                 key=f"{i}_create_{j}",
-                help="Synthetically create samples for this pattern"
+                help="Synthetically create samples for this pattern",
+                width="stretch"
             ):
-                create_samples_modal(pattern=pattern)
+                create_samples_modal(pattern=pattern, state=state, node=node)
         with check_col:
             selected = st.checkbox(
                 " ",
                 key=key,
-                value=st.session_state.undetected_selections[key]
+                value=state["undetected_selections"][key]
             )
-            st.session_state.undetected_selections[key] = selected
+            state["undetected_selections"][key] = selected
         with pattern_col:
             for feature, value in pattern["features"].items():
                 if isinstance(value, dict) and "min" in value and "max" in value:
@@ -262,19 +553,19 @@ def _render_undetected_pattern_card(pattern: dict, i: int, j: int) -> bool:
     return selected
 
 @st.dialog("Change method / parameters", width="medium")
-def _undetected_pattern_config_modal():
+def _undetected_pattern_config_modal(state):
     methods_parameter_options = {
         "HDBSCAN": {
             "min_cluster_size": {
-                "default": 5,
+                "default": int(state["dataset"].shape[0]*0.05),
                 "min": 2,
-                "max": st.session_state.df.shape[0],
+                "max": state["dataset"].shape[0],
                 "can_be_none": False
             },
             "min_samples": {
                 "default": None,
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": state["dataset"].shape[0],
                 "can_be_none": True
             },
             "cluster_selection_epsilon": {
@@ -287,7 +578,7 @@ def _undetected_pattern_config_modal():
             "max_cluster_size": {
                 "default": None,
                 "min": 2,
-                "max": st.session_state.df.shape[0],
+                "max": state["dataset"].shape[0],
                 "can_be_none": True
             },
             "metric": {
@@ -336,7 +627,7 @@ def _undetected_pattern_config_modal():
             "min_samples": {
                 "default": "min_samples",
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": state["dataset"].shape[0],
                 "can_be_none": False
             },
             "metric": {
@@ -369,7 +660,7 @@ def _undetected_pattern_config_modal():
             "min_samples": {
                 "default": 5,
                 "min": 1,
-                "max": st.session_state.df.shape[0],
+                "max": state["dataset"].shape[0],
                 "can_be_none": False
             },
             "max_eps": {
@@ -526,49 +817,139 @@ def _undetected_pattern_config_modal():
                  " Triggering recalculation.")
         st.rerun()
 
-def render_patterns():
-    st.markdown("## Data Patterns")
-    state = st.session_state
+@st.dialog(title="Generate extra patterns with LLM", width="large")
+def _generate_extra_patterns(state):
+    if "new_patterns" not in st.session_state:
+        with st.spinner("Generating extra patterns with LLM..."):
+            st.session_state.new_patterns = get_context_patterns(
+                llm_model=config["llm_agents"]["pattern"],
+                dataset_name=state["card_json"]["summary"]["dataset_name"],
+                context={
+                    "Context": state["card_json"]["summary"]["dataset_description"],
+                    "Features": state["context_features"]
+                },
+                logger=state["logger"]
+            )
+    for pattern in st.session_state.new_patterns["patterns"]:
+        with st.container(border=True):
+            st.markdown(f"### {pattern['description']}")
+            col1, col2 = st.columns([0.8, 0.2])
+            with col1:
+                pattern_html = get_patterns_html(pattern, after_search=False)
+                st.markdown(pattern_html, unsafe_allow_html=True)
+            with col2:
+                if st.button(
+                    "Ignore pattern",
+                    type="secondary",
+                    width="stretch",
+                    key=f"ignore_new_{pattern['description']}"
+                ):
+                    st.session_state.new_patterns["patterns"] = [
+                        p for p in st.session_state.new_patterns["patterns"]
+                        if p["description"] != pattern["description"]
+                    ]
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Add remaining patterns to environment", type="primary", width="stretch"):
+            if "llm_patterns" not in state:
+                state["llm_patterns"] = {"patterns": []}
+            state["llm_patterns"]["patterns"].extend(
+                st.session_state.new_patterns["patterns"]
+            )
+            state.pop("undetected_patterns", None)
+            state.pop("context_report", None)
+            st.session_state.pending_toast.append(
+                {
+                    "text": f"Added {len(st.session_state.new_patterns['patterns'])} "
+                            "new patterns to the environment!",
+                    "icon": "✅"
+                }
+            )
+            st.session_state.pop("new_patterns")
+            st.rerun()
+    with col2:
+        if st.button("Discard remaining patterns", type="secondary", width="stretch"):
+            st.session_state.pop("new_patterns")
+            st.session_state.pending_toast.append(
+                {
+                    "text": "Discarded new patterns.",
+                    "icon": "ℹ️"
+                }
+            )
+            st.rerun()
+    return
+
+def render_patterns(state, node = None):
+    col1, col2 = st.columns([0.8, 0.2])
+    with col1:
+        st.markdown("## Data Patterns")
+    with col2:
+        if node is None:
+            st.write("")
+            if st.button("Generate extra patterns with LLM", width="stretch"):
+                _generate_extra_patterns(state)
+        else:
+            if st.button("Send new/updated patterns to central node", width="stretch"):
+                _send_patterns_to_central_node(state, node)
+                st.session_state.pending_toast.append(
+                    {
+                        "text": "New/updated patterns sent to central node.",
+                        "icon": "✅"
+                    }
+                )
+                st.rerun()
+
+    if "pending_toast" in st.session_state:
+        if len(st.session_state.pending_toast) > 0:
+            toast_info = st.session_state.pop("pending_toast")
+            for toast in toast_info:
+                st.toast(toast["text"], icon=toast.get("icon", "ℹ️"), duration="long")
+            st.session_state.pending_toast = []
 
     if "llm_patterns" not in state:
         with st.spinner("Checking data context..."):
             log.info("[Data Profiling] Starting context pattern generation")
             llm_patterns, context_report = generate_context_patterns(
                 llm_model = config["llm_agents"]["pattern"],
-                dataset_name = st.session_state.card_json["summary"]["dataset_name"],
+                dataset_name = state["card_json"]["summary"]["dataset_name"],
                 context = {
-                    "Context": st.session_state.card_json["summary"]["dataset_description"],
-                    "Features": st.session_state.context_features
+                    "Context": state["card_json"]["summary"]["dataset_description"],
+                    "Features": state["context_features"]
                 },
-                logger = st.session_state.logger,
-                report = st.session_state.report_str,
-                dataset = st.session_state.df
+                logger = state["logger"],
+                dataset = state["dataset"].copy()
             )
-            state.llm_patterns = llm_patterns
-            state.context_report = context_report
+
+            p_id = 0
+            for pattern in llm_patterns["patterns"]:
+                pattern["id"] = p_id
+                p_id += 1
+            state["llm_patterns"] = llm_patterns
+                
+            state["context_report"] = context_report
             log.info("[Data Profiling] Context pattern generation completed")
 
     if "context_report" not in state:
-        state.context_report = search_patterns_in_dataset(
-            state.llm_patterns["patterns"],
-            state.df.copy()
+        state["context_report"] = search_patterns_in_dataset(
+            state["llm_patterns"]["patterns"],
+            state["dataset"].copy()
         )
 
-    _format_context_checking(state.context_report)
-    st.markdown("---")
+    _format_context_checking(state, state["context_report"], node)
+    st.divider()
     st.markdown("### Searching for Undetected Patterns")
 
-    operation_df = st.session_state.df.copy().fillna(-9999)
+    operation_df = state["dataset"].copy().fillna(-9999)
 
     if "method_chosen_and_params" not in st.session_state:
         st.session_state.method_chosen_and_params = {
             "method": "HDBSCAN" if operation_df.isna().sum().sum() == 0 \
                 else "DecisionTree",
-            "params": {}
+            "params": {"min_cluster_size": int(state["dataset"].shape[0]*0.05)}
         }
 
-    if st.button("Change detection method / parameters", key="change_method_button"):
-        _undetected_pattern_config_modal()
+    if st.button("Change detection method / parameters", key="change_method_button", width="stretch"):
+        _undetected_pattern_config_modal(state)
 
     if "undetected_patterns" not in state:
         with st.spinner("Searching for patterns not detected by the model..."):
@@ -576,19 +957,19 @@ def render_patterns():
                      " parameters: %s", st.session_state.method_chosen_and_params["method"],
                     st.session_state.method_chosen_and_params["params"]
                 )
-            state.undetected_patterns = find_undetected_patterns(
-                state.llm_patterns["patterns"],
+            state["undetected_patterns"] = find_undetected_patterns(
+                state["llm_patterns"]["patterns"],
                 operation_df.copy(),
                 method_chosen_and_params=st.session_state.method_chosen_and_params
             )
             log.info("[Data Profiling] Undetected pattern search completed.")
 
-    save_patterns = state.context_report.copy()
+    save_patterns = []
 
-    if "undetected_selections" not in st.session_state:
-        st.session_state.undetected_selections = {}
+    if "undetected_selections" not in state:
+        state["undetected_selections"] = {}
 
-    for i, (pattern_desc, undetected_patterns) in enumerate(state.undetected_patterns.items()):
+    for i, (pattern_desc, undetected_patterns) in enumerate(state["undetected_patterns"].items()):
         with st.expander(f"{pattern_desc}", expanded=False):
 
             if not undetected_patterns:
@@ -596,7 +977,7 @@ def render_patterns():
                 continue
 
             parent_pattern = next(
-                (p for p in state.llm_patterns["patterns"] if p["description"] == pattern_desc),
+                (p for p in state["llm_patterns"]["patterns"] if p["description"] == pattern_desc),
                 None
             )
 
@@ -613,8 +994,8 @@ def render_patterns():
             st.markdown("**Possibly undetected patterns** — select any that might be a pattern:")
             selected = []
             for j, pattern in enumerate(undetected_patterns):
-                pattern["description"] = f"LLM-undetected pattern related to: {pattern_desc}"
-                checked = _render_undetected_pattern_card(pattern, i, j)
+                pattern["description"] = f"LLM-undetected pattern with features: {pattern["features"]}"
+                checked = _render_undetected_pattern_card(state, pattern, i, j, node)
                 if checked:
                     selected.append(pattern)
 
@@ -626,9 +1007,39 @@ def render_patterns():
                 st.success(f"{len(selected)} pattern(s) selected.")
                 save_patterns.extend(selected)
 
-    st.session_state.card_json["dataset_overview"]["patterns"] = save_patterns
+    if st.button(
+        "Save selected undetected patterns",
+        key="save_undetected_button",
+        width="stretch"
+    ):
+        p_id = max([p.get("id", -1) for p in state["llm_patterns"]["patterns"]]+[-1]) + 1
+        for pattern in save_patterns:
+            if pattern["description"] in [p["description"] for p in state["llm_patterns"]["patterns"]]:
+                continue
+            aux_pattern = {
+                "description": pattern["description"],
+                "features": pattern["features"],
+                "occurrence": pattern.get("occurrence", "UNKNOWN"),
+                "id": pattern.get("id", p_id)
+            }
+            state["llm_patterns"]["patterns"].append(aux_pattern)
+            p_id += 1
+        state.pop("undetected_patterns", None)
+        state.pop("context_report", None)
+        state.pop("undetected_selections", None)
+        st.rerun()
 
-def render_problems():
+    state["card_json"]["dataset_overview"]["patterns"] = state["context_report"].copy()
+
+    if st.button(
+        "Add new pattern",
+        type="primary",
+        key="add_new_pattern_button",
+        width="stretch"
+    ):
+        _create_pattern_modal(state, state["llm_patterns"]["patterns"])
+
+def render_problems(state):
     """Placeholder for problem detection and visualization."""
     st.markdown("### Data Problems")
 
@@ -636,7 +1047,7 @@ def render_problems():
 
     log.info("[Data Profiling] Starting automatic problem display.")
 
-    data = get_automatic_problems(st.session_state)
+    data = get_automatic_problems(state)
 
     st.dataframe(
         data,
@@ -653,22 +1064,22 @@ def render_problems():
 
     st.markdown("#### LLM-based Problem Detection")
 
-    if "problems_report" not in st.session_state:
+    if "problems_report" not in state:
         with st.spinner("Detecting data problems..."):
             log.info("[Data Profiling] Starting LLM-based problem detection.")
-            st.session_state.problems_report = get_data_problems(
+            state["problems_report"] = get_data_problems(
                 llm_model=config["llm_agents"]["problems"],
-                dataset_name=st.session_state.card_json["summary"]["dataset_name"],
+                dataset_name=state["card_json"]["summary"]["dataset_name"],
                 context={
-                    "Context": st.session_state.card_json["summary"]["dataset_description"],
-                    "Features": st.session_state.context_features
+                    "Context": state["card_json"]["summary"]["dataset_description"],
+                    "Features": state["context_features"]
                     },
-                logger=st.session_state.logger,
-                report=st.session_state.report_str
+                logger=state["logger"],
+                report=state["report_str"]
             )
             log.info("[Data Profiling] LLM-based problem detection completed.")
 
-    for data_issue in st.session_state.problems_report["data_issues"]:
+    for data_issue in state["problems_report"]["data_issues"]:
         st.markdown(f"- **{data_issue["data_issue"]}**: {data_issue["reasoning"]}")
 
     # Devia dar opção de deixar um comentário ou algo do genero do porquê do rerun,
@@ -678,11 +1089,11 @@ def render_problems():
         st.session_state.pop("problems_report", None)
         st.rerun()
 
-def render_overview():
+def render_overview(state):
 
     log.info("[Data Profiling] Rendering dataset overview.")
 
-    desc = st.session_state.report.table
+    desc = state["report"].table
     overview_data, variable_data = get_overview(desc)
 
     col1, col2 = st.columns(2)
@@ -713,13 +1124,13 @@ def render_overview():
 
     log.info("[Data Profiling] Dataset overview rendered.")
 
-def render_features():
+def render_features(state):
 
     log.info("[Data Profiling] Rendering feature statistics.")
 
     st.markdown("### Feature Statistics")
-    desc = st.session_state.report.variables
-    df = st.session_state.df
+    desc = state["report"].variables
+    df = state["dataset"]
 
     for feature, stats in desc.items():
         st.markdown(f"#### {feature}")
@@ -740,12 +1151,12 @@ def render_features():
 
     log.info("[Data Profiling] Feature statistics rendered.")
 
-def render_interactions():
+def render_interactions(state):
     log.info("[Data Profiling] Rendering feature interactions.")
 
     st.markdown("### Feature Interactions")
 
-    numeric_cols = get_numeric_features(st.session_state.df)
+    numeric_cols = get_numeric_features(state["dataset"])
     if len(numeric_cols) < 2:
         st.warning("Need at least 2 numeric features for interaction plots.")
         return
@@ -754,26 +1165,26 @@ def render_interactions():
     feature1 = c1.selectbox("Feature 1", numeric_cols, index=0)
     feature2 = c2.selectbox("Feature 2", numeric_cols, index=1)
 
-    fig = create_interactions_plot(st.session_state.df, feature1, feature2)
+    fig = create_interactions_plot(state["dataset"], feature1, feature2)
     st.plotly_chart(fig, width="stretch")
 
     log.info("[Data Profiling] Feature interactions rendered.")
 
-def render_correlations():
+def render_correlations(state):
     log.info("[Data Profiling] Rendering correlations.")
 
     st.markdown("### Correlations")
-    fig = create_correlation_heatmap(st.session_state.report.correlations["auto"])
+    fig = create_correlation_heatmap(state["report"].correlations["auto"])
     st.pyplot(fig)
     plt.close(fig)
 
     log.info("[Data Profiling] Correlations rendered.")
 
-def render_missing_data():
+def render_missing_data(state):
     log.info("[Data Profiling] Rendering missing data analysis.")
 
     st.markdown("### Missing Data Analysis")
-    df = st.session_state.df
+    df = state["dataset"]
 
     if df.isnull().sum().sum() == 0:
         st.success("No missing data found in this dataset.")
@@ -800,12 +1211,12 @@ def render_missing_data():
 
     log.info("[Data Profiling] Missing data analysis rendered.")
 
-def render_duplicate_rows():
+def render_duplicate_rows(state):
     log.info("[Data Profiling] Rendering duplicate rows analysis.")
 
     st.markdown("### Duplicate Rows Analysis")
 
-    dupes = st.session_state.df[st.session_state.df.duplicated()]
+    dupes = state["dataset"][state["dataset"].duplicated()]
     if dupes.empty:
         st.success("No duplicate rows found in this dataset.")
     else:
@@ -814,15 +1225,15 @@ def render_duplicate_rows():
 
     log.info("[Data Profiling] Duplicate rows analysis rendered.")
 
-def render_sample_data():
+def render_sample_data(state):
     log.info("[Data Profiling] Rendering sample data.")
 
     st.markdown("### Sample Data")
-    st.dataframe(st.session_state.df.head(10), width="stretch")
+    st.dataframe(state["dataset"].head(10), width="stretch")
 
     log.info("[Data Profiling] Sample data rendered.")
 
-def show_profiling():
+def show_profiling(state = st.session_state, node = None):
     st.title("Data Profiling")
 
     (overview_tab, problems_tab, patterns_tab, feature_tab,
@@ -832,20 +1243,20 @@ def show_profiling():
     ])
 
     with overview_tab:
-        render_overview()
+        render_overview(state)
     with feature_tab:
-        render_features()
+        render_features(state)
     with interactions_tab:
-        render_interactions()
+        render_interactions(state)
     with corr_tab:
-        render_correlations()
+        render_correlations(state)
     with md_tab:
-        render_missing_data()
+        render_missing_data(state)
     with dr_tab:
-        render_duplicate_rows()
+        render_duplicate_rows(state)
     with sample_tab:
-        render_sample_data()
+        render_sample_data(state)
     with problems_tab:
-        render_problems()
+        render_problems(state)
     with patterns_tab:
-        render_patterns()
+        render_patterns(state, node)

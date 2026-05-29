@@ -101,7 +101,7 @@ def test_compare_patterns_zero_range():
             }
     
     similarity = compare_patterns(pattern_1, pattern_2)
-    # 0.2 for same features, 0.1 for occurence
+    # 0.2 for same features, 0.1 for occurrence
     assert pytest.approx(similarity) == pytest.approx(0.3)
 
 def test_compare_patterns_different_label():

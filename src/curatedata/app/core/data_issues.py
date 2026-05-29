@@ -8,8 +8,9 @@ from sklearn.ensemble import RandomForestRegressor
 from imblearn.over_sampling import SMOTENC, SMOTE, SVMSMOTE, RandomOverSampler
 from imblearn.combine import SMOTEENN, SMOTETomek
 from imblearn.under_sampling import EditedNearestNeighbours, TomekLinks
-from src.curatedata.data_issues.imputation.custom_techniques.gain_wrapper import WrapperGAIN
+from typeguard import typechecked
 
+from src.curatedata.data_issues.imputation.custom_techniques.gain_wrapper import WrapperGAIN
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.utils.preprocessing import (apply_types, normalize, one_hot_encode,
                                                 denormalize, reverse_one_hot_encode)
@@ -20,7 +21,9 @@ config = load_config()
 
 N_JOBS = config["imputation"]["n_jobs"]
 
+@typechecked
 def impute_missing_values(
+        state,
         df: pd.DataFrame,
         features_to_impute: list[str],
         imputation_method: str,
@@ -32,13 +35,13 @@ def impute_missing_values(
 
     df_to_impute = df.copy()
 
-    numeric_fetaures = get_numeric_features(df_to_impute, dtype=st.session_state.columns)
-    categorical_features = get_categorical_features(df_to_impute, dtype=st.session_state.columns)
+    numeric_fetaures = get_numeric_features(df_to_impute, dtype=state["columns"])
+    categorical_features = get_categorical_features(df_to_impute, dtype=state["columns"])
 
     label_mappings = {}
     for col in categorical_features:
         non_null = df_to_impute[col].dropna()
-        codes, uniques = pd.factorize(non_null)
+        _, uniques = pd.factorize(non_null)
         label_mappings[col] = dict(enumerate(uniques))
         df_to_impute[col] = df_to_impute[col].map({v: k for k, v in label_mappings[col].items()})
 
@@ -109,7 +112,7 @@ def impute_missing_values(
     return_df = df.copy()
     return_df[features_to_impute] = imputed_df[features_to_impute]
 
-    st.session_state.logger.log_transformation(
+    state["logger"].log_transformation(
         operation = "Missing Data Imputation",
         operation_specific_logs = {
             "features_imputed": features_to_impute,
@@ -119,7 +122,7 @@ def impute_missing_values(
         reason = "User Triggered"
     )
 
-    st.session_state.logger.save_dataset_version(
+    state["logger"].save_dataset_version(
         df = return_df,
         label = "After Missing Data Imputation",
         transformation = {
@@ -131,7 +134,9 @@ def impute_missing_values(
 
     return return_df
 
+@typechecked
 def oversample_data(
+        state,
         df: pd.DataFrame,
         target_column: str,
         oversampling_method: str = "SMOTE",
@@ -142,10 +147,10 @@ def oversample_data(
         params = {}
     smote_pars = {k: v for k, v in params.items() if k in ["sampling_strategy", "k_neighbors"]}
 
-    numeric_features = get_numeric_features(df, dtype=st.session_state.columns)
+    numeric_features = get_numeric_features(df, dtype=state["columns"])
     numeric_features = [f for f in numeric_features if f != target_column]
 
-    categorical_features = get_categorical_features(df, dtype=st.session_state.columns)
+    categorical_features = get_categorical_features(df, dtype=state["columns"])
     categorical_features = [f for f in categorical_features if f != target_column]
 
     dataset_to_oversample = df.copy()
@@ -202,7 +207,7 @@ def oversample_data(
     types = df.dtypes.to_dict()
     return_df = apply_types(return_df, types)
 
-    st.session_state.logger.log_transformation(
+    state["logger"].log_transformation(
         operation = "Oversampling",
         operation_specific_logs = {
             "target_column": target_column,
@@ -212,7 +217,7 @@ def oversample_data(
         reason = "User Triggered"
     )
 
-    st.session_state.logger.save_dataset_version(
+    state["logger"].save_dataset_version(
         df = return_df,
         label = "After Oversampling",
         transformation = {
@@ -224,30 +229,32 @@ def oversample_data(
 
     return return_df
 
+@typechecked
 def fill_transformation_for_card(
         transformation_name:str,
         transformation_key:str,
         fields_transformed: list[str] | None = None,
         method_used: str | None = None,
+        state = st.session_state
     ):
-    if transformation_name not in st.session_state.card_json["transformations"]["synopsis"]["types_applied"]:
-        st.session_state.card_json["transformations"]["synopsis"]["types_applied"].append(transformation_name)
-        if "transformation_type_options" not in st.session_state:
-            st.session_state.transformation_type_options = []
-        if transformation_name not in st.session_state.transformation_type_options:
-            st.session_state.transformation_type_options.append(transformation_name)
+    if transformation_name not in state["card_json"]["transformations"]["synopsis"]["types_applied"]:
+        state["card_json"]["transformations"]["synopsis"]["types_applied"].append(transformation_name)
+        if "transformation_type_options" not in state:
+            state["transformation_type_options"] = []
+        if transformation_name not in state["transformation_type_options"]:
+            state["transformation_type_options"].append(transformation_name)
     ###
     ###Fields Transformed e Libraries and methods
     ###
-    if transformation_key not in st.session_state.card_json["transformations"]["breakdown"].keys():
-        if "custom_transformations" not in st.session_state:
-            st.session_state.custom_transformations = []
-        st.session_state.custom_transformations.append(transformation_key)
-        st.session_state.card_json["transformations"]["breakdown"][transformation_key] = make_dictionary_for_custom_transformation()
+    if transformation_key not in state["card_json"]["transformations"]["breakdown"].keys():
+        if "custom_transformations" not in state:
+            state["custom_transformations"] = []
+        state["custom_transformations"].append(transformation_key)
+        state["card_json"]["transformations"]["breakdown"][transformation_key] = make_dictionary_for_custom_transformation()
 
     if fields_transformed is not None:
         for field in fields_transformed:
-            st.session_state.card_json["transformations"]["breakdown"][transformation_key]["fields"].append({"name": field, "count":""})
+            state["card_json"]["transformations"]["breakdown"][transformation_key]["fields"].append({"name": field, "count":""})
     if method_used is not None:
-        st.session_state.card_json["transformations"]["breakdown"][transformation_key]["methods"]["platforms"].append({"name": method_used, "description":""})
+        state["card_json"]["transformations"]["breakdown"][transformation_key]["methods"]["platforms"].append({"name": method_used, "description":""})
 

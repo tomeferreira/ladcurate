@@ -7,7 +7,6 @@ from helpers import make_dictionary_for_custom_transformation
 from src.curatedata.app.core.data_card_editor import card_filler_agent_dialog
 
 log = logging.getLogger("streamlit_app")
-state = st.session_state
 
 ### HELPERS ###
 
@@ -168,13 +167,13 @@ def _show_distribution_validation_section(label, key_prefix, data):
                 })
                 st.rerun()
 
-def _show_collection_section(collection):
+def _show_collection_section(state, collection):
     st.markdown("#### Collection")
 
     # --- Method(s) Used ---
     with st.expander("Method(s) Used", expanded=True):
         if "collection_methods_options" not in state:
-            state.collection_methods_options = [
+            state["collection_methods_options"] = [
                 "API", "Artificially Generated", "Crowdsourced - Paid",
                 "Crowdsourced - Volunteer", "Vendor Collection Efforts",
                 "Scraped or Crawled", "Survey, forms, or polls",
@@ -186,7 +185,7 @@ def _show_collection_section(collection):
                 state.collection_methods_options.append(m)
         collection["methods_used"] = st.multiselect(
             "Select **all applicable** methods used to collect data:",
-            options=state.collection_methods_options,
+            options=state["collection_methods_options"],
             default=collection["methods_used"],
             key="data_editor_prov_methods_used"
         )
@@ -194,8 +193,8 @@ def _show_collection_section(collection):
             "Add custom method not listed above (optional)",
             key="data_editor_prov_methods_used_custom"
         )
-        if custom and custom not in state.collection_methods_options:
-            state.collection_methods_options.append(custom)
+        if custom and custom not in state["collection_methods_options"]:
+            state["collection_methods_options"].append(custom)
             st.session_state["prov_methods_used_custom"] = ""
             st.rerun()
 
@@ -231,7 +230,7 @@ def _show_collection_section(collection):
                 )
 
                 if "primary_modalities" not in state:
-                    state.primary_modalities = [
+                    state["primary_modalities"] = [
                         "Image Data", "Text Data", "Tabular Data", "Audio Data",
                         "Video Data", "Time Series", "Graph Data", "Geospatial Data",
                         "Unknown", "Multimodal (please specify)", "Others (please specify)"
@@ -239,9 +238,9 @@ def _show_collection_section(collection):
 
                 modality = st.selectbox(
                     "Primary Modality of Collection Data",
-                    options=state.primary_modalities,
-                    index=state.primary_modalities.index(method["primary_modality"])
-                        if method["primary_modality"] in state.primary_modalities
+                    options=state["primary_modalities"],
+                    index=state["primary_modalities"].index(method["primary_modality"])
+                        if method["primary_modality"] in state["primary_modalities"]
                         else 2,
                     key=f"prov_method_modality_{i}"
                 )
@@ -253,15 +252,15 @@ def _show_collection_section(collection):
                     )
 
                 if "update_frequencies" not in state:
-                    state.update_frequencies = [
+                    state["update_frequencies"] = [
                         "Yearly", "Quarterly", "Monthly", "Biweekly", "Weekly",
                         "Daily", "Hourly", "Static", "Others (please specify)"
                     ]
 
                 freq = st.selectbox(
                     "Update Frequency for Collected Data",
-                    options=state.update_frequencies,
-                    index=state.update_frequencies.index(method["update_frequency"]) if method["update_frequency"] in state.update_frequencies else 0,
+                    options=state["update_frequencies"],
+                    index=state["update_frequencies"].index(method["update_frequency"]) if method["update_frequency"] in state["update_frequencies"] else 0,
                     key=f"prov_method_freq_{i}"
                 )
                 method["update_frequency"] = freq
@@ -349,7 +348,7 @@ def _show_collection_section(collection):
     # --- Collection Cadence ---
     with st.expander("Collection Cadence", expanded=True):
         if "cadence_options" not in state:
-            state.cadence_options = [
+            state["cadence_options"] = [
                 "**Static:** Data was collected once from single or multiple sources.",
                 "**Streamed:** Data is continuously acquired from single or multiple sources.",
                 "**Dynamic:** Data is updated regularly from single or multiple sources.",
@@ -362,7 +361,7 @@ def _show_collection_section(collection):
 
         collection["cadence"] = st.multiselect(
             "Select **all applicable**",
-            options=state.cadence_options,
+            options=state["cadence_options"] ,
             default=collection["cadence"],
             key="data_editor_prov_cadence"
         )
@@ -604,14 +603,14 @@ def _show_relationship_to_source_section(rel):
             rel["limitations"], None, rel
         )
 
-def _show_version_maintenance_section(vm):
+def _show_version_maintenance_section(state, vm):
     st.subheader("Version and Maintenance")
     st.info("Fill this next row if this is not the first version of the dataset, "
             "and there is no data card available for the first version")
 
     with st.expander("First Version", expanded=True):
         if "status_options" not in state:
-            state.status_options = ["Actively Maintained", "Limited Maintenance", "Deprecated"]
+            state["status_options"] = ["Actively Maintained", "Limited Maintenance", "Deprecated"]
 
         st.markdown("Provide a **basic description of the first version** of this dataset.")
         fv = vm["first_version"]
@@ -636,8 +635,8 @@ def _show_version_maintenance_section(vm):
             )
         fv["status"] = st.selectbox(
             "Status",
-            options=state.status_options,
-            index=state.status_options.index(fv["status"]),
+            options=state["status_options"],
+            index=state["status_options"].index(fv["status"]),
             key="data_editor_prov_vm_status"
         )
 
@@ -659,15 +658,15 @@ def _show_version_maintenance_section(vm):
 
     with st.expander("Cadence", expanded=True):
         if "cadence_options_vm" not in state:
-            state.cadence_options_vm = [
+            state["cadence_options_vm"] = [
                 "Yearly", "Quarterly", "Monthly", "Biweekly",
                 "Weekly", "Daily", "Hourly", "Static", "Others (please specify)"
             ]
         cadence = st.selectbox(
             "Select **one**:",
-            options=state.cadence_options_vm,
-            index=state.cadence_options_vm.index(vm["cadence"])
-                  if vm["cadence"] in state.cadence_options_vm else 0,
+            options=state["cadence_options_vm"],
+            index=state["cadence_options_vm"].index(vm["cadence"])
+                  if vm["cadence"] in state["cadence_options_vm"] else 0,
             key="data_editor_prov_vm_cadence"
         )
         vm["cadence"] = cadence
@@ -865,12 +864,12 @@ def _show_distributions_section_human(data):
         )
         st.rerun()
 
-def _show_use_with_other_data(data):
+def _show_use_with_other_data(state, data):
     st.markdown("#### Use with Other Data")
 
     with st.expander("Safety Level", expanded=True):
         if "safety_level_options" not in state:
-            state.safety_level_options = [
+            state["safety_level_options"] = [
                 "Safe to use with other data",
                 "Conditionally safe to use with other data",
                 "Should not be used with other data",
@@ -880,18 +879,18 @@ def _show_use_with_other_data(data):
             state.safety_level_options.append(data["safety_level"])
         data["safety_level"] = st.selectbox(
             "Select **one**",
-            options=state.safety_level_options,
-            index=state.safety_level_options.index(
+            options=state["safety_level_options"],
+            index=state["safety_level_options"].index(
                 data["safety_level"]
-            ) if data["safety_level"] in state.safety_level_options else 0,
+            ) if data["safety_level"] in state["safety_level_options"] else 0,
             key="data_editor_use_other_safety_level"
         )
         custom = st.text_input(
             "Add custom safety level (optional)",
             key="data_editor_use_other_safety_level_custom"
         )
-        if custom and custom not in state.safety_level_options:
-            state.safety_level_options.append(custom)
+        if custom and custom not in state["safety_level_options"]:
+            state["safety_level_options"].append(custom)
             st.session_state["use_other_safety_level_custom"] = ""
             st.rerun()
 
@@ -1009,12 +1008,12 @@ def _show_use_with_other_data(data):
                 "use_other_limitation_notes"
             )
 
-def _show_forking_and_sampling(data):
+def _show_forking_and_sampling(state, data):
     st.markdown("#### Forking & Sampling")
 
     with st.expander("Safety Level", expanded=True):
         if "safety_level_forking_options" not in state:
-            state.safety_level_forking_options = [
+            state["safety_level_forking_options"] = [
                 "Safe to form and/or sample",
                 "Conditionally safe to fork and/or sample",
                 "Should not be forked and/or sampled",
@@ -1024,24 +1023,24 @@ def _show_forking_and_sampling(data):
             state.safety_level_forking_options.append(data["safety_level"])
         data["safety_level"] = st.selectbox(
             "Select **one**",
-            options=state.safety_level_forking_options,
-            index=state.safety_level_forking_options.index(
+            options=state["safety_level_forking_options"],
+            index=state["safety_level_forking_options"].index(
                 data["safety_level"]
-            ) if data["safety_level"] in state.safety_level_forking_options else 0,
+            ) if data["safety_level"] in state["safety_level_forking_options"] else 0,
             key="data_editor_use_other_safety_level_forking"
         )
         custom = st.text_input(
             "Add custom safety level (optional)",
             key="data_editor_use_other_safety_level_forking_custom"
         )
-        if custom and custom not in state.safety_level_forking_options:
-            state.safety_level_forking_options.append(custom)
+        if custom and custom not in state["safety_level_forking_options"]:
+            state["safety_level_forking_options"].append(custom)
             st.session_state["use_other_safety_level_forking_custom"] = ""
             st.rerun()
 
     with st.expander("Acceptable Sampling Method(s)", expanded=True):
         if "acceptable_sampling_methods_options" not in state:
-            state.acceptable_sampling_methods_options = [
+            state["acceptable_sampling_methods_options"] = [
                 "Cluster Sampling",
                 "Haphazard Sampling",
                 "Multi-stage sampling",
@@ -1058,7 +1057,7 @@ def _show_forking_and_sampling(data):
                 state.acceptable_sampling_methods_options.append(v)
         data["acceptable_sampling_methods"] = st.multiselect(
             "Select **all applicable** acceptable methods to sample this dataset",
-            options=state.acceptable_sampling_methods_options,
+            options=state["acceptable_sampling_methods_options"],
             default=data["acceptable_sampling_methods"],
             key="data_editor_use_other_acceptable_sampling_methods"
         )
@@ -1066,8 +1065,8 @@ def _show_forking_and_sampling(data):
             "Add custom sampling method (optional)",
             key="data_editor_use_other_acceptable_sampling_methods_custom"
         )
-        if custom and custom not in state.acceptable_sampling_methods_options:
-            state.acceptable_sampling_methods_options.append(custom)
+        if custom and custom not in state["acceptable_sampling_methods_options"]:
+            state["acceptable_sampling_methods_options"].append(custom)
             st.session_state["use_other_acceptable_sampling_methods_custom"] = ""
             st.rerun()
 
@@ -1168,12 +1167,12 @@ def _show_forking_and_sampling(data):
                 "use_other_forking_limitation_notes"
             )
 
-def _show_use_in_ml_or_ai_systems(data):
+def _show_use_in_ml_or_ai_systems(state, data):
     st.markdown("#### Use in ML or AI Systems")
 
     with st.expander("Dataset Use(s)", expanded=True):
         if "ml_ai_use_cases_options" not in state:
-            state.ml_ai_use_cases_options = [
+            state["ml_ai_use_cases_options"] = [
                 "Training",
                 "Testing",
                 "Validation",
@@ -1185,7 +1184,7 @@ def _show_use_in_ml_or_ai_systems(data):
                 state.ml_ai_use_cases_options.append(v)
         data["dataset_use_cases"] = st.multiselect(
             "Select **all applicable**",
-            options=state.ml_ai_use_cases_options,
+            options=state["ml_ai_use_cases_options"],
             default=data["dataset_use_cases"],
             key="data_editor_dataset_use_cases"
         )
@@ -1193,8 +1192,8 @@ def _show_use_in_ml_or_ai_systems(data):
             "Add custom use case (optional)",
             key="data_editor_dataset_use_cases_custom"
         )
-        if custom and custom not in state.ml_ai_use_cases_options:
-            state.ml_ai_use_cases_options.append(custom)
+        if custom and custom not in state["ml_ai_use_cases_options"]:
+            state["ml_ai_use_cases_options"].append(custom)
             st.session_state["dataset_use_cases_custom"] = ""
             st.rerun()
 
@@ -1534,27 +1533,27 @@ def _render_breakdown_section(label, key, data):
 
 ### TABS CONTENT ###
 
-def show_summary_tab():
+def show_summary_tab(state):
     st.markdown("### Summary")
 
     st.markdown("#### Dataset Name")
-    state.card_json["summary"]["dataset_name"] = st.text_input(
+    state["card_json"]["summary"]["dataset_name"] = st.text_input(
         "Dataset Name",
-        value=state.card_json["summary"].get("dataset_name",""),
+        value=state["card_json"]["summary"].get("dataset_name",""),
         key="data_editor_dataset_name_input"
     )
 
     st.markdown("#### Dataset Description")
-    state.card_json["summary"]["dataset_description"] = st.text_area(
+    state["card_json"]["summary"]["dataset_description"] = st.text_area(
         "Dataset Description",
-        value=state.card_json["summary"].get("dataset_description",""),
+        value=state["card_json"]["summary"].get("dataset_description",""),
         key="data_editor_dataset_description_input"
     )
 
     st.markdown("#### Dataset Link")
-    state.card_json["summary"]["dataset_link"] = st.text_input(
+    state["card_json"]["summary"]["dataset_link"] = st.text_input(
         "Dataset Link",
-        value=state.card_json["summary"].get("dataset_link",""),
+        value=state["card_json"]["summary"].get("dataset_link",""),
         key="data_editor_dataset_link_input"
     )
 
@@ -1562,7 +1561,7 @@ def show_summary_tab():
 
     roles = ["Owner", "Contributor", "Manager"]
 
-    members = state.card_json["summary"]["datacard_authors"]
+    members = state["card_json"]["summary"]["datacard_authors"]
 
     for i, member in enumerate(members):
         with st.container(border=True):
@@ -1591,12 +1590,12 @@ def show_summary_tab():
         members.append({"name": "", "team": "", "role": roles[0]})
         st.rerun()
 
-def show_authorship_tab():
+def show_authorship_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Authorship")
-    state.card_json["authorship"]["display"] = col2.checkbox(
+    state["card_json"]["authorship"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["authorship"]["display"],
+        value=state["card_json"]["authorship"]["display"],
         key="data_editor_authorship_display_input",
         width='stretch'
     )
@@ -1609,14 +1608,14 @@ def show_authorship_tab():
             "Publisher Organization(s) (separate multiple organizations with a ';')",
             value="; ".join(
                 publisher
-                for publisher in state.card_json["authorship"]["publishers"].get(
+                for publisher in state["card_json"]["authorship"]["publishers"].get(
                     "publishing_organizations", ""
                 )
             ),
             key="data_editor_publishers_input"
         )
 
-        state.card_json["authorship"]["publishers"]["publishing_organizations"] = (
+        state["card_json"]["authorship"]["publishers"]["publishing_organizations"] = (
             orgs.replace(" ","").split(";") if orgs else []
         )
 
@@ -1640,73 +1639,73 @@ def show_authorship_tab():
         selected_industries = st.multiselect(
             "Select **all applicable** industry types to which the publishing organizations belong:",
             options=options,
-            default=state.card_json["authorship"]["publishers"].get("industry_types", [])
+            default=state["card_json"]["authorship"]["publishers"].get("industry_types", [])
         )
 
-        state.card_json["authorship"]["publishers"]["industry_types"] = {
-            industry: state.card_json["authorship"]["publishers"]["industry_types"].get(
+        state["card_json"]["authorship"]["publishers"]["industry_types"] = {
+            industry: state["card_json"]["authorship"]["publishers"]["industry_types"].get(
                 industry,
                 ""
             )
             for industry in selected_industries
         }
 
-        for option in state.card_json["authorship"]["publishers"]["industry_types"]:
+        for option in state["card_json"]["authorship"]["publishers"]["industry_types"]:
             if "(please specify)" in option:
-                state.card_json["authorship"]["publishers"]["industry_types"][option] = (
+                state["card_json"]["authorship"]["publishers"]["industry_types"][option] = (
                     st.text_input(
                         f"Details for: {option}",
-                        value=state.card_json["authorship"]["publishers"]["industry_types"][option],
+                        value=state["card_json"]["authorship"]["publishers"]["industry_types"][option],
                         key=f"spec_{option}"
                     )
                 )
 
     with st.expander("Contact Detail(s)", expanded=True):
         with st.container(border=True):
-            state.card_json["authorship"]["publishers"]["contact_details"]["publishing_poc"] = (
+            state["card_json"]["authorship"]["publishers"]["contact_details"]["publishing_poc"] = (
                 st.text_input(
                     "Publishing POC",
-                    value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                    value=state["card_json"]["authorship"]["publishers"]["contact_details"].get(
                         "publishing_poc",""
                     ),
                     key="data_editor_publisher_poc_input"
                 )
             )
 
-            state.card_json["authorship"]["publishers"]["contact_details"]["affiliation"] = (
+            state["card_json"]["authorship"]["publishers"]["contact_details"]["affiliation"] = (
                 st.text_input(
                     "Affiliation",
-                    value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                    value=state["card_json"]["authorship"]["publishers"]["contact_details"].get(
                         "affiliation",""
                     ),
                     key="data_editor_publisher_poc_affiliation_input"
                 )
             )
 
-            state.card_json["authorship"]["publishers"]["contact_details"]["contact"] = (
+            state["card_json"]["authorship"]["publishers"]["contact_details"]["contact"] = (
                 st.text_input(
                     "Contact",
-                    value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                    value=state["card_json"]["authorship"]["publishers"]["contact_details"].get(
                         "contact",""
                     ),
                     key="data_editor_publisher_poc_contact_input"
                 )
             )
 
-            state.card_json["authorship"]["publishers"]["contact_details"]["mailing_list"] = (
+            state["card_json"]["authorship"]["publishers"]["contact_details"]["mailing_list"] = (
                 st.text_input(
                     "Mailing List",
-                    value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                    value=state["card_json"]["authorship"]["publishers"]["contact_details"].get(
                         "mailing_list",""
                     ),
                     key="data_editor_publisher_poc_mailing_list_input"
                 )
             )
 
-            state.card_json["authorship"]["publishers"]["contact_details"]["website"] = (
+            state["card_json"]["authorship"]["publishers"]["contact_details"]["website"] = (
                 st.text_input(
                     "Website",
-                    value=state.card_json["authorship"]["publishers"]["contact_details"].get(
+                    value=state["card_json"]["authorship"]["publishers"]["contact_details"].get(
                         "website",""
                     ),
                     key="data_editor_publisher_poc_website_input"
@@ -1721,14 +1720,14 @@ def show_authorship_tab():
             "Provide the names of the groups or team(s) that own the dataset (separated with a ';')",
             value="; ".join(
                 publisher
-                for publisher in state.card_json["authorship"]["dataset_owners"].get(
+                for publisher in state["card_json"]["authorship"]["dataset_owners"].get(
                     "teams",""
                 )
             ),
             key="data_editor_teams_input"
         )
 
-        state.card_json["authorship"]["dataset_owners"]["teams"] = (
+        state["card_json"]["authorship"]["dataset_owners"]["teams"] = (
             teams.replace(" ","").split(";") if teams else []
         )
 
@@ -1739,51 +1738,51 @@ def show_authorship_tab():
                 "Provide the names of the dataset owners (separated with a ';')",
                 value="; ".join(
                     publisher
-                    for publisher in state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                    for publisher in state["card_json"]["authorship"]["dataset_owners"]["contact_details"].get(
                         "dataset_owners",""
                     )
                 ),
                 key="data_editor_owners_input"
             )
 
-            state.card_json["authorship"]["dataset_owners"]["contact_details"]["dataset_owners"] = (
+            state["card_json"]["authorship"]["dataset_owners"]["contact_details"]["dataset_owners"] = (
                 owners.replace(" ","").split(";") if owners else []
             )
 
-            state.card_json["authorship"]["dataset_owners"]["contact_details"]["affiliation"] = (
+            state["card_json"]["authorship"]["dataset_owners"]["contact_details"]["affiliation"] = (
                 st.text_input(
                     "Provide the affiliation of the dataset owners",
-                    value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                    value=state["card_json"]["authorship"]["dataset_owners"]["contact_details"].get(
                         "affiliation",""
                     ),
                     key="data_editor_dataset_owners_affiliation_input"
                 )
             )
 
-            state.card_json["authorship"]["dataset_owners"]["contact_details"]["contact"] = (
+            state["card_json"]["authorship"]["dataset_owners"]["contact_details"]["contact"] = (
                 st.text_input(
                     "Provide the email of the dataset owner",
-                    value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                    value=state["card_json"]["authorship"]["dataset_owners"]["contact_details"].get(
                         "contact",""
                     ),
                     key="data_editor_dataset_owners_contact_input"
                 )
             )
 
-            state.card_json["authorship"]["dataset_owners"]["contact_details"]["group_email"] = (
+            state["card_json"]["authorship"]["dataset_owners"]["contact_details"]["group_email"] = (
                 st.text_input(
                     "Provide a link to the mailing-list@server.com for the dataset owner team",
-                    value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                    value=state["card_json"]["authorship"]["dataset_owners"]["contact_details"].get(
                         "group_email",""
                     ),
                     key="data_editor_dataset_owners_group_email_input"
                 )
             )
 
-            state.card_json["authorship"]["dataset_owners"]["contact_details"]["website"] = (
+            state["card_json"]["authorship"]["dataset_owners"]["contact_details"]["website"] = (
                 st.text_input(
                     "Provide a link to the website of the dataset owner team",
-                    value=state.card_json["authorship"]["dataset_owners"]["contact_details"].get(
+                    value=state["card_json"]["authorship"]["dataset_owners"]["contact_details"].get(
                         "website",""
                     ),
                     key="data_editor_dataset_owners_website_input"
@@ -1792,7 +1791,7 @@ def show_authorship_tab():
 
     with st.expander("Author(s)", expanded=True):
 
-        authors = state.card_json["authorship"]["dataset_owners"]["authors"]
+        authors = state["card_json"]["authorship"]["dataset_owners"]["authors"]
 
         for i, author in enumerate(authors):
             with st.container(border=True):
@@ -1833,23 +1832,23 @@ def show_authorship_tab():
         institutions = st.text_input(
             "Provide the names of the funding institution(s) (separated with a ';')",
             value="; ".join(
-                institution for institution in state.card_json["authorship"]["funding_sources"].get(
+                institution for institution in state["card_json"]["authorship"]["funding_sources"].get(
                     "institutions",
                     ""
                 )
             ),
             key="data_editor_institutions_input"
         )
-        state.card_json["authorship"]["funding_sources"]["institutions"] = (
+        state["card_json"]["authorship"]["funding_sources"]["institutions"] = (
             institutions.replace(" ","").split(";") if institutions else []
         )
 
     with st.expander("Funding or Grant Summary(ies)", expanded=True):
-        state.card_json["authorship"]["funding_sources"]["funding_or_grant_summaries"] = (
+        state["card_json"]["authorship"]["funding_sources"]["funding_or_grant_summaries"] = (
             st.text_area(
                 ("Provide a short summary of programs or projects that may have funded "
                  "the creation, collection, or curation of the dataset."),
-                value=state.card_json["authorship"]["funding_sources"].get(
+                value=state["card_json"]["authorship"]["funding_sources"].get(
                     "funding_or_grant_summaries",
                     ""
                 ),
@@ -1858,17 +1857,17 @@ def show_authorship_tab():
         )
 
         show_notes(
-            state.card_json["authorship"]["funding_sources"],
+            state["card_json"]["authorship"]["funding_sources"],
             "Use notes to capture any other relevant information or considerations. (optional)",
             "funding_sources_notes_input"
         )
 
-def show_dataset_overview_tab():
+def show_dataset_overview_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Dataset Overview")
-    state.card_json["dataset_overview"]["display"] = col2.checkbox(
+    state["card_json"]["dataset_overview"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["dataset_overview"]["display"],
+        value=state["card_json"]["dataset_overview"]["display"],
         key="data_editor_dataset_overview_display_input",
         width='stretch'
     )
@@ -1876,7 +1875,7 @@ def show_dataset_overview_tab():
     with st.expander("Data Subjects", expanded=True):
 
         if "data_subjects_options" not in state:
-            state.data_subjects_options = [
+            state["data_subjects_options"] = [
                 "Sensitive Data about people",
                 "Non-Sensitive Data about people",
                 "Data about natural phenomena",
@@ -1886,7 +1885,7 @@ def show_dataset_overview_tab():
                 "Unknown"
             ]
 
-        card_overview = state.card_json["dataset_overview"]
+        card_overview = state["card_json"]["dataset_overview"]
 
         for v in card_overview["data_subjects"]:
             if v not in state.data_subjects_options:
@@ -1894,15 +1893,15 @@ def show_dataset_overview_tab():
 
         card_overview["data_subjects"] = st.multiselect(
             "Select ***all applicable*** subjects contained the dataset",
-            options=state.data_subjects_options,
+            options=state["data_subjects_options"],
             default=card_overview["data_subjects"],
         )
 
         custom = st.text_input("Add custom data subject", placeholder="Type and press Enter")
 
-        if custom and custom not in state.data_subjects_options:
+        if custom and custom not in state["data_subjects_options"]:
             log.info("[Data Card Editor] Adding custom data subject: %s", custom)
-            state.data_subjects_options.append(custom)
+            state["data_subjects_options"].append(custom)
             st.rerun()
 
     with st.expander("Dataset Snapshot", expanded=True):
@@ -1966,7 +1965,7 @@ def show_dataset_overview_tab():
     with st.expander("Sensitivity Type(s)", expanded=True):
 
         if "sensitivity_options" not in state:
-            state.sensitivity_options = [
+            state["sensitivity_options"] = [
                 "User Content",
                 "User Metadata",
                 "User Activity Data",
@@ -1988,16 +1987,16 @@ def show_dataset_overview_tab():
         card_sensitivity["sensitivity_types"] = (
             st.multiselect(
                 "Select ***all applicable*** data types present in the dataset",
-                options=state.sensitivity_options,
+                options=state["sensitivity_options"],
                 default=card_sensitivity["sensitivity_types"],
             )
         )
 
         custom = st.text_input("Add custom type", placeholder="Type and press Enter")
 
-        if custom and custom not in state.sensitivity_options:
+        if custom and custom not in state["sensitivity_options"]:
             log.info("[Data Card Editor] Adding custom data type: %s", custom)
-            state.sensitivity_options.append(custom)
+            state["sensitivity_options"].append(custom)
             st.rerun()
 
     intentional_fields=card_sensitivity["fields_with_sensitive_data"]["intentionally_collected"]
@@ -2075,7 +2074,7 @@ def show_dataset_overview_tab():
     with st.expander("Risk Type(s)", expanded=True):
 
         if "risk_type_options" not in state:
-            state.risk_type_options = [
+            state["risk_type_options"] = [
                 "Direct Risk",
                 "Indirect Risk",
                 "Residual Risk",
@@ -2089,7 +2088,7 @@ def show_dataset_overview_tab():
         card_sensitivity["risk_types"] = (
             st.multiselect(
                 "Select ***all applicable*** risk types present in the dataset",
-                options=state.risk_type_options,
+                options=state["risk_type_options"],
                 default=card_sensitivity["risk_types"],
             )
         )
@@ -2100,9 +2099,9 @@ def show_dataset_overview_tab():
             key="data_editor_custom_risk_type_input"
         )
 
-        if custom and custom not in state.risk_type_options:
+        if custom and custom not in state["risk_type_options"]:
             log.info("[Data Card Editor] Adding custom risk type: %s", custom)
-            state.risk_type_options.append(custom)
+            state["risk_type_options"].append(custom)
             st.rerun()
 
     with st.expander("Supplemental Link(s)", expanded=True):
@@ -2306,12 +2305,12 @@ def show_dataset_overview_tab():
                 "expected_changes_notes_input"
             )
 
-def show_example_of_data_points_tab():
+def show_example_of_data_points_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Example of Data Points")
-    state.card_json["example_of_data_points"]["display"] = col2.checkbox(
+    state["card_json"]["example_of_data_points"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["example_of_data_points"]["display"],
+        value=state["card_json"]["example_of_data_points"]["display"],
         key="data_editor_example_of_data_points_display_input",
         width='stretch'
     )
@@ -2319,7 +2318,7 @@ def show_example_of_data_points_tab():
     with st.expander("Primary Data Modality", expanded=True):
 
         if "data_modality_options" not in state:
-            state.data_modality_options = [
+            state["data_modality_options"] = [
                 "Image Data",
                 "Text Data",
                 "Tabular Data",
@@ -2331,16 +2330,16 @@ def show_example_of_data_points_tab():
                 "Unknown"
             ]
 
-        current_value = state.card_json["example_of_data_points"]["primary_data_modality"]
+        current_value = state["card_json"]["example_of_data_points"]["primary_data_modality"]
         
-        if current_value not in state.data_modality_options:
-            state.data_modality_options.append(current_value)
+        if current_value not in state["data_modality_options"]:
+            state["data_modality_options"].append(current_value)
 
-        state.card_json["example_of_data_points"]["primary_data_modality"] = st.selectbox(
+        state["card_json"]["example_of_data_points"]["primary_data_modality"] = st.selectbox(
             "Select **one**:",
-            options=state.data_modality_options,
-            index=state.data_modality_options.index(current_value)
-                    if current_value in state.data_modality_options \
+            options=state["data_modality_options"],
+            index=state["data_modality_options"].index(current_value)
+                    if current_value in state["data_modality_options"] \
                     else 2, # default to Tabular Data if current value is not in options
             key="data_editor_primary_data_modality_input"
         )
@@ -2351,16 +2350,16 @@ def show_example_of_data_points_tab():
             placeholder="Type and press Enter"
         )
 
-        if custom and custom not in state.data_modality_options:
+        if custom and custom not in state["data_modality_options"]:
             log.info("[Data Card Editor] Adding custom data modality: %s", custom)
-            state.data_modality_options.append(custom)
+            state["data_modality_options"].append(custom)
             st.rerun()
 
     with st.expander("Sampling of Data Points", expanded=True):
 
         with st.container(border=True):
             st.markdown("Provide link(s) to data points or exploratory demos:")
-            sampling_links = state.card_json["example_of_data_points"]["sampling_of_data_points"]
+            sampling_links = state["card_json"]["example_of_data_points"]["sampling_of_data_points"]
 
             for i, link in enumerate(sampling_links):
                 col1, col2, col3 = st.columns([2, 4, 1])
@@ -2386,8 +2385,8 @@ def show_example_of_data_points_tab():
 
     with st.expander("Data Fields", expanded=True):
 
-        state.card_json["example_of_data_points"]["data_fields"]["fields"] = st.data_editor(
-            state.card_json["example_of_data_points"]["data_fields"]["fields"],
+        state["card_json"]["example_of_data_points"]["data_fields"]["fields"] = st.data_editor(
+            state["card_json"]["example_of_data_points"]["data_fields"]["fields"],
             column_config={
                 "field_name": st.column_config.TextColumn("Field Name", width="small"),
                 "field_type": st.column_config.TextColumn("Type", width="small"),
@@ -2398,13 +2397,13 @@ def show_example_of_data_points_tab():
         )
 
         show_caption(
-            state.card_json["example_of_data_points"]["data_fields"],
+            state["card_json"]["example_of_data_points"]["data_fields"],
             "Caption for the data fields (optional)",
             "data_fields_caption_input"
         )
 
         show_notes(
-            state.card_json["example_of_data_points"]["data_fields"],
+            state["card_json"]["example_of_data_points"]["data_fields"],
             ("Use additional notes to capture any other relevant information or considerations"
             " about the data fields. (optional)"),
             "data_fields_notes_input"
@@ -2412,17 +2411,17 @@ def show_example_of_data_points_tab():
 
     with st.expander("Data Point(s)", expanded=True):
 
-        df = state.df
+        df = state["dataset"]
         options = [None] + list(df.index)
 
         st.dataframe(
-            state.df,
+            state["dataset"],
             width='stretch'
         )
 
         st.markdown("**Typical Data Point(s)**")
 
-        saved_typical = state.card_json["example_of_data_points"]["typical_data_point"].get(
+        saved_typical = state["card_json"]["example_of_data_points"]["typical_data_point"].get(
             "example"
         )
 
@@ -2445,20 +2444,20 @@ def show_example_of_data_points_tab():
 
         if typical_idx is not None:
 
-            state.card_json["example_of_data_points"]["typical_data_point"]["example"] = (
+            state["card_json"]["example_of_data_points"]["typical_data_point"]["example"] = (
                 df.loc[typical_idx].to_dict() if typical_idx in df.index else {}
             )
 
             st.dataframe(df.loc[[typical_idx]], width='stretch', hide_index=True)
 
-        state.card_json["example_of_data_points"]["typical_data_point"]["summary"] = st.text_area(
+        state["card_json"]["example_of_data_points"]["typical_data_point"]["summary"] = st.text_area(
             "Describe what makes the point typical.",
-            value=state.card_json["example_of_data_points"]["typical_data_point"]["summary"],
+            value=state["card_json"]["example_of_data_points"]["typical_data_point"]["summary"],
             key="data_editor_typical_data_point_summary_input"
         )
 
         show_notes(
-            state.card_json["example_of_data_points"]["typical_data_point"],
+            state["card_json"]["example_of_data_points"]["typical_data_point"],
             ("Use additional notes to capture any other relevant information "
             "or considerations (optional)"),
             "typical_data_point_notes_input"
@@ -2466,7 +2465,7 @@ def show_example_of_data_points_tab():
 
         st.markdown("**Atypical Data Point(s)**")
 
-        saved_atypical = state.card_json["example_of_data_points"]["atypical_data_point"].get(
+        saved_atypical = state["card_json"]["example_of_data_points"]["atypical_data_point"].get(
             "example"
         )
 
@@ -2488,36 +2487,36 @@ def show_example_of_data_points_tab():
         )
 
         if atypical_idx is not None:
-            state.card_json["example_of_data_points"]["atypical_data_point"]["example"] = (
+            state["card_json"]["example_of_data_points"]["atypical_data_point"]["example"] = (
                 df.loc[atypical_idx].to_dict() if atypical_idx in df.index else {}
             )
 
             st.dataframe(df.loc[[atypical_idx]], width='stretch', hide_index=True)
 
-        state.card_json["example_of_data_points"]["atypical_data_point"]["summary"] = st.text_area(
+        state["card_json"]["example_of_data_points"]["atypical_data_point"]["summary"] = st.text_area(
             "Describe what makes the point atypical.",
-            value=state.card_json["example_of_data_points"]["atypical_data_point"]["summary"],
+            value=state["card_json"]["example_of_data_points"]["atypical_data_point"]["summary"],
             key="data_editor_atypical_data_point_summary_input"
         )
 
         show_notes(
-            state.card_json["example_of_data_points"]["atypical_data_point"],
+            state["card_json"]["example_of_data_points"]["atypical_data_point"],
             ("Use additional notes to capture any other relevant information "
             "or considerations (optional)"),
             "atypical_data_point_notes_input"
         )
 
-def show_motivations_intentions_tab():
+def show_motivations_intentions_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Motivations & Intentions")
-    state.card_json["motivations_intentions"]["display"] = col2.checkbox(
+    state["card_json"]["motivations_intentions"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["motivations_intentions"]["display"],
+        value=state["card_json"]["motivations_intentions"]["display"],
         key="data_editor_motivations_intentions_display_input",
         width='stretch'
     )
 
-    card_motivations_intentions = state.card_json["motivations_intentions"]
+    card_motivations_intentions = state["card_json"]["motivations_intentions"]
 
     st.markdown("#### Motivations")
 
@@ -2526,7 +2525,7 @@ def show_motivations_intentions_tab():
     with st.expander("Purpose(s)", expanded=True):
 
         if "purpose_options" not in state:
-            state.purpose_options = [
+            state["purpose_options"] = [
                 "Monitoring",
                 "Research",
                 "Production"
@@ -2539,9 +2538,9 @@ def show_motivations_intentions_tab():
 
         card_motivations["purposes"] = st.selectbox(
             "Select **one**:",
-            options=state.purpose_options,
-            index=state.purpose_options.index(current_value)
-                    if current_value in state.purpose_options \
+            options=state["purpose_options"],
+            index=state["purpose_options"].index(current_value)
+                    if current_value in state["purpose_options"] \
                     else 0,
             key="data_editor_motivations_purpose_input"
         )
@@ -2552,9 +2551,9 @@ def show_motivations_intentions_tab():
             key="data_editor_custom_purpose_input"
         )
 
-        if custom and custom not in state.purpose_options:
+        if custom and custom not in state["purpose_options"]:
             log.info("[Data Card Editor] Adding custom purpose: %s", custom)
-            state.purpose_options.append(custom)
+            state["purpose_options"].append(custom)
             st.rerun()
 
     with st.expander("Domain(s) of Application", expanded=True):
@@ -2601,7 +2600,7 @@ def show_motivations_intentions_tab():
     with st.expander("Dataset Use(s)", expanded=True):
 
         if "uses_options" not in state:
-            state.uses_options = [
+            state["uses_options"] = [
                 "Safe for production use",
                 "Safe for research use",
                 "Conditional use - some unsafe applications",
@@ -2615,9 +2614,9 @@ def show_motivations_intentions_tab():
 
         card_intended_use["dataset_uses"] = st.selectbox(
             "Select **one**:",
-            options=state.uses_options,
-            index=state.uses_options.index(current_value)
-                    if current_value in state.uses_options \
+            options=state["uses_options"],
+            index=state["uses_options"].index(current_value)
+                    if current_value in state["uses_options"] \
                     else 0,
             key="data_editor_dataset_uses_input"
         )
@@ -2628,9 +2627,9 @@ def show_motivations_intentions_tab():
             key="data_editor_custom_dataset_use_input"
         )
 
-        if custom and custom not in state.uses_options:
+        if custom and custom not in state["uses_options"]:
             log.info("[Data Card Editor] Adding custom dataset use: %s", custom)
-            state.uses_options.append(custom)
+            state["uses_options"].append(custom)
             st.rerun()
 
     with st.expander("Suitable Use Case(s)", expanded=True):
@@ -2734,17 +2733,17 @@ def show_motivations_intentions_tab():
             "citation_guidelines_notes_input"
         )
 
-def show_access_retention_wipeout_tab():
+def show_access_retention_wipeout_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Access, Retention & Wipeout")
-    state.card_json["access_retention_wipeout"]["display"] = col2.checkbox(
+    state["card_json"]["access_retention_wipeout"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["access_retention_wipeout"]["display"],
+        value=state["card_json"]["access_retention_wipeout"]["display"],
         key="data_editor_access_retention_wipeout_display_input",
         width='stretch'
     )
 
-    card_access_retention_wipeout = state.card_json["access_retention_wipeout"]
+    card_access_retention_wipeout = state["card_json"]["access_retention_wipeout"]
 
     st.markdown("#### Access")
 
@@ -2753,7 +2752,7 @@ def show_access_retention_wipeout_tab():
     with st.expander("Access Type", expanded=True):
 
         if "access_type_options" not in state:
-            state.access_type_options = [
+            state["access_type_options"] = [
                 "Internal - Unrestricted",
                 "Internal - Restricted",
                 "External - Open Acess"
@@ -2764,9 +2763,9 @@ def show_access_retention_wipeout_tab():
 
         card_access["access_type"] = st.selectbox(
             "Select **one**:",
-            options=state.access_type_options,
-            index=state.access_type_options.index(card_access["access_type"])
-                    if card_access["access_type"] in state.access_type_options
+            options=state["access_type_options"],
+            index=state["access_type_options"].index(card_access["access_type"])
+                    if card_access["access_type"] in state["access_type_options"]
                     else 0,
             key="data_editor_access_type_input"
         )
@@ -2776,9 +2775,9 @@ def show_access_retention_wipeout_tab():
             placeholder="Type and press Enter",
             key="data_editor_custom_access_type_input"
         )
-        if custom and custom not in state.access_type_options:
+        if custom and custom not in state["access_type_options"]:
             log.info("[Data Card Editor] Adding custom access type: %s", custom)
-            state.access_type_options.append(custom)
+            state["access_type_options"].append(custom)
             st.rerun()
 
     with st.expander("Documentation Link(s)", expanded=True):
@@ -3060,40 +3059,40 @@ def show_access_retention_wipeout_tab():
             key="data_editor_wipeout_exceptions_and_exemptions_notes"
         )
 
-def show_provenance_tab():
+def show_provenance_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Provenance")
-    state.card_json["provenance"]["display"] = col2.checkbox(
+    state["card_json"]["provenance"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["provenance"]["display"],
+        value=state["card_json"]["provenance"]["display"],
         key="data_editor_provenance_display_input",
         width='stretch'
     )
 
-    card_prov = state.card_json["provenance"]
+    card_prov = state["card_json"]["provenance"]
 
-    _show_collection_section(card_prov["collection"])
+    _show_collection_section(state, card_prov["collection"])
     _show_collection_criteria_section(card_prov["collection_criteria"])
     _show_relationship_to_source_section(card_prov["relationship_to_source"])
-    _show_version_maintenance_section(card_prov["version_maintenance"])
+    _show_version_maintenance_section(state, card_prov["version_maintenance"])
 
-def show_human_and_other_sensitive_attributes_tab():
+def show_human_and_other_sensitive_attributes_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Human and Other Sensitive Attributes")
-    state.card_json["human_and_other_sensitive_attributes"]["display"] = col2.checkbox(
+    state["card_json"]["human_and_other_sensitive_attributes"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["human_and_other_sensitive_attributes"]["display"],
+        value=state["card_json"]["human_and_other_sensitive_attributes"]["display"],
         key="data_editor_human_and_other_sensitive_attributes_display_input",
         width='stretch'
     )
 
     card_human_and_other_sensitive_attributes = (
-        state.card_json["human_and_other_sensitive_attributes"]
+        state["card_json"]["human_and_other_sensitive_attributes"]
     )
 
     with st.expander("Sensitive Human Attribute(s)", expanded=True):
         if "human_attribute_options" not in state:
-            state.human_attribute_options = [
+            state["human_attribute_options"] = [
                 "Gender",
                 "Socio-economic status",
                 "Geography",
@@ -3110,7 +3109,7 @@ def show_human_and_other_sensitive_attributes_tab():
         card_human_and_other_sensitive_attributes["sensitive_human_attributes"] = st.multiselect(
             ("Select **all attributes** that are represented "
              "(directly or indirectly) in the dataset."),
-            options=state.human_attribute_options,
+            options=state["human_attribute_options"],
             default=card_human_and_other_sensitive_attributes["sensitive_human_attributes"],
             key="data_editor_sensitive_human_attributes_input"
         )
@@ -3120,9 +3119,9 @@ def show_human_and_other_sensitive_attributes_tab():
             placeholder="Type and press Enter",
             key="data_editor_custom_sensitive_human_attribute_input"
         )
-        if custom and custom not in state.human_attribute_options:
+        if custom and custom not in state["human_attribute_options"]:
             log.info("[Data Card Editor] Adding custom sensitive human attribute: %s", custom)
-            state.human_attribute_options.append(custom)
+            state["human_attribute_options"].append(custom)
             st.rerun()
 
     with st.expander("Intentionality", expanded=True):
@@ -3426,28 +3425,28 @@ def show_human_and_other_sensitive_attributes_tab():
             )
             st.rerun()
 
-def show_extended_use_tab():
+def show_extended_use_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Extended Use")
-    state.card_json["extended_use"]["display"] = col2.checkbox(
+    state["card_json"]["extended_use"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["extended_use"]["display"],
+        value=state["card_json"]["extended_use"]["display"],
         key="data_editor_extended_use_display_input",
         width='stretch'
     )
 
-    card_extended_use = state.card_json["extended_use"]
+    card_extended_use = state["card_json"]["extended_use"]
 
-    _show_use_with_other_data(card_extended_use["use_with_other_data"])
-    _show_forking_and_sampling(card_extended_use["forking_and_sampling"])
-    _show_use_in_ml_or_ai_systems(card_extended_use["use_in_ml_or_ai_systems"])
+    _show_use_with_other_data(state, card_extended_use["use_with_other_data"])
+    _show_forking_and_sampling(state, card_extended_use["forking_and_sampling"])
+    _show_use_in_ml_or_ai_systems(state, card_extended_use["use_in_ml_or_ai_systems"])
 
-def show_transformations_tab():
+def show_transformations_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Transformations")
-    state.card_json["transformations"]["display"] = col2.checkbox(
+    state["card_json"]["transformations"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["transformations"]["display"],
+        value=state["card_json"]["transformations"]["display"],
         key="data_editor_transformations_display_input",
         width='stretch'
     )
@@ -3455,7 +3454,7 @@ def show_transformations_tab():
     st.info("Fill this section if any transformations were applied in the "
             "creation of your dataset.")
 
-    card_transformations = state.card_json["transformations"]
+    card_transformations = state["card_json"]["transformations"]
 
     # --- Synopsis ---
     st.markdown("#### Synopsis")
@@ -3463,7 +3462,7 @@ def show_transformations_tab():
     # Transformation types applied
     with st.expander("Transformation(s) Applied", expanded=True):
         if "transformation_type_options" not in state:
-            state.transformation_type_options = [
+            state["transformation_type_options"] = [
                 "Anomaly Detection", "Cleaning Mismatched Values", "Cleaning Missing Values",
                 "Converting Data Types", "Data Aggregation", "Dimensionality Reduction",
                 "Joining Input Sources", "Redaction or Anonymization"
@@ -3475,7 +3474,7 @@ def show_transformations_tab():
 
         card_transformations["synopsis"]["types_applied"] = st.multiselect(
             "Select **all applicable** transformations that were applied to the dataset.",
-            options=state.transformation_type_options,
+            options=state["transformation_type_options"],
             default=card_transformations["synopsis"]["types_applied"],
             key="data_editor_trans_types_applied"
         )
@@ -3484,9 +3483,9 @@ def show_transformations_tab():
             placeholder="Type and press Enter",
             key="data_editor_custom_transformation_type_input"
         )
-        if custom and custom not in state.transformation_type_options:
+        if custom and custom not in state["transformation_type_options"]:
             log.info("[Data Card Editor] Adding custom transformation type: %s", custom)
-            state.transformation_type_options.append(custom)
+            state["transformation_type_options"].append(custom)
             st.rerun()
 
     # Fields Transformed
@@ -3633,8 +3632,8 @@ def show_transformations_tab():
     )
 
     if "custom_transformations" not in state:
-        state.custom_transformations = []
-    if custom_transformation and custom_transformation not in state.custom_transformations:
+        state["custom_transformations"] = []
+    if custom_transformation and custom_transformation not in state["custom_transformations"]:
         log.info(
             "[Data Card Editor] Adding custom transformation breakdown: %s",
             custom_transformation
@@ -3642,22 +3641,22 @@ def show_transformations_tab():
         card_transformations["breakdown"][custom_transformation] = (
             make_dictionary_for_custom_transformation()
         )
-        state.custom_transformations.append(custom_transformation)
+        state["custom_transformations"].append(custom_transformation)
         st.rerun()
 
-    for transformation in state.custom_transformations:
+    for transformation in state["custom_transformations"]:
         _render_breakdown_section(
             transformation,
             transformation,
             card_transformations
         )
 
-def show_annotations_labeling_tab():
+def show_annotations_labeling_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Annotations & Labeling")
-    state.card_json["annotations_labeling"]["display"] = col2.checkbox(
+    state["card_json"]["annotations_labeling"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["annotations_labeling"]["display"],
+        value=state["card_json"]["annotations_labeling"]["display"],
         key="data_editor_annotations_labeling_display_input",
         width='stretch'
     )
@@ -3665,12 +3664,12 @@ def show_annotations_labeling_tab():
     st.info("Fill this section if any human or algorithmic annotation tasks were "
             "performed in the creation of your dataset.")
 
-    card_annotations_labeling = state.card_json["annotations_labeling"]
+    card_annotations_labeling = state["card_json"]["annotations_labeling"]
 
     # --- Workforce Type ---
     with st.expander("Annotation Workforce Type", expanded=True):
         if "workforce_type_options" not in state:
-            state.workforce_type_options = [
+            state["workforce_type_options"] = [
                 "Annotation Target in Data", "Machine-Generated Annotations",
                 "Human Annotations (Expert)", "Human Annotations (Non-Expert)",
                 "Human Annotations (Employees)", "Human Annotations (Contractors)",
@@ -3683,7 +3682,7 @@ def show_annotations_labeling_tab():
 
         card_annotations_labeling["workforce_types"] = st.multiselect(
             "Select **all applicable** annotation workforce types or methods used",
-            options=state.workforce_type_options,
+            options=state["workforce_type_options"],
             default=card_annotations_labeling["workforce_types"],
             key="data_editor_annot_workforce_types"
         )
@@ -3692,9 +3691,9 @@ def show_annotations_labeling_tab():
             placeholder="Type and press Enter",
             key="data_editor_custom_workforce_type_input"
         )
-        if custom and custom not in state.workforce_type_options:
+        if custom and custom not in state["workforce_type_options"]:
             log.info("[Data Card Editor] Adding custom workforce type: %s", custom)
-            state.workforce_type_options.append(custom)
+            state["workforce_type_options"].append(custom)
             st.rerun()
 
     # --- Annotation Characteristics ---
@@ -4069,12 +4068,12 @@ def show_annotations_labeling_tab():
                 )
                 st.rerun()
 
-def show_validation_types_tab():
+def show_validation_types_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Validation Types")
-    state.card_json["validation_types"]["display"] = col2.checkbox(
+    state["card_json"]["validation_types"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["validation_types"]["display"],
+        value=state["card_json"]["validation_types"]["display"],
         key="data_editor_validation_types_display_input",
         width='stretch'
     )
@@ -4082,12 +4081,12 @@ def show_validation_types_tab():
     st.info("Fill this section if the data in the dataset was validated during "
             "or after the creation of your dataset.")
 
-    card_validation_types = state.card_json["validation_types"]
+    card_validation_types = state["card_json"]["validation_types"]
 
     with st.expander("Method(s)", expanded=True):
 
         if "validation_method_options" not in state:
-            state.validation_method_options = [
+            state["validation_method_options"] = [
                 "Data Type Validation",
                 "Range and Constraint Validation",
                 "Code/cross-reference Validation",
@@ -4102,7 +4101,7 @@ def show_validation_types_tab():
 
         card_validation_types["methods"] = st.multiselect(
             "Select **all applicable**:",
-            options=state.validation_method_options,
+            options=state["validation_method_options"],
             default=card_validation_types["methods"],
             key="data_editor_validation_methods_input"
         )
@@ -4112,9 +4111,9 @@ def show_validation_types_tab():
             placeholder="Type and press Enter",
             key="data_editor_custom_validation_method_input"
         )
-        if custom and custom not in state.validation_method_options:
+        if custom and custom not in state["validation_method_options"]:
             log.info("[Data Card Editor] Adding custom validation method: %s", custom)
-            state.validation_method_options.append(custom)
+            state["validation_method_options"].append(custom)
             st.rerun()
 
     with st.expander("Breakdown(s)", expanded=True):
@@ -4388,22 +4387,22 @@ def show_validation_types_tab():
         card_description_of_human_validators["genders"]
     )
 
-def show_sampling_methods_tab():
+def show_sampling_methods_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Sampling Methods")
-    state.card_json["sampling_methods"]["display"] = col2.checkbox(
+    state["card_json"]["sampling_methods"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["sampling_methods"]["display"],
+        value=state["card_json"]["sampling_methods"]["display"],
         key="data_editor_sampling_methods_display_input",
         width='stretch'
     )
 
-    card_sampling_methods = state.card_json["sampling_methods"]
+    card_sampling_methods = state["card_json"]["sampling_methods"]
 
     with st.expander("Method(s) Used", expanded=True):
 
         if "method_used_options" not in state:
-            state.method_used_options = [
+            state["method_used_options"] = [
                 "Cluster Sampling",
                 "Haphazard Sampling",
                 "Multi-stage Sampling",
@@ -4422,7 +4421,7 @@ def show_sampling_methods_tab():
 
         card_sampling_methods["method_used"] = st.multiselect(
             "Select **all applicable** methods used in the creation of this dataset:",
-            options=state.method_used_options,
+            options=state["method_used_options"],
             default=card_sampling_methods["method_used"],
             key="data_editor_sampling_methods_methods_used_input"
         )
@@ -4431,9 +4430,9 @@ def show_sampling_methods_tab():
             placeholder="Type and press Enter",
             key="data_editor_custom_sampling_method_input"
         )
-        if custom and custom not in state.method_used_options:
+        if custom and custom not in state["method_used_options"]:
             log.info("[Data Card Editor] Adding custom sampling method: %s", custom)
-            state.method_used_options.append(custom)
+            state["method_used_options"].append(custom)
             st.rerun()
 
     with st.expander("Characteristic(s)", expanded=True):
@@ -4525,19 +4524,19 @@ def show_sampling_methods_tab():
             )
             st.rerun()
 
-def show_known_applications_benchmarks_tab():
+def show_known_applications_benchmarks_tab(state):
     col1, col2 = st.columns([0.8,0.2])
     col1.markdown("### Known Applications & Benchmarks")
-    state.card_json["known_applications_benchmarks"]["display"] = col2.checkbox(
+    state["card_json"]["known_applications_benchmarks"]["display"] = col2.checkbox(
         "Include in data card?",
-        value=state.card_json["known_applications_benchmarks"]["display"],
+        value=state["card_json"]["known_applications_benchmarks"]["display"],
         key="data_editor_known_applications_benchmarks_display_input",
         width='stretch'
     )
     st.info("Fill out the following section if your dataset was primarily "
              "created for use in AI or ML system(s)")
 
-    card_known_applications_benchmarks = state.card_json["known_applications_benchmarks"]
+    card_known_applications_benchmarks = state["card_json"]["known_applications_benchmarks"]
 
     with st.expander("ML Application(s)", expanded=True):
 
@@ -4795,7 +4794,7 @@ def show_known_applications_benchmarks_tab():
             )
             st.rerun()
 
-def show_terms_of_art_tab():
+def show_terms_of_art_tab(state):
     st.markdown("### Terms of Art")
 
     st.markdown("Use this space to include the expansions and definitions of any "
@@ -4805,7 +4804,7 @@ def show_terms_of_art_tab():
                 "adaptation, or modification of the standard definition for the purposes of your "
                 "Data Card or dataset, include your interpretation as well")
 
-    terms = state.card_json["terms_of_art"]
+    terms = state["card_json"]["terms_of_art"]
 
     for i, term in enumerate(terms):
         with st.container(border=True):
@@ -4848,14 +4847,14 @@ def show_terms_of_art_tab():
         terms.append({"term": "", "definition": "", "source": "", "interpretation": ""})
         st.rerun()
 
-def show_reflections_on_data_tab():
+def show_reflections_on_data_tab(state):
 
     st.markdown("### Reflections on Data")
 
     st.markdown("Use this space to include any additional information about the "
                 "dataset that has not been captured by the Data Card.")
 
-    reflections = state.card_json["reflections_on_data"]
+    reflections = state["card_json"]["reflections_on_data"]
 
     for i, reflection in enumerate(reflections):
         with st.container(border=True):
@@ -4885,7 +4884,7 @@ def show_reflections_on_data_tab():
         reflections.append({"title": "", "notes": ""})
         st.rerun()
 
-def show_data_card_editor():
+def show_data_card_editor(state = st.session_state):
     if st.session_state.pop("agent_dialog_just_closed", False):
         st.rerun()
     col1, col2 = st.columns([0.8,0.2])
@@ -4894,7 +4893,7 @@ def show_data_card_editor():
     with col2:
         st.write("")
         st.write("")
-        st.button("Card Filler Agent", on_click=card_filler_agent_dialog, key="card_filler_agent_button")
+        st.button("Card Filler Agent", on_click=card_filler_agent_dialog, kwargs={"state": state}, key="card_filler_agent_button")
     (summary_tab, authorship_tab, dataset_overview_tab, example_of_data_points_tab,
         motivations_intentions_tab, access_retention_wipeout_tab, provenance_tab,
         human_and_other_sensitive_attributes_tab, extended_use_tab, transformations_tab,
@@ -4909,34 +4908,34 @@ def show_data_card_editor():
     ])
 
     with summary_tab:
-        show_summary_tab()
+        show_summary_tab(state)
     with authorship_tab:
-        show_authorship_tab()
+        show_authorship_tab(state)
     with dataset_overview_tab:
-        show_dataset_overview_tab()
+        show_dataset_overview_tab(state)
     with example_of_data_points_tab:
-        show_example_of_data_points_tab()
+        show_example_of_data_points_tab(state)
     with motivations_intentions_tab:
-        show_motivations_intentions_tab()
+        show_motivations_intentions_tab(state)
     with access_retention_wipeout_tab:
-        show_access_retention_wipeout_tab()
+        show_access_retention_wipeout_tab(state)
     with provenance_tab:
-        show_provenance_tab()
+        show_provenance_tab(state)
     with human_and_other_sensitive_attributes_tab:
-        show_human_and_other_sensitive_attributes_tab()
+        show_human_and_other_sensitive_attributes_tab(state)
     with extended_use_tab:
-        show_extended_use_tab()
+        show_extended_use_tab(state)
     with transformations_tab:
-        show_transformations_tab()
+        show_transformations_tab(state)
     with annotations_labeling_tab:
-        show_annotations_labeling_tab()
+        show_annotations_labeling_tab(state)
     with validation_types_tab:
-        show_validation_types_tab()
+        show_validation_types_tab(state)
     with sampling_methods_tab:
-        show_sampling_methods_tab()
+        show_sampling_methods_tab(state)
     with known_applications_benchmarks_tab:
-        show_known_applications_benchmarks_tab()
+        show_known_applications_benchmarks_tab(state)
     with terms_of_art_tab:
-        show_terms_of_art_tab()
+        show_terms_of_art_tab(state)
     with reflections_on_data_tab:
-        show_reflections_on_data_tab()
+        show_reflections_on_data_tab(state)

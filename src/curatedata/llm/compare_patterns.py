@@ -7,8 +7,6 @@ from typeguard import typechecked
 
 Occurrence = Literal["COMMON", "UNCOMMON", "RARE"]
 
-_ALLOWED = ("COMMON", "UNCOMMON", "RARE")
-
 @typechecked
 def _jaccart_similarity(features_1: set[str], features_2: set[str]) -> float:
     if len(features_1) == 0 and len(features_2) == 0:
