@@ -11,7 +11,7 @@ from ui.data_card import show_data_card
 from ui.federated_sim import show_federated_sim
 
 from components.upload_modal import upload_modal
-from helpers import reset_dataset, handle_card_json_upload
+from helpers import reset_dataset, handle_card_json_upload, upload_extra_data
 from src.curatedata.loggers.loggers import RunLogger
 from src.curatedata.utils.helpers import load_config
 
@@ -72,8 +72,8 @@ if st.session_state.get("mode","") == "single":
 
         if st.button("📂 Load Dataset", width="stretch"):
             upload_modal()
-
-        st.divider()
+        if st.button("Upload Additional Data", width="stretch"):
+            upload_extra_data()
 
         if "changed" in st.session_state and st.session_state.changed:
             st.button("Reset Dataset", on_click=reset_dataset, width="stretch")
