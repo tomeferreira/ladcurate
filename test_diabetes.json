@@ -1,0 +1,112 @@
+{
+	"Context":"The Behavioral Risk Factor Surveillance System (BRFSS) is a health-related telephone survey that is collected annually by the CDC. Each year, the survey collects responses from over 400,000 Americans on health-related risk behaviors, chronic health conditions, and the use of preventative services. It has been conducted every year since 1984. For this project, a csv of the dataset available on Kaggle for the year 2015 was used. This original dataset contains responses from 441,455 individuals and has 330 features. These features are either questions directly asked of participants, or calculated variables based on individual participant responses. The current dataset is is a clean dataset of 253,680 survey responses to the CDC's BRFSS2015. The target variable Diabetes_012. This dataset has 21 feature variables.",
+	"Features":{
+		"Diabetes_012":{
+			"type":"Categorical",
+			"description":"Diabetes presence presence in patients",
+			"categories":"0-no diabetes, 1-prediabetes, 2-diabetes"
+		},
+		"HighBP":{
+			"type":"Binary",
+			"description":"Binary Blood Pressure indicator",
+			"categories":"0-no high, BP 1-high BP"
+		},
+		"HighChol":{
+			"type":"Binary",
+			"description":"Binary Cholesterol indicator",
+			"categories":"0-no high cholesterol, 1-high cholesterol"
+		},
+		"CholCheck":{
+			"type":"Binary",
+			"description":"Binary indicator for cholesterol check in the last 5 years",
+			"categories":"0-no cholesterol check in 5 years, 1-yes cholesterol check in 5 years"
+		},
+		"BMI":{
+			"type":"Continuous Integer",
+			"description":"Body Mass Index"
+		},
+		"Smoker":{
+			"type":"Binary",
+			"description":"Have you smoked at least 100 cigarettes in your entire life? [Note: 5 packs = 100 cigarettes]",
+			"categories":"0-no, 1-yes"
+		},
+		"Stroke":{
+			"type":"Binary",
+			"description":"(Ever told) you had a stroke.",
+			"categories":"0-no, 1-yes"
+		},
+		"HeartDiseaseorAttack":{
+			"type":"Binary",
+			"description":"coronary heart disease (CHD) or myocardial infarction (MI)",
+			"categories":"0-no, 1-yes"
+		},
+		"PhysActivity":{
+			"type":"Binary",
+			"description":"physical activity in past 30 days - not including job",
+			"categories":"0-no, 1-yes"
+		},
+		"Fruits":{
+			"type":"Binary",
+			"description":"Consume Fruit 1 or more times per day",
+			"categories":"0-no, 1-yes"
+		},
+		"Veggies":{
+			"type":"Binary",
+			"description":"Consume Vegetables 1 or more times per day",
+			"categories":"0-no, 1-yes"
+		},
+		"HvyAlcoholConsump":{
+			"type":"Binary",
+			"description":"Heavy drinkers (adult men having more than 14 drinks per week and adult women having more than 7 drinks per week)",
+			"categories":"0-no, 1-yes"
+		},
+		"AnyHealthcare":{
+			"type":"Binary",
+			"description":"Have any kind of health care coverage, including health insurance, prepaid plans such as HMO, etc.",
+			"categories":"0-no, 1-yes"
+		},
+		"NoDocbcCost":{
+			"type":"Binary",
+			"description":"Was there a time in the past 12 months when you needed to see a doctor but could not because of cost?",
+			"categories":"0-no, 1-yes"
+		},
+		"GenHlth":{
+			"type":"Categorical",
+			"description":"Would you say that in general your health is: scale 1-5",
+			"categories":"1-excellent, 2-very good, 3-good, 4-fair, 5-poor"
+		},
+		"MentHlth":{
+			"type":"Continuous Integer",
+			"description":"Now thinking about your mental health, which includes stress, depression, and problems with emotions, for how many days during the past 30 days was your mental health not good? scale 1-30 days"
+		},
+		"PhysHlth":{
+			"type":"Continuous Integer",
+			"description":"Now thinking about your physical health, which includes physical illness and injury, for how many days during the past 30 days was your physical health not good? scale 1-30 days"
+		},
+		"DiffWalk":{
+			"type":"Binary",
+			"description":"Do you have serious difficulty walking or climbing stairs?",
+			"categories":"0-no, 1-yes"
+		},
+		"Sex":{
+			"type":"Binary",
+			"description":"Sex",
+			"categories":"0-female, 1-male"
+		},
+		"Age":{
+			"type":"Categorical",
+			"description":"Age",
+			"categories":"1- 18 to 24 years old, 2- 25 to 29 years old, 3- 30 to 34 years old, 4- 35 to 39 years old, 5- 40 to 44 years old, 6- 45 to 49 years old, 7- 50 to 54 years old, 8- 55 to 59 years old, 9- 60 to 64 years old, 10- 65 to 69 years old, 11- 70 to 74 years old, 12- 75 to 79 years old, 13- 80 years old and older"
+		},
+		"Education":{
+			"type":"Categorical",
+			"description":"Education level: scale 1-6",
+			"categories":"1-Never attended school or only kindergarten, 2-Grades 1 through 8 (Elementary), 3-Grades 9 through 11 (Some high school), 4-Grade 12 or GED (High school graduate), 5-College 1 year to 3 years (Some college or technical school), 6-College 4 years or more (College graduate)"
+		},
+		"Income":{
+			"type":"Categorical",
+			"description":"Annual household income: scale 1-8",
+			"categories":"1- <10000$, 2->10000$ & <15000$, 3->15000$ & <20000$, 4->20000$ & <25000$, 5->25000$ & <35000$, 6->35000$ & <50000$, 7->50000$ & <75000$, 8->75000$"
+		}
+	}
+}

@@ -8,14 +8,10 @@ from typeguard import typechecked
 Occurrence = Literal["COMMON", "UNCOMMON", "RARE"]
 
 @typechecked
-def _jaccart_similarity(features_1: set[str], features_2: set[str]) -> float:
+def _jaccart_similarity(features_1: set, features_2: set) -> float:
     if len(features_1) == 0 and len(features_2) == 0:
         raise ValueError("Empty sets are not valid.")
     return len(features_1 & features_2) / len(features_1 | features_2)
-
-@typechecked
-def _compare_labels(label_1: int | str | None, label_2: int | str | None) -> int:
-    return label_1 == label_2
 
 @typechecked
 def _compare_ranges(min1: float, max1: float, min2: float, max2: float) -> float:
@@ -45,7 +41,7 @@ def _compare_feature_values(features_dict_1, features_dict_2) -> float:
             similarity.append(_compare_ranges(vals1["min"],vals1["max"],vals2["min"],vals2["max"]))
         else:
             similarity.append(int(vals1 == vals2))
-    return sum(similarity) / len(similarity)
+    return sum(similarity) / len(set(features_dict_1.keys()) | set(features_dict_2.keys()))
 
 @typechecked
 def _compare_occurrence(occurrence_1: Occurrence, occurrence_2: Occurrence) -> float:
@@ -62,7 +58,6 @@ def compare_patterns(pattern_1: dict, pattern_2: dict):
     Compare two patterns and return a similarity score between 0 and 1, 
     where 1 means the patterns are identical and 0 means they are completely different. 
     The comparison is based on the following criteria:
-        - Label similarity: 1 if the labels are the same, 0 otherwise.
         - Feature similarity: Jaccard similarity between the sets of features.
         - Occurrence similarity: 1 if the occurrences are the same,
             0.5 if one of them is "UNCOMMON" and the other is "COMMON" or "RARE",
@@ -74,12 +69,9 @@ def compare_patterns(pattern_1: dict, pattern_2: dict):
             The final similarity is the average of the similarities for each common feature.
     """
 
-    if not _compare_labels(pattern_1["label"], pattern_2["label"]):
-        return 0
-
-    w_feature = 0.2
-    w_occurrence = 0.1
-    w_feature_values = 0.7
+    w_feature = 0
+    w_occurrence = 0
+    w_feature_values = 1
 
     feature_similarity = _jaccart_similarity(set(pattern_1["features"].keys()),
                                              set(pattern_2["features"].keys()))
