@@ -12,7 +12,7 @@ Your task is to infer realistic, statistically plausible patterns from dataset m
 - Categorical features must use plausible domain consistent values;
 - Assign an occurrence level of "COMMON", "UNCOMMON", or "RARE" based on expected prevalence in real datasets;
 - All known patterns MUST be returned;
-- Patterns should focus on involving the main topic of the data;
+- Patterns MUST focus on involving the main topic of the data;
 - Patterns of an occurrence level MAY not exist;
 - Return patterns MUST be orderder by occurrence level (COMMON -> UNCOMMON -> RARE);
 - The response must strictly follow the provided JSON schema;

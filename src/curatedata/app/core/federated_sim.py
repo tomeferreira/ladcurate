@@ -779,9 +779,12 @@ class CentralNode:
     def from_dict(self, data: dict):
         general_logger = self.state.get("general_logger")
         logger = self.state.get("logger")
+
         self.state = data["state"]
         self.state["general_logger"] = general_logger
         self.state["logger"] = logger
+        if "llm_patterns" in data["state"]:
+            self.state["llm_patterns"] = data["state"]["llm_patterns"]
         self.regional_nodes = []
         for node_data in data.get("regional_nodes", []):
             node = RegionalNode(node_data["id"], self)
