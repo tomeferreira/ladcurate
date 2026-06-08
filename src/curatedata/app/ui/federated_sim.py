@@ -932,6 +932,9 @@ def show_notifications(node, is_central=False):
                                         notification
                                     )
                                 if notification["type"] == "NEW_PATTERN":
+                                    notification["pattern"]["id"] = max(
+                                        [p["id"] for p in node.state["llm_patterns"]["patterns"]]+[-1]
+                                    ) + 1
                                     node.state["llm_patterns"]["patterns"].append(
                                         notification["pattern"]
                                     )

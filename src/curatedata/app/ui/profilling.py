@@ -826,9 +826,9 @@ def _undetected_pattern_config_modal(state):
             )
 
     if st.button("Save and recalculate:", width="stretch"):
-        st.session_state.pop("undetected_patterns", None)
+        state.pop("undetected_patterns", None)
         st.session_state.method_chosen_and_params = {"method": method, "params": params}
-        st.session_state.pop("undetected_selections",None)
+        state.pop("undetected_selections",None)
 
         pattern = re.compile(r"^\d+_pattern_\d+$")
 
