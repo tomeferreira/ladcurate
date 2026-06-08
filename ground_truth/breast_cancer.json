@@ -1,0 +1,45 @@
+{
+	"patterns":[
+		{
+			"features":{
+				"Classification":2,
+				"Age":{
+					"min":50,
+					"max":92
+				}
+			},
+			"occurrence":"COMMON"
+		},
+		{
+			"features":{
+				"Classification":2,
+				"BMI":{
+					"min":30,
+					"max":40
+				}
+			},
+			"occurrence":"COMMON"
+		},
+		{
+			
+			"features":{
+				"Classification":2,
+				"Resistin":{
+					"min":18,
+					"max":82
+				}
+			},
+			"occurrence":"COMMON"
+		},
+		{
+			"features":{
+				"Classification":2,
+				"Leptin":{
+					"min":29,
+					"max":90
+				}
+			},
+			"occurrence":"COMMON"
+		}
+	]
+}

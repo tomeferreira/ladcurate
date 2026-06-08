@@ -1,0 +1,41 @@
+{
+	"patterns":[
+		{
+			"features":{
+				"Cholesterol":{
+					"min":240,
+					"max":603
+				},
+				"HeartDisease":1
+			},
+			"occurrence":"COMMON"
+		},
+		{
+			"features":{
+				"HeartDisease":1,
+				"Age":{
+					"min": 50,
+					"max": 80
+				}
+			},
+			"occurrence":"COMMON"
+		},
+		{
+			"features":{
+				"HeartDisease":1,
+				"ChestPainType":[
+					"TA",
+					"ATA"
+				]
+			},
+			"occurrence":"COMMON"
+		},
+		{
+			"features":{
+				"Sex": "M",
+				"HeartDisease": 1
+			},
+			"occurrence":"COMMON"
+		}
+	]
+}

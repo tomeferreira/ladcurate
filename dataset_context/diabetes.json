@@ -1,5 +1,5 @@
 {
-	"Context":"The Behavioral Risk Factor Surveillance System (BRFSS) is a health-related telephone survey that is collected annually by the CDC. Each year, the survey collects responses from over 400,000 Americans on health-related risk behaviors, chronic health conditions, and the use of preventative services. For this project, data from the year 2015 was used. The current dataset is is a clean dataset of 253,680 survey responses to the CDC's BRFSS2015. The target variable Diabetes_012. This dataset has 21 feature variables.",
+	"Context":"The Behavioral Risk Factor Surveillance System (BRFSS) is a health-related telephone survey that is collected annually by the CDC. Each year, the survey collects responses from over 400,000 Americans on health-related risk behaviors, chronic health conditions, and the use of preventative services. For this project, data from the year 2015 was used. The current dataset is a clean dataset of 253,680 survey responses to the CDC's BRFSS2015. The target variable Diabetes_012. This dataset has 21 feature variables.",
 	"Features":{
 		"Diabetes_012":{
 			"type":"Categorical",

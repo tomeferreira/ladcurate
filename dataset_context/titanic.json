@@ -1,0 +1,41 @@
+{
+	"Context":"",
+	"Features":{
+		"Survived":{
+			"type":"Binary",
+			"description":"Weather Survived or not",
+			"categories":"0-No, 1-Yes"
+		},
+		"Pclass":{
+			"type":"Categorical",
+			"description":"Ticket class",
+			"categories":"1-1st, 2-2nd, 3-3rd"
+		},
+		"Sex":{
+			"type":"Binary",
+			"description":"Gender",
+			"categories":"male-male, female-female"
+		},
+		"Age":{
+			"type":"Continuous Integer",
+			"description": "Age in Years"
+		},
+		"SibSp":{
+			"type":"Continuous Integer",
+			"description":"No. of siblings / spouses aboard the Titanic"
+		},
+		"Parch":{
+			"type":"Continuous Integer",
+			"description":"No. of parents / children aboard the Titanic"
+		},
+		"Fare":{
+			"type":"Continuous Real",
+			"description":"Passenger fare"
+		},
+		"Embarked":{
+			"type":"Categorical",
+			"description":"Port of Embarkation",
+			"categories":"C-Cherbourg, Q-Queenstown, S-Southampton"
+		}
+	}
+}
