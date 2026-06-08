@@ -506,6 +506,32 @@ def _missing_pattern_modal(node, pattern, notification):
         node.state["dataset"] = pd.concat([node.state["dataset"], sample_list], ignore_index=True)
         handle_dataset_change(node.state, True, True)
 
+def _get_change_color(current, previous):
+    """
+    Returns CSS background color based on percentage change.
+    """
+
+    if previous is None:
+        return "#ffffff"  # first timestamp / no comparison
+
+    delta = current - previous
+
+    if abs(delta) < 1e-9:
+        return "#e0e0e0"  # unchanged
+
+    # Cap intensity at 50 percentage points
+    intensity = min(abs(delta) / 50.0, 1.0)
+
+    if delta > 0:
+        # Very light green → medium green
+        green = int(230 - intensity * 80)
+        return f"rgb({green},255,{green})"
+
+    else:
+        # Very light red → medium red
+        red_green = int(230 - intensity * 80)
+        return f"rgb(255,{red_green},{red_green})"
+
 def _show_pattern_report(final_report: dict, regions: dict):
     timestamps = list(final_report.keys())
 
@@ -605,14 +631,62 @@ def _show_pattern_report(final_report: dict, regions: dict):
             if i == 0:
                 html += f'<td class="td-region" rowspan="{rowspan}">{region}</td>'
             html += f'<td class="td-local">{local_label}</td>'
-            for ts in timestamps:
+            for j,ts in enumerate(timestamps):
                 node_ts_data = final_report[ts].get(f"{region} - {node_key}", {})
+                prev_ts = timestamps[j-1] if j > 0 else None
                 for pk in ts_pattern_keys[ts]:
                     entry = node_ts_data.get(pk)
                     if entry:
-                        pct = '-' if isinstance(entry["percentage"], str) \
-                              else f'{entry["percentage"]:.2f}'
-                        html += f'<td class="td-data">{entry["count"]} ({pct}%)</td>'
+                        if isinstance(entry["percentage"], str):
+                            pct_value = None
+                            pct_text = "-"
+                            color = "#ffffff"
+                            trend = ""
+                        else:
+                            pct_value = float(entry["percentage"])
+                            pct_text = f"{pct_value:.2f}"
+
+                            if prev_ts is not None:
+                                previous_pct = final_report[prev_ts].get(f"{region} - {node_key}", {}).get(pk, {}).get("percentage", 0.0)
+                            else:
+                                previous_pct = None
+
+                            ts_idx = timestamps.index(ts)
+                            if ts_idx > 0:
+                                prev_ts = timestamps[ts_idx - 1]
+
+                                prev_node_data = final_report[prev_ts].get(
+                                    f"{region} - {node_key}", {}
+                                )
+
+                                prev_entry = prev_node_data.get(pk)
+
+                                if (
+                                    prev_entry
+                                    and not isinstance(prev_entry["percentage"], str)
+                                ):
+                                    previous_pct = float(prev_entry["percentage"])
+
+                            color = _get_change_color(pct_value, previous_pct)
+                            if previous_pct is not None:
+                                delta = pct_value - previous_pct
+                            else:
+                                delta = None
+
+                            if delta is None:
+                                trend = ""
+                            elif delta > 0:
+                                trend = f" ▲ {delta:+.2f}"
+                            elif delta < 0:
+                                trend = f" ▼ {delta:+.2f}"
+                            else:
+                                trend = " ■ 0.00"
+                        html += (
+                            f'<td class="td-data" '
+                            f'style="background-color:{color};">'
+                            f'{entry["count"]} ({pct_text}%{trend})'
+                            f'</td>'
+                        )
                     else:
                         html += '<td class="td-data">—</td>'
             html += "</tr>"
