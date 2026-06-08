@@ -5,7 +5,10 @@ from core.visualisation import (
     create_scatter,
     create_histogram,
     create_box,
-    create_bar
+    create_bar,
+    create_violin,
+    create_kde,
+    create_lower_dimension_plot
 )
 
 from src.curatedata.utils.helpers import get_numeric_features, get_categorical_features
@@ -19,7 +22,13 @@ def show_visualisation(state = st.session_state):
     numeric_cols = get_numeric_features(state["dataset"], dtype=state["columns"])
     categorical_cols = get_categorical_features(state["dataset"], dtype=state["columns"])
 
-    plot_type = st.selectbox("Plot Type", ["Scatter Plot", "Histogram", "Box Plot", "Bar Chart"])
+    plot_type = st.selectbox(
+        "Plot Type",
+        [
+            "Scatter Plot", "Histogram", "Box Plot", "Bar Chart",
+            "Violin Plot", "KDE Plot", "Dimensionality Reduction"
+        ]
+    )
 
     fig = None
 
@@ -65,6 +74,33 @@ def show_visualisation(state = st.session_state):
             return
         col = st.selectbox("Column", categorical_cols)
         fig = create_bar(state["dataset"], col)
+
+    elif plot_type == "Violin Plot":
+        log.info("[Visualisation] User selected Violin Plot")
+        c1, c2, c3 = st.columns(3)
+        x = c1.selectbox("X", categorical_cols, index=0)
+        y = c2.selectbox("Y", numeric_cols, index=0)
+        color = c3.selectbox("Color by", ["None"] + categorical_cols)
+        fig = create_violin(
+            state["dataset"],
+            x,
+            y,
+            color if color != "None" else None
+        )
+    elif plot_type == "KDE Plot":
+        log.info("[Visualisation] User selected KDE Plot")
+        col = st.selectbox("Column", numeric_cols)
+        fig = create_kde(state["dataset"], col)
+    elif plot_type == "Dimensionality Reduction":
+        log.info("[Visualisation] User selected Dimensionality Reduction Plot")
+        col1, col2 = st.columns(2)
+        mode = col1.selectbox("Method", ["PCA", "t-SNE"])
+        color_col = col2.selectbox("Color by", ["None"] + categorical_cols)
+        fig = create_lower_dimension_plot(
+            df=state["dataset"],
+            mode=mode,
+            color_col=color_col if color_col != "None" else None
+        )
 
     if fig:
         st.plotly_chart(fig, width="stretch")
