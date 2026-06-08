@@ -140,7 +140,7 @@ def reset_dataset(state = st.session_state):
             reason = "User Triggered"
         )
     # Por agora fica sempre para o 1º, depois posso alterar
-    handle_dataset_rollback(1)
+    handle_dataset_rollback(1,state)
 
 @typechecked
 def upload_dataset(

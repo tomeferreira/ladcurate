@@ -847,7 +847,7 @@ def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, uniqu
                             ts_df,
                             names="Pattern",
                             values="Count",
-                            title=f"Distribution of patterns in {node_key} at {ts}"
+                            title=f"{ts}"
                         )
                         st.plotly_chart(fig, width='stretch')
 
@@ -1248,7 +1248,7 @@ def show_federated_sim():
                         hide_index=True
                     )
 
-                st.header("Pattern Occurence over time:")
+                st.header("Pattern Occurrence over time:")
 
                 if "report_over_time" not in st.session_state.central_node.state:
                     st.session_state.central_node.state["report_over_time"] = []
@@ -1268,6 +1268,29 @@ def show_federated_sim():
                     }
                     st.session_state.central_node.state["report_over_time"].append(record)
                     st.rerun()
+
+                if len(st.session_state.central_node.state["report_over_time"])>0:
+                    col1, col2 = st.columns([0.8,0.2])
+                    with col1:
+                        st.selectbox(
+                            "Select a report to remove from history",
+                            options=[
+                                record['timestamp'] for record in st.session_state.central_node.state["report_over_time"]
+                            ],
+                            key="report_to_remove"
+                        )
+                    with col2:
+                        if st.button(
+                            "Remove selected report",
+                            type="secondary",
+                            width="stretch",
+                            disabled=len(st.session_state.central_node.state["report_over_time"]) == 0
+                        ):
+                            st.session_state.central_node.state["report_over_time"] = [
+                                record for record in st.session_state.central_node.state["report_over_time"]
+                                if record["timestamp"] != st.session_state.report_to_remove
+                            ]
+                            st.rerun()
 
                 if len(st.session_state.central_node.state["report_over_time"]) != 0:
                     unique_nodes = []
