@@ -23,7 +23,7 @@ PATTERN:
           | null
 },
 "description": String,
-"occurrence": String "RARE" | "UNCOMMON" | "COMMON"
+"occurrence": String "FREQUENT" | "INFREQUENT"
 }
 DATASET:
 {    

@@ -194,11 +194,9 @@ class DataCard():
             context_str += "<div style='display: flex; flex-direction: column; gap: 24px;'>"
 
             for pattern_info in group:
-                if pattern_info["occurrence"] == "COMMON":
+                if pattern_info["occurrence"] == "FREQUENT":
                     color = "#2ca24c"
-                elif pattern_info["occurrence"] == "UNCOMMON":
-                    color = "#e6a23c"
-                elif pattern_info["occurrence"] == "RARE":
+                elif pattern_info["occurrence"] == "INFREQUENT":
                     color = "#e83838"
                 else:
                     raise ValueError(f"Unknown occurrence type: {pattern_info['occurrence']}")

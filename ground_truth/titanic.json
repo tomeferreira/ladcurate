@@ -5,14 +5,14 @@
 				"Survived":1,
 				"Sex":"female"
 			},
-			"occurrence":"COMMON"
+			"occurrence":"FREQUENT"
 		},
 		{
 			"features":{
 				"Survived":1,
 				"Pcalss": [1,2]
 			},
-			"occurrence":"COMMON"
+			"occurrence":"FREQUENT"
 		},
 		{
 			
@@ -23,7 +23,7 @@
 					"max":16
 				}
 			},
-			"occurrence":"COMMON"
+			"occurrence":"FREQUENT"
 		},
 		{
 			"features":{
@@ -31,7 +31,7 @@
 				"SibSp":0,
 				"Parch":0
 			},
-			"occurrence":"COMMON"
+			"occurrence":"FREQUENT"
 		}
 	]
 }

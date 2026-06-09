@@ -8,7 +8,7 @@
 				},
 				"HeartDisease":1
 			},
-			"occurrence":"COMMON"
+			"occurrence":"FREQUENT"
 		},
 		{
 			"features":{
@@ -18,7 +18,7 @@
 					"max": 80
 				}
 			},
-			"occurrence":"COMMON"
+			"occurrence":"FREQUENT"
 		},
 		{
 			"features":{
@@ -28,14 +28,14 @@
 					"ATA"
 				]
 			},
-			"occurrence":"COMMON"
+			"occurrence":"FREQUENT"
 		},
 		{
 			"features":{
 				"Sex": "M",
 				"HeartDisease": 1
 			},
-			"occurrence":"COMMON"
+			"occurrence":"FREQUENT"
 		}
 	]
 }

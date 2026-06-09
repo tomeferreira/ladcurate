@@ -11,11 +11,9 @@ def format_feature(name, value):
 
 @typechecked
 def get_patterns_html(pattern: dict, after_search: bool = False) -> str:
-    if pattern["occurrence"] == "COMMON":
+    if pattern["occurrence"] == "FREQUENT":
         color = "#2ca24c"
-    elif pattern["occurrence"] == "UNCOMMON":
-        color = "#e6a23c"
-    elif pattern["occurrence"] == "RARE":
+    elif pattern["occurrence"] == "INFREQUENT":
         color = "#e83838"
     else:
         raise ValueError(f"Unknown occurrence type: {pattern['occurrence']}")

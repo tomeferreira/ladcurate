@@ -5,7 +5,7 @@ Module for comparing patterns.
 from typing import Literal
 from typeguard import typechecked
 
-Occurrence = Literal["COMMON", "UNCOMMON", "RARE"]
+Occurrence = Literal["FREQUENT", "INFREQUENT"]
 
 @typechecked
 def _jaccart_similarity(features_1: set, features_2: set) -> float:
@@ -47,8 +47,6 @@ def _compare_feature_values(features_dict_1, features_dict_2) -> float:
 def _compare_occurrence(occurrence_1: Occurrence, occurrence_2: Occurrence) -> float:
     if occurrence_1 == occurrence_2:
         return 1.0
-    elif occurrence_1 == "UNCOMMON" or occurrence_2 == "UNCOMMON":
-        return 0.5
     else:
         return 0
 
@@ -60,7 +58,6 @@ def compare_patterns(pattern_1: dict, pattern_2: dict):
     The comparison is based on the following criteria:
         - Feature similarity: Jaccard similarity between the sets of features.
         - Occurrence similarity: 1 if the occurrences are the same,
-            0.5 if one of them is "UNCOMMON" and the other is "COMMON" or "RARE",
             and 0 otherwise.
         - Feature values similarity: For each common feature, compare the values.
             If the values are lists, use Jaccard similarity;
