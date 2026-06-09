@@ -168,6 +168,8 @@ class LocalNode:
         self.name = f"Local Node {node_id + 1}"
         self.id = node_id
         self.state = {}
+        self.state["llm_patterns"] = {}
+        self.state["llm_patterns"]["patterns"] = []
         self.parent = parent
 
     ### Methods to update values in object
@@ -184,10 +186,12 @@ class LocalNode:
     ### Methods to get patterns for the local node
 
     def get_patterns_report(self):
-        self.state["context_report"] = search_patterns_in_dataset(
-            patterns=self.state["llm_patterns"]["patterns"],
-            dataset=copy.deepcopy(self.state["dataset"])
-        )
+        if "llm_patterns" in self.state and self.state["llm_patterns"].get("patterns") \
+          and self.state.get("dataset") is not None:
+            self.state["context_report"] = search_patterns_in_dataset(
+                patterns=self.state["llm_patterns"]["patterns"],
+                dataset=copy.deepcopy(self.state["dataset"])
+            )
         return self.state.get("context_report", None)
 
     ### Method to update shared fields for the local node
@@ -198,27 +202,14 @@ class LocalNode:
             dataset_name:str ,
             context: str,
             context_features: str,
-            llm_patterns: dict,
-            columns: dict,
-            recalc_context_report
+            columns: dict
         ):
         self.state["dataset_name"] = dataset_name
         self.state["card_json"]["summary"]["dataset_name"] = dataset_name
         self.state["context"] = context
         self.state["card_json"]["summary"]["dataset_description"] = context
         self.state["context_features"] = context_features
-        save_llm_patterns = copy.deepcopy(llm_patterns)
-        p_id = 0
-        for pattern in save_llm_patterns.get("patterns", []):
-            pattern["id"] = p_id
-            p_id += 1
-        self.state["llm_patterns"] = save_llm_patterns
         self.state["columns"] = columns
-        if recalc_context_report:
-            self.state["context_report"] = search_patterns_in_dataset(
-                patterns=self.state["llm_patterns"]["patterns"],
-                dataset=copy.deepcopy(self.state["dataset"])
-            )
 
     def send_patterns_to_central_node(self):
         if "llm_patterns" in self.state:
@@ -275,6 +266,7 @@ class LocalNode:
         self.state["dataset"] = pd.DataFrame(
             self.state["dataset"]
         ) if self.state["dataset"] is not None else None
+        self.state["llm_patterns"]["patterns"] = data["llm_patterns"].get("patterns", [])
 
 class RegionalNode:
     """
@@ -321,7 +313,6 @@ class RegionalNode:
         new_node.state["dataset_name"] = self.state.get("dataset_name", "")
         new_node.state["context"] = self.state.get("context", "")
         new_node.state["context_features"] = self.state.get("context_features", [])
-        new_node.state["llm_patterns"] = copy.deepcopy(self.state.get("llm_patterns", {}))
         new_node.state["columns"] = self.state.get("columns", {})
         new_node.state["logger"] = self.parent.state["logger"].create_node_logger(
             node_id=f"reg_{self.id}_local_{new_node.id}"
@@ -354,14 +345,11 @@ class RegionalNode:
             dataset_name:str ,
             context: str,
             context_features: str,
-            llm_patterns: dict,
-            columns: list,
-            recalc_context_report
+            columns: list
         ):
         self.state["dataset_name"] = dataset_name
         self.state["context"] = context
         self.state["context_features"] = context_features
-        self.state["llm_patterns"] = llm_patterns
         self.state["columns"] = {
             col["name"]: {
                 "type": col["type"],
@@ -376,9 +364,7 @@ class RegionalNode:
                 dataset_name=dataset_name,
                 context=context,
                 context_features=context_features,
-                llm_patterns=copy.deepcopy(llm_patterns),
-                columns=copy.deepcopy(self.state["columns"]),
-                recalc_context_report=recalc_context_report
+                columns=copy.deepcopy(self.state["columns"])
             )
 
     def send_patterns_from_subnode_to_central(self, patterns: list, origin_node: str = ""):
@@ -555,13 +541,14 @@ class CentralNode:
             for regional_node, local_nodes in patterns_report.items():
                 reformatted_report[pattern["description"]]["nodes"][regional_node] = {}
                 for local_node, report in local_nodes.items():
-                    keys = ["count", "percentage"]
-                    result = next(
-                        (r for r in report if r["description"] == pattern["description"]),
-                        None
-                    )
-                    result = {k: result[k] for k in keys} if result else None
-                    reformatted_report[pattern["description"]]["nodes"][regional_node][local_node] = result
+                    if report is not None:
+                        keys = ["count", "percentage"]
+                        result = next(
+                            (r for r in report if r["description"] == pattern["description"]),
+                            None
+                        )
+                        result = {k: result[k] for k in keys} if result else None
+                        reformatted_report[pattern["description"]]["nodes"][regional_node][local_node] = result
         return reformatted_report
 
     ###
@@ -630,15 +617,13 @@ class CentralNode:
 
     ### Method to update shared fields for the central node and propagate
 
-    def update_shared(self, recalc_context_report=False):
+    def update_shared(self):
         for regional_node in self.regional_nodes:
             regional_node.update_shared(
                 dataset_name=self.state.get("dataset_name", ""),
                 context=self.state.get("context", ""),
                 context_features=self.state.get("context_features", []),
-                llm_patterns=copy.deepcopy(self.state.get("llm_patterns", {})),
-                columns=copy.deepcopy(self.state.get("columns", {})),
-                recalc_context_report=recalc_context_report
+                columns=copy.deepcopy(self.state.get("columns", {}))
             )
 
     def receive_patterns_from_subnode(self, patterns: list, origin_node: str = ""):

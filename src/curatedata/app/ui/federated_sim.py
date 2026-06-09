@@ -556,6 +556,10 @@ def _show_pattern_report(final_report: dict, regions: dict):
 
         ts_pattern_keys[ts] = seen_patterns
 
+    if len(global_patterns) == 0:
+        st.info("No patterns detected yet. Run the simulation to see pattern reports here.")
+        return
+
     # Global numbering
     pattern_number_map = {
         pk: f"Pattern {i+1}"
@@ -733,6 +737,10 @@ def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict):
 
     pattern_list = [f"Pattern {i+1}" for i in range(len(global_patterns))]
 
+    if len(pattern_list) == 0:
+        st.info("No patterns to display yet.")
+        return
+
     tabs = st.tabs(pattern_list)
     for tab, pk in zip(tabs, global_patterns):
         with tab:
@@ -774,43 +782,39 @@ def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict):
 
 def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, unique_nodes: list):
     st.markdown("### Analysis of patterns per node")
-
     timestamps = list(final_report.keys())
-
-    # Collect patterns per timestamp
     ts_pattern_keys = {}
-
-    # Global unique patterns
     global_patterns = []
-
     for ts in timestamps:
         ts_data = final_report[ts]
         seen_patterns = []
-
         for node_data in ts_data.values():
             for pk in node_data.keys():
-
-                # Per timestamp
                 if pk not in seen_patterns:
                     seen_patterns.append(pk)
-
-                # Global
                 if pk not in global_patterns:
                     global_patterns.append(pk)
-
         ts_pattern_keys[ts] = seen_patterns
 
-    # Global numbering
+    if len(global_patterns) == 0:
+        st.info("No patterns to display yet.")
+        return
+
     pattern_number_map = {
         pk: f"Pattern {i+1}"
         for i, pk in enumerate(global_patterns)
+    }
+
+    plotly_colors = px.colors.qualitative.Plotly
+    color_discrete_map = {
+        f"Pattern {i+1}": plotly_colors[i % len(plotly_colors)]
+        for i in range(len(global_patterns))
     }
 
     tabs = st.tabs(unique_nodes)
     for tab, node_key in zip(tabs, unique_nodes):
         with tab:
             st.markdown(f"### {node_key}")
-
             data = []
             for region, node_keys in regions.items():
                 for nk in node_keys:
@@ -823,10 +827,8 @@ def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, uniqu
                                     data.append({
                                         "Timestamp": ts,
                                         "Pattern": pattern_number_map[pk],
-                                        "Count": entry["count"] if isinstance(entry["count"], int) \
-                                                 else None,
-                                        "Percentage": entry["percentage"] if \
-                                                      isinstance(entry["count"], int) else None
+                                        "Count": entry["count"] if isinstance(entry["count"], int) else None,
+                                        "Percentage": entry["percentage"] if isinstance(entry["count"], int) else None
                                     })
                                 else:
                                     data.append({
@@ -837,15 +839,17 @@ def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, uniqu
                                     })
             df = pd.DataFrame(data)
             with st.container(border=True):
-                tabs = st.columns(len(timestamps))
-                for i,ts in enumerate(timestamps):
-                    with tabs[i]:
+                cols = st.columns(len(timestamps))
+                for i, ts in enumerate(timestamps):
+                    with cols[i]:
                         ts_df = df[df["Timestamp"] == ts]
                         fig = px.pie(
                             ts_df,
                             names="Pattern",
                             values="Count",
-                            title=f"{ts}"
+                            title=f"{ts}",
+                            color="Pattern",
+                            color_discrete_map=color_discrete_map
                         )
                         st.plotly_chart(fig, width='stretch')
 
@@ -1543,8 +1547,22 @@ def show_federated_sim():
                         p_id = 0
                         for p in st.session_state.central_node.state["llm_patterns"]["patterns"]:
                             p["id"] = p_id
+                            notification = {
+                                "type": "NEW_PATTERN",
+                                "origin_node": "Central node",
+                                "pattern": p,
+                                "message": f"New pattern '{p['description']}' "
+                                        "received from Central node. "
+                                        "Consider reviewing and adding it to the environment if relevant.",
+                                "id": st.session_state.central_node.notification_count,
+                                "timestamp": str(
+                                    dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                                    )
+                            }
+                            st.session_state.central_node.send_notification_to_all_nodes(notification)
+                            st.session_state.central_node.notification_count += 1
                             p_id += 1
-                        st.session_state.central_node.update_shared(recalc_context_report=True)
+                        # st.session_state.central_node.update_shared(recalc_context_report=True)
                     st.rerun()
                 sorted_items = sort_patterns_by_occurrence(
                     st.session_state.central_node.state["llm_patterns"]["patterns"]
