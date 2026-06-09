@@ -105,23 +105,24 @@ def main():
 
     for i in range(N_RUNS):
 
-        # patterns = get_context_patterns(
-        #     llm_model=llm_model,
-        #     dataset_name=dataset_name,
-        #     context=context,
-        #     logger=logger,
-        #     temperature=0,
-        #     verbose=True
-        # )
+        if os.path.exists(f"{LOG_DIR}/{i}/patterns.json"):
+            print(f"Patterns for iteration {i} already exist. Skipping LLM generation.")
+            patterns = json.load(open(f"{LOG_DIR}/{i}/patterns.json", "r", encoding="utf-8"))
+        else:
+            patterns = get_context_patterns(
+                llm_model=llm_model,
+                dataset_name=dataset_name,
+                context=context,
+                logger=logger,
+                temperature=0,
+                verbose=True
+            )
 
-        with open(f"{LOG_DIR}/{i}/patterns.json", "r", encoding="utf-8") as f:
-            patterns = json.load(f)
+            _save_patterns(patterns, i)
 
-        # _save_patterns(patterns, i)
+            patterns_info = search_patterns_in_dataset(patterns["patterns"], df)
 
-        # patterns_info = search_patterns_in_dataset(patterns["patterns"], df)
-
-        # _save_pattern_info(patterns_info, i)
+            _save_pattern_info(patterns_info, i)
 
         ###############################
         # Get 'Ground Truth' Patterns #
@@ -182,9 +183,8 @@ def get_average_similarity_dict():
 
 def get_average_occurence_per_category():
     CATEGORIES = [
-        "COMMON",
-        "UNCOMMON",
-        "RARE"
+        "FREQUENT",
+        "INFREQUENT"
     ]
 
     results = {category: [] for category in CATEGORIES}
@@ -205,5 +205,5 @@ if __name__ == "__main__":
     main()
     get_average_similarity = get_average_similarity_dict()
     print("Average Similarity Summary:", get_average_similarity)
-    # average_occurence = get_average_occurence_per_category()
-    # print("Average Occurence per Category:", average_occurence)
+    average_occurence = get_average_occurence_per_category()
+    print("Average Occurence per Category:", average_occurence)

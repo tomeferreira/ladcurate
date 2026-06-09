@@ -41,7 +41,7 @@ def get_numeric_features(df: pd.DataFrame, dtype: dict | None = None) -> list[st
     return [col for col in numeric if col not in categorical]
 
 def sort_patterns_by_occurrence(context_checking_results):
-    occurrence_order = {"COMMON": 0, "UNCOMMON": 1, "RARE": 2}
+    occurrence_order = {"FREQUENT": 0, "INFREQUENT": 1}
 
     return sorted(
         context_checking_results,

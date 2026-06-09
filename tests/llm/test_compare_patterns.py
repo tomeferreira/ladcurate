@@ -24,7 +24,7 @@ def test_compare_patterns_identical_patterns():
                 },
                 "label": 2,
                 "description": "Test pattern 1",
-                "occurrence": "COMMON"
+                "occurrence": "FREQUENT"
             }
     pattern_2 = {
                 "features": {
@@ -37,7 +37,7 @@ def test_compare_patterns_identical_patterns():
                 },
                 "label": 2,
                 "description": "Test pattern 2",
-                "occurrence": "COMMON"
+                "occurrence": "FREQUENT"
             }
 
     similarity = compare_patterns(pattern_1, pattern_2)
@@ -56,7 +56,7 @@ def test_compare_patterns_different_patterns_same_label():
                 },
                 "label": 2,
                 "description": "Test pattern 1",
-                "occurrence": "COMMON"
+                "occurrence": "FREQUENT"
             }
     pattern_2 = {
                 "features": {
@@ -69,7 +69,7 @@ def test_compare_patterns_different_patterns_same_label():
                 },
                 "label": 2,
                 "description": "Test pattern 2",
-                "occurrence": "RARE"
+                "occurrence": "INFREQUENT"
             }
 
     similarity = compare_patterns(pattern_1, pattern_2)
@@ -86,7 +86,7 @@ def test_compare_patterns_zero_range():
                 },
                 "label": 2,
                 "description": "Test pattern 1",
-                "occurrence": "COMMON"
+                "occurrence": "FREQUENT"
             }
     pattern_2 = {
                 "features": {
@@ -97,7 +97,7 @@ def test_compare_patterns_zero_range():
                 },
                 "label": 2,
                 "description": "Test pattern 2",
-                "occurrence": "COMMON"
+                "occurrence": "FREQUENT"
             }
     
     similarity = compare_patterns(pattern_1, pattern_2)
@@ -116,7 +116,7 @@ def test_compare_patterns_different_label():
                 },
                 "label": 2,
                 "description": "Test pattern 1",
-                "occurrence": "COMMON"
+                "occurrence": "FREQUENT"
             }
     pattern_2 = {
                 "features": {
@@ -129,7 +129,7 @@ def test_compare_patterns_different_label():
                 },
                 "label": 1,
                 "description": "Test pattern 2",
-                "occurrence": "COMMON"
+                "occurrence": "FREQUENT"
             }
 
     similarity = compare_patterns(pattern_1, pattern_2)
@@ -147,7 +147,7 @@ def test_compare_patterns_partially_similar_patterns():
                 },
                 "label": 2,
                 "description": "Test pattern 1",
-                "occurrence": "COMMON"
+                "occurrence": "FREQUENT"
             }
     pattern_2 = {
                 "features": {
@@ -160,7 +160,7 @@ def test_compare_patterns_partially_similar_patterns():
                 },
                 "label": 2,
                 "description": "Test pattern 2",
-                "occurrence": "UNCOMMON"
+                "occurrence": "FREQUENT"
             }
 
     similarity = compare_patterns(pattern_1, pattern_2)
@@ -178,7 +178,7 @@ def test_compare_patterns_invalid_occurrence():
                 },
                 "label": 2,
                 "description": "Test pattern 1",
-                "occurrence": "COMMON"
+                "occurrence": "FREQUENT"
             }
     pattern_2 = {
                 "features": {
@@ -196,7 +196,7 @@ def test_compare_patterns_invalid_occurrence():
 
     with pytest.raises(TypeCheckError) as exc:
         compare_patterns(pattern_1, pattern_2)
-    assert "is not any of ('COMMON', 'UNCOMMON', 'RARE')" in str(exc.value)
+    assert "is not any of ('FREQUENT', 'INFREQUENT')" in str(exc.value)
 
 def test_compare_patterns_no_common_features():
     pattern_1 = {
@@ -208,7 +208,7 @@ def test_compare_patterns_no_common_features():
                 },
                 "label": 2,
                 "description": "Test pattern 1",
-                "occurrence": "COMMON"
+                "occurrence": "FREQUENT"
             }
     pattern_2 = {
                 "features": {
@@ -216,7 +216,7 @@ def test_compare_patterns_no_common_features():
                 },
                 "label": 2,
                 "description": "Test pattern 2",
-                "occurrence": "RARE"
+                "occurrence": "INFREQUENT"
             }
 
     similarity = compare_patterns(pattern_1, pattern_2)
@@ -232,7 +232,7 @@ def test_compare_patterns_different_feature_types():
                 },
                 "label": 2,
                 "description": "Test pattern 1",
-                "occurrence": "COMMON"
+                "occurrence": "FREQUENT"
             }
     pattern_2 = {
                 "features": {
@@ -240,7 +240,7 @@ def test_compare_patterns_different_feature_types():
                 },
                 "label": 2,
                 "description": "Test pattern 2",
-                "occurrence": "RARE"
+                "occurrence": "INFREQUENT"
             }
     similarity = compare_patterns(pattern_1, pattern_2)
     assert pytest.approx(similarity) == pytest.approx(0.2)
@@ -250,13 +250,13 @@ def test_compare_patterns_empty_features():
                 "features": {},
                 "label": 2,
                 "description": "Test pattern 1",
-                "occurrence": "COMMON"
+                "occurrence": "FREQUENT"
             }
     pattern_2 = {
                 "features": {},
                 "label": 2,
                 "description": "Test pattern 2",
-                "occurrence": "RARE"
+                "occurrence": "INFREQUENT"
             }
     with pytest.raises(ValueError) as exc:
         compare_patterns(pattern_1, pattern_2)

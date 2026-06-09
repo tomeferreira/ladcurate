@@ -54,7 +54,7 @@
         },
         "occurrence": {
           "type": "string",
-          "enum": ["COMMON", "UNCOMMON", "RARE"]
+          "enum": ["FREQUENT", "INFREQUENT"]
         }
       }
     }

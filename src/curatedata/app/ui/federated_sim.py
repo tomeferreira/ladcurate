@@ -57,17 +57,15 @@ def _prettify_report(report):
     """
     html = ""
 
-    occurrence_order = {"COMMON": 0, "UNCOMMON": 1, "RARE": 2}
+    occurrence_order = {"FREQUENT": 0, "INFREQUENT": 1}
     sorted_report = sorted(report.items(), key=lambda x: occurrence_order[x[1]["occurrence"]])
 
     for pattern, info in sorted_report:
         html += f"<h3 style='margin-top: 20px;'>{pattern}</h3>"
 
-        if info["occurrence"] == "COMMON":
+        if info["occurrence"] == "FREQUENT":
             color = "#2ca24c"
-        elif info["occurrence"] == "UNCOMMON":
-            color = "#e6a23c"
-        elif info["occurrence"] == "RARE":
+        elif info["occurrence"] == "INFREQUENT":
             color = "#e83838"
         else:
             raise ValueError(f"Unknown occurrence type: {info['occurrence']}")
@@ -196,8 +194,8 @@ def _edit_pattern_modal(pattern, p_id: int):
 
     st.session_state.edit_pattern["occurrence"] = st.selectbox(
         "Pattern Occurrence",
-        ["COMMON", "UNCOMMON", "RARE"],
-        index=["COMMON", "UNCOMMON", "RARE"].index(st.session_state.edit_pattern["occurrence"]),
+        ["FREQUENT", "INFREQUENT"],
+        index=["FREQUENT", "INFREQUENT"].index(st.session_state.edit_pattern["occurrence"]),
         key="pattern_occurrence"
     )
 
@@ -331,7 +329,7 @@ def _create_pattern_modal(patterns):
     if "pattern_to_add" not in st.session_state:
         st.session_state.pattern_to_add = {
             "description": "",
-            "occurrence": "COMMON",
+            "occurrence": "FREQUENT",
             "features": {}
         }
     st.session_state.pattern_to_add["description"] = st.text_area(
@@ -342,8 +340,8 @@ def _create_pattern_modal(patterns):
 
     st.session_state.pattern_to_add["occurrence"] = st.selectbox(
         "Pattern Occurrence",
-        ["COMMON", "UNCOMMON", "RARE"],
-        index=["COMMON", "UNCOMMON", "RARE"].index(st.session_state.pattern_to_add["occurrence"]),
+        ["FREQUENT", "INFREQUENT"],
+        index=["FREQUENT", "INFREQUENT"].index(st.session_state.pattern_to_add["occurrence"]),
         key="pattern_occurrence"
     )
 

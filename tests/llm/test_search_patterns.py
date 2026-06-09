@@ -29,7 +29,7 @@ def test_search_exact_match(sample_dataset):
         {
             "features": {"color": "red", "label": 0},
             "description": "red_users",
-            "occurrence": "COMMON",
+            "occurrence": "FREQUENT",
         }
     ]
 
@@ -49,7 +49,7 @@ def test_search_range_feature(sample_dataset):
         {
             "features": {"age": {"min": 30, "max": 50}, "label": 1},
             "description": "age_30_50_label1",
-            "occurrence": "COMMON",
+            "occurrence": "FREQUENT",
         }
     ]
 
@@ -63,7 +63,7 @@ def test_search_list_feature(sample_dataset):
         {
             "features": {"color": ["green", "blue"], "label": 1},
             "description": "green_or_blue_label1",
-            "occurrence": "COMMON",
+            "occurrence": "FREQUENT",
         }
     ]
 
@@ -77,7 +77,7 @@ def test_search_no_matches_returns_zero(sample_dataset):
         {
             "features": {"age": {"min": 100, "max": 200}, "label": 1},
             "description": "no_age_matches",
-            "occurrence": "COMMON",
+            "occurrence": "FREQUENT",
         }
     ]
 

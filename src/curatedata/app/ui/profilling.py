@@ -43,7 +43,7 @@ def _create_pattern_modal(state, patterns:list):
     if "pattern_to_add" not in st.session_state:
         st.session_state.pattern_to_add = {
             "description": "",
-            "occurrence": "COMMON",
+            "occurrence": "FREQUENT",
             "features": {}
         }
     st.session_state.pattern_to_add["description"] = st.text_area(
@@ -54,8 +54,8 @@ def _create_pattern_modal(state, patterns:list):
 
     st.session_state.pattern_to_add["occurrence"] = st.selectbox(
         "Pattern Occurrence",
-        ["COMMON", "UNCOMMON", "RARE"],
-        index=["COMMON", "UNCOMMON", "RARE"].index(st.session_state.pattern_to_add["occurrence"]),
+        ["FREQUENT", "INFREQUENT"],
+        index=["FREQUENT", "INFREQUENT"].index(st.session_state.pattern_to_add["occurrence"]),
         key="pattern_occurrence"
     )
 
@@ -177,8 +177,8 @@ def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
 
     st.session_state.edit_pattern["occurrence"] = st.selectbox(
         "Pattern Occurrence",
-        ["COMMON", "UNCOMMON", "RARE"],
-        index=["COMMON", "UNCOMMON", "RARE"].index(state.edit_pattern["occurrence"]),
+        ["FREQUENT", "INFREQUENT"],
+        index=["FREQUENT", "INFREQUENT"].index(state.edit_pattern["occurrence"]),
         key="pattern_occurrence"
     )
 
@@ -523,7 +523,7 @@ def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int, node =
         with occurrence_button:
             pattern["occurrence"] = st.selectbox(
                 "Occurrence",
-                options=["COMMON", "UNCOMMON", "RARE"],
+                options=["FREQUENT", "INFREQUENT"],
                 key=f"{i}_{j}_occurrence"
             )
         with btn_col1:
