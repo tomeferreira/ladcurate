@@ -120,22 +120,6 @@ def generate_extra_patterns():
             st.session_state.central_node.state["llm_patterns"]["patterns"].extend(
                 st.session_state.new_patterns["patterns"]
             )
-            for pattern in st.session_state.new_patterns["patterns"]:
-                st.session_state.central_node.send_notification_to_all_nodes(
-                    {
-                        "type": "NEW_PATTERN",
-                        "origin_node": "Central node",
-                        "pattern": pattern,
-                        "message": f"New pattern '{pattern['description']}' "
-                                "received from Central node. "
-                                "Consider reviewing and adding it to the environment if relevant.",
-                        "id": st.session_state.central_node.notification_count,
-                        "timestamp": str(
-                            dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                        )
-                    }
-                )
-                st.session_state.central_node.notification_count += 1
             st.session_state.pending_toast.append(
                 {
                     "text": f"Added {len(st.session_state.new_patterns['patterns'])} "
@@ -168,8 +152,8 @@ class LocalNode:
         self.name = f"Local Node {node_id + 1}"
         self.id = node_id
         self.state = {}
-        self.state["llm_patterns"] = {}
-        self.state["llm_patterns"]["patterns"] = []
+        self.state["patterns"] = {}
+        self.state["patterns"]["patterns"] = []
         self.parent = parent
 
     ### Methods to update values in object
@@ -186,10 +170,10 @@ class LocalNode:
     ### Methods to get patterns for the local node
 
     def get_patterns_report(self):
-        if "llm_patterns" in self.state and self.state["llm_patterns"].get("patterns") \
+        if "patterns" in self.state and self.state["patterns"].get("patterns") \
           and self.state.get("dataset") is not None:
             self.state["context_report"] = search_patterns_in_dataset(
-                patterns=self.state["llm_patterns"]["patterns"],
+                patterns=self.state["patterns"]["patterns"],
                 dataset=copy.deepcopy(self.state["dataset"])
             )
         return self.state.get("context_report", None)
@@ -218,9 +202,9 @@ class LocalNode:
         self.state["columns"] = columns
 
     def send_patterns_to_central_node(self):
-        if "llm_patterns" in self.state:
+        if "patterns" in self.state:
             self.parent.send_patterns_from_subnode_to_central(
-                self.state["llm_patterns"]["patterns"], self.name
+                self.state["patterns"]["patterns"], self.name
             )
 
     ### Methods for data generation
@@ -550,8 +534,15 @@ class CentralNode:
 
     @typechecked
     def _reformat_patterns_report(self, patterns_report: dict):
+        unique_patterns = []
+        for regional_node, local_nodes in patterns_report.items():
+            for local_node, report in local_nodes.items():
+                if report is not None:
+                    for pattern in report:
+                        if pattern["description"] not in unique_patterns:
+                            unique_patterns.append(pattern)
         reformatted_report = {}
-        for pattern in self.state["llm_patterns"]["patterns"]:
+        for pattern in unique_patterns:
             reformatted_report[pattern["description"]] = {
                 "occurrence": pattern["occurrence"],
                 "features": pattern["features"],
@@ -659,13 +650,16 @@ class CentralNode:
             )
 
     def receive_patterns_from_subnode(self, patterns: list, origin_node: str = ""):
-        if "llm_patterns" not in self.state:
-            self.state["llm_patterns"] = {"patterns": []}
-        existing_descriptions = {p["description"] for p in self.state["llm_patterns"]["patterns"]}
+        if "patterns" not in self.state:
+            self.state["patterns"] = {"patterns": []}
+        existing_descriptions = {p["description"] for p in self.state["patterns"]["patterns"]}
+        existing_descriptions.update(
+            p["description"] for p in self.state.get("llm_patterns", {}).get("patterns", [])
+        )
         new_patterns = [p for p in patterns if p["description"] not in existing_descriptions]
         if new_patterns:
             last_p_id = max(
-                [p.get("id", -1) for p in self.state["llm_patterns"]["patterns"]],
+                [p.get("id", -1) for p in self.state["patterns"]["patterns"]],
                 default=-1
             )
             if "notifications" not in self.state:
@@ -802,6 +796,8 @@ class CentralNode:
         self.state["logger"] = logger
         if "llm_patterns" in data["state"]:
             self.state["llm_patterns"] = data["state"]["llm_patterns"]
+        if "patterns" in data["state"]:
+            self.state["patterns"] = data["state"]["patterns"]
         self.regional_nodes = []
         for node_data in data.get("regional_nodes", []):
             node = RegionalNode(node_data["id"], self)

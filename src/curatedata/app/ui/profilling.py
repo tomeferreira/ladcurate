@@ -35,7 +35,7 @@ def format_feature(name, value):
 
 @typechecked
 def _send_patterns_to_central_node(state, node):
-    if node is not None and "llm_patterns" in state:
+    if node is not None and "patterns" in state:
         node.send_patterns_to_central_node()
 
 @st.dialog("Create Pattern", width='medium')
@@ -164,7 +164,7 @@ def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
     if "edit_pattern" not in st.session_state \
         or p_id != st.session_state.edit_pattern.get("id", -1):
         actual_pattern = next(
-            (p for p in st.session_state["llm_patterns"]["patterns"] \
+            (p for p in st.session_state["patterns"]["patterns"] \
              if p["description"] == pattern["description"]),
             None
         )
@@ -270,9 +270,9 @@ def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
     col1, col2 = st.columns(2)
     with col1:
         if st.button("Save changes", type="primary", width="stretch"):
-            state["llm_patterns"]["patterns"] = [
+            state["patterns"]["patterns"] = [
                 p if p["description"] != pattern["description"] else st.session_state.edit_pattern
-                for p in state["llm_patterns"]["patterns"]
+                for p in state["patterns"]["patterns"]
             ]
             st.session_state.pop("edit_pattern", None)
             state.pop("undetected_patterns", None)
@@ -366,8 +366,8 @@ def _ignore_pattern(state, patterns: list, pattern: dict) -> None:
     col1, col2 = st.columns(2)
     with col1:
         if st.button("Yes, ignore pattern", type="primary", width="stretch"):
-            state["llm_patterns"]["patterns"] = [
-                p for p in state["llm_patterns"]["patterns"]
+            state["patterns"]["patterns"] = [
+                p for p in state["patterns"]["patterns"]
                 if p["description"] != pattern["description"]
             ]
             state["context_report"] = [
@@ -874,9 +874,9 @@ def _generate_extra_patterns(state):
     col1, col2 = st.columns(2)
     with col1:
         if st.button("Add remaining patterns to environment", type="primary", width="stretch"):
-            if "llm_patterns" not in state:
-                state["llm_patterns"] = {"patterns": []}
-            state["llm_patterns"]["patterns"].extend(
+            if "patterns" not in state:
+                state["patterns"] = {"patterns": []}
+            state["patterns"]["patterns"].extend(
                 st.session_state.new_patterns["patterns"]
             )
             state.pop("undetected_patterns", None)
@@ -929,7 +929,7 @@ def render_patterns(state, node = None):
                 st.toast(toast["text"], icon=toast.get("icon", "ℹ️"), duration="long")
             st.session_state.pending_toast = []
 
-    if "llm_patterns" not in state:
+    if "patterns" not in state:
         with st.spinner("Checking data context..."):
             log.info("[Data Profiling] Starting context pattern generation")
             llm_patterns, context_report = generate_context_patterns(
@@ -947,14 +947,14 @@ def render_patterns(state, node = None):
             for pattern in llm_patterns["patterns"]:
                 pattern["id"] = p_id
                 p_id += 1
-            state["llm_patterns"] = llm_patterns
+            state["patterns"] = llm_patterns
 
             state["context_report"] = context_report
             log.info("[Data Profiling] Context pattern generation completed")
 
     if "context_report" not in state:
         state["context_report"] = search_patterns_in_dataset(
-            state["llm_patterns"]["patterns"],
+            state["patterns"]["patterns"],
             state["dataset"].copy()
         )
 
@@ -985,7 +985,7 @@ def render_patterns(state, node = None):
                     st.session_state.method_chosen_and_params["params"]
                 )
             state["undetected_patterns"] = find_undetected_patterns(
-                state["llm_patterns"]["patterns"],
+                state["patterns"]["patterns"],
                 operation_df.copy(),
                 method_chosen_and_params=st.session_state.method_chosen_and_params
             )
@@ -1004,7 +1004,7 @@ def render_patterns(state, node = None):
                 continue
 
             parent_pattern = next(
-                (p for p in state["llm_patterns"]["patterns"] if p["description"] == pattern_desc),
+                (p for p in state["patterns"]["patterns"] if p["description"] == pattern_desc),
                 None
             )
 
@@ -1039,10 +1039,10 @@ def render_patterns(state, node = None):
         key="save_undetected_button",
         width="stretch"
     ):
-        p_id = max([p.get("id", -1) for p in state["llm_patterns"]["patterns"]]+[-1]) + 1
+        p_id = max([p.get("id", -1) for p in state["patterns"]["patterns"]]+[-1]) + 1
         for pattern in save_patterns:
             if pattern["description"] in [p["description"] \
-               for p in state["llm_patterns"]["patterns"]]:
+               for p in state["patterns"]["patterns"]]:
                 continue
             aux_pattern = {
                 "description": pattern["description"],
@@ -1050,7 +1050,7 @@ def render_patterns(state, node = None):
                 "occurrence": pattern.get("occurrence", "UNKNOWN"),
                 "id": pattern.get("id", p_id)
             }
-            state["llm_patterns"]["patterns"].append(aux_pattern)
+            state["patterns"]["patterns"].append(aux_pattern)
             p_id += 1
         state.pop("undetected_patterns", None)
         state.pop("context_report", None)
@@ -1065,7 +1065,7 @@ def render_patterns(state, node = None):
         key="add_new_pattern_button",
         width="stretch"
     ):
-        _create_pattern_modal(state, state["llm_patterns"]["patterns"])
+        _create_pattern_modal(state, state["patterns"]["patterns"])
 
 def render_problems(state):
     """Placeholder for problem detection and visualization."""

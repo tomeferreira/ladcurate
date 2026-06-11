@@ -139,6 +139,7 @@ def upload_modal():
                 state.dataset = df
                 state.pop("card_json", None)
                 state.pop("llm_patterns", None)
+                state.pop("patterns", None)
                 init_card_json()
                 state["card_json"]["summary"]["dataset_name"] = Path(uploaded.name).stem
                 state["card_json"]["summary"]["dataset_description"] = dataset_description
