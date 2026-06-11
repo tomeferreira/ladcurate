@@ -853,6 +853,114 @@ def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, uniqu
                         )
                         st.plotly_chart(fig, width='stretch')
 
+@st.dialog("Pattern Sending Interface", width="medium")
+def _show_pattern_sending_interface(state, pattern):
+    report = state.central_node.get_patterns_report()
+    structure = state.central_node.get_environment_structure_dict()
+
+    pattern_report = report.get(pattern["description"], {})
+
+    header1, header2, header3, header4 = st.columns([0.3, 0.3, 0.2, 0.2])
+
+    header1.markdown("**Regional Node**")
+    header2.markdown("**Local Node**")
+    header3.markdown("**Present**")
+    header4.markdown("**Select**")
+
+    st.divider()
+
+    selected_nodes = []
+
+    for regional_name, regional_nodes in structure.items():
+        for local_node in regional_nodes:
+
+            present = (
+                regional_name in pattern_report.get("nodes", {})
+                and local_node in pattern_report["nodes"][regional_name]
+                and pattern_report["nodes"][regional_name][local_node] is not None
+            )
+
+            c1, c2, c3, c4 = st.columns([0.3, 0.3, 0.2, 0.2])
+
+            c1.write(regional_name)
+            c2.write(local_node)
+
+            c3.checkbox(
+                "",
+                value=present,
+                disabled=True,
+                key=f"present_{regional_name}_{local_node}"
+            )
+
+            selected = c4.checkbox(
+                "",
+                key=f"select_{regional_name}_{local_node}",
+                disabled=present
+            )
+
+            if selected:
+                selected_nodes.append((regional_name, local_node))
+
+    st.divider()
+
+    if st.button(
+        f"Send to {len(selected_nodes)} selected nodes",
+        type="primary",
+        width="stretch",
+        disabled=len(selected_nodes) == 0
+    ):
+        for regional_name, local_node in selected_nodes:
+            notification = {
+                "type": "NEW_PATTERN",
+                "origin_node": "Central node",
+                "pattern": pattern,
+                "message": (
+                    f"New pattern '{pattern['description']}' received "
+                    f"from Central node. Consider reviewing and adding "
+                    f"it to the environment if relevant."
+                ),
+                "id": state.central_node.notification_count,
+                "timestamp": dt.datetime.now(
+                    dt.timezone.utc
+                ).strftime("%Y-%m-%d %H:%M:%S")
+            }
+
+            state.central_node.notification_count += 1
+
+            state.central_node.send_notification_to_node(
+                regional_name,
+                local_node,
+                notification
+            )
+
+        st.session_state.pending_toast.append({
+            "text": f"Pattern sent to {len(selected_nodes)} nodes.",
+            "icon": "✅"
+        })
+
+        st.rerun()
+
+def _format_undecteted_pattern(undetected_pattern):
+
+    feature_html = ""
+    for feature, value in undetected_pattern["features"].items():
+        if value is None:
+            feature_html += f"<li><b>{feature}</b>: None</li>"
+        elif isinstance(value, dict) and "min" in value and "max" in value:
+            feature_html += f"<li><b>{feature}</b>: {value['min']} to {value['max']}</li>"
+        elif isinstance(value, list):
+            feature_html += f"<li><b>{feature}</b>: {', '.join(map(str, value))}</li>"
+        else:
+            feature_html += f"<li><b>{feature}</b>: {value}</li>"
+
+    return (
+            "<div style='display: flex; flex-direction: column; gap: 4px;'>"
+            "<p style='margin: 0;'>Features:</p>"
+            f"<ul style='margin: 0;'>{feature_html}</ul>"
+            "</div>"
+
+            "</div>"
+        )
 
 def show_notifications(node, is_central=False):
     st.markdown("## Notifications")
@@ -1511,16 +1619,7 @@ def show_federated_sim():
                 show_notifications(st.session_state.central_node, is_central=True)
 
             with tab_pattern:
-                col1, col2 = st.columns([0.8, 0.2])
-                col1.header("Data patterns")
-                with col2:
-                    st.write("")
-                    if st.button(
-                        "Generate extra patterns with LLM",
-                        type="secondary",
-                        width="stretch"
-                    ):
-                        generate_extra_patterns()
+                st.header("Data patterns")
                 if "llm_patterns" not in st.session_state.central_node.state:
                     with st.spinner("Getting expected patterns..."):
                         if "context_features" not in st.session_state.central_node.state:
@@ -1547,50 +1646,117 @@ def show_federated_sim():
                         p_id = 0
                         for p in st.session_state.central_node.state["llm_patterns"]["patterns"]:
                             p["id"] = p_id
-                            notification = {
-                                "type": "NEW_PATTERN",
-                                "origin_node": "Central node",
-                                "pattern": p,
-                                "message": f"New pattern '{p['description']}' "
-                                        "received from Central node. "
-                                        "Consider reviewing and adding it to the environment if relevant.",
-                                "id": st.session_state.central_node.notification_count,
-                                "timestamp": str(
-                                    dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                                    )
-                            }
-                            st.session_state.central_node.send_notification_to_all_nodes(notification)
-                            st.session_state.central_node.notification_count += 1
                             p_id += 1
-                        # st.session_state.central_node.update_shared(recalc_context_report=True)
                     st.rerun()
                 sorted_items = sort_patterns_by_occurrence(
                     st.session_state.central_node.state["llm_patterns"]["patterns"]
                 )
-                for pattern in sorted_items:
-                    with st.expander(pattern["description"], expanded=True):
-                        html_col, ignore_col, edit_col = st.columns([0.8, 0.1, 0.1])
-                        with html_col:
-                            st.markdown(
-                                get_patterns_html(pattern, after_search=False),
-                                unsafe_allow_html=True
-                            )
-                        with ignore_col:
-                            if st.button(
-                                "Ignore Pattern",
-                                key=f"ignore_pattern_{pattern["id"]}",
-                                type="secondary",
-                                width="stretch"
-                            ):
-                                _ignore_pattern_modal(pattern)
-                        with edit_col:
-                            if st.button(
-                                "Edit Pattern",
-                                key=f"edit_pattern_{pattern["id"]}",
-                                type="secondary",
-                                width="stretch"
-                            ):
-                                _edit_pattern_modal(pattern, pattern["id"])
+
+                llm_col, divider , clustering_col = st.columns([10.9,0.2,10.9])
+                with llm_col:
+                    st.markdown(
+                        "#### Pattern Generated with LLM"
+                    )
+                    with st.container(border=True, height=400):
+                        for pattern in sorted_items:
+                            with st.container(border=True):
+                                html_col, ignore_col, edit_col, send_col = st.columns([0.70, 0.1, 0.1, 0.1])
+                                with html_col:
+                                    st.markdown(
+                                        get_patterns_html(pattern, after_search=False),
+                                        unsafe_allow_html=True
+                                    )
+                                with ignore_col:
+                                    if st.button(
+                                        "❌",
+                                        key=f"ignore_pattern_{pattern["id"]}",
+                                        type="secondary",
+                                        width="stretch"
+                                    ):
+                                        _ignore_pattern_modal(pattern)
+                                with edit_col:
+                                    if st.button(
+                                        "✏️",
+                                        key=f"edit_pattern_{pattern["id"]}",
+                                        type="secondary",
+                                        width="stretch"
+                                    ):
+                                        _edit_pattern_modal(pattern, pattern["id"])
+                                with send_col:
+                                    if st.button(
+                                        "➤",
+                                        key=f"send_pattern_{pattern["id"]}",
+                                        type="secondary",
+                                        width="stretch"
+                                    ):
+                                        _show_pattern_sending_interface(st.session_state, pattern)
+                    if st.button(
+                        "Generate extra patterns with LLM",
+                        type="secondary",
+                        width="stretch"
+                    ):
+                        generate_extra_patterns()
+                with divider:
+                    st.html(
+                        '''
+                            <div class="divider-vertical-line"></div>
+                            <style>
+                                .divider-vertical-line {
+                                    border-left: 2px solid rgba(49, 51, 63, 0.2);
+                                    height: 450px;
+                                    margin: auto;
+                                }
+                            </style>
+                        '''
+                    )
+                with clustering_col:
+                    st.markdown(
+                        "#### Pattern obtained through Clustering"
+                    )
+                    with st.container(border=True, height=400):
+                        undetected_pattern_dict = st.session_state.central_node.get_undetected_patterns_from_nodes()
+                        print(undetected_pattern_dict)
+                        if undetected_pattern_dict is None or undetected_pattern_dict == {}:
+                            st.info("No patterns detected in local nodes yet.")
+                        else:
+                            for regional_node, local_nodes in undetected_pattern_dict.items():
+                                for local_node, patterns in local_nodes.items():
+                                    st.markdown(
+                                        f"##### {regional_node} - {local_node}"
+                                    )
+                                    for parent_pattern, pattern_info in patterns.items():
+                                        with st.container(border=True):
+                                            html_col, ignore_col, send_col = st.columns([0.8, 0.1, 0.1])
+                                            with html_col:
+                                                st.markdown(
+                                                    _format_undecteted_pattern(pattern),
+                                                    unsafe_allow_html=True
+                                                )
+                                            with ignore_col:
+                                                if st.button(
+                                                    "❌",
+                                                    key=f"ignore_undetected_{regional_node}_{local_node}_{pattern["id"]}",
+                                                    type="secondary",
+                                                    width="stretch"
+                                                ):
+                                                    # _ignore_undecteted_pattern(pattern)
+                                                    pass
+                                            with send_col:
+                                                if st.button(
+                                                    "➤",
+                                                    key=f"send_undetected_{regional_node}_{local_node}_{pattern["id"]}",
+                                                    type="secondary",
+                                                    width="stretch"
+                                                ):
+                                                    _show_pattern_sending_interface(st.session_state, pattern)
+                                    st.divider()
+                st.divider()
+                st.markdown(
+                    "#### Other Patterns"
+                )
+                with st.container(border=True, height=300):
+                    pass
+                
                 if st.button("Add Pattern", type="primary", width="stretch"):
                     _create_pattern_modal(
                         st.session_state.central_node.state["llm_patterns"]["patterns"]

@@ -194,6 +194,12 @@ class LocalNode:
             )
         return self.state.get("context_report", None)
 
+    def get_undetected_patterns(self):
+        undetected_patterns = []
+        if "undetected_patterns" in self.state:
+            undetected_patterns = self.state["undetected_patterns"]
+        return self.name, copy.deepcopy(undetected_patterns) if undetected_patterns else None
+
     ### Method to update shared fields for the local node
 
     @typechecked
@@ -266,7 +272,6 @@ class LocalNode:
         self.state["dataset"] = pd.DataFrame(
             self.state["dataset"]
         ) if self.state["dataset"] is not None else None
-        self.state["llm_patterns"]["patterns"] = data["llm_patterns"].get("patterns", [])
 
 class RegionalNode:
     """
@@ -288,6 +293,12 @@ class RegionalNode:
         structure = ""
         for local_node in self.local_nodes:
             structure += f" - {local_node.name}\n"
+        return structure
+
+    def get_environment_structure_dict(self):
+        structure = []
+        for local_node in self.local_nodes:
+            structure.append(local_node.name)
         return structure
 
     ### Methods to update values in object
@@ -336,6 +347,14 @@ class RegionalNode:
             if local_node.state.get("is_setup", False):
                 patterns[local_node.name] = local_node.get_patterns_report()
         return patterns
+
+    def get_undetected_patterns(self):
+        undetected_patterns = {}
+        for local_node in self.local_nodes:
+            name, undetected_patterns_local = local_node.get_undetected_patterns()
+            if undetected_patterns_local is not None:
+                undetected_patterns[name] = undetected_patterns_local
+        return self.name, undetected_patterns
 
     ### Method to update shared fields for the local nodes in the regional node
 
@@ -572,6 +591,12 @@ class CentralNode:
             structure += regional_node.get_environment_structure()
         return structure
 
+    def get_environment_structure_dict(self):
+        structure = {}
+        for regional_node in self.regional_nodes:
+            structure[regional_node.name] = regional_node.get_environment_structure_dict()
+        return structure
+
     ### Methods to manage regional nodes
 
     def add_regional_node(self):
@@ -579,7 +604,6 @@ class CentralNode:
         new_node.state["dataset_name"] = self.state.get("dataset_name", "")
         new_node.state["context"] = self.state.get("context", "")
         new_node.state["context_features"] = self.state.get("context_features", [])
-        new_node.state["llm_patterns"] = copy.deepcopy(self.state.get("llm_patterns", {}))
         new_node.state["columns"] = {
             col["name"]: {
                 "type": col["type"],
@@ -614,6 +638,14 @@ class CentralNode:
             patterns_report[regional_node.name] = regional_node.get_patterns_report()
         self.report = self._reformat_patterns_report(patterns_report)
         return self.report
+
+    def get_undetected_patterns_from_nodes(self):
+        undetected_patterns = {}
+        for regional_node in self.regional_nodes:
+            name, undetected_patterns_regional = regional_node.get_undetected_patterns()
+            if undetected_patterns_regional is not None:
+                undetected_patterns[name] = undetected_patterns_regional
+        return undetected_patterns
 
     ### Method to update shared fields for the central node and propagate
 
