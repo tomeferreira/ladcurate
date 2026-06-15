@@ -637,6 +637,8 @@ def _show_pattern_report(final_report: dict, regions: dict):
 
                             if prev_ts is not None:
                                 previous_pct = final_report[prev_ts].get(f"{region} - {node_key}", {}).get(pk, {}).get("percentage", 0.0)
+                                if previous_pct == "-" or isinstance(previous_pct, str):
+                                    previous_pct = None
                             else:
                                 previous_pct = None
 
@@ -1047,11 +1049,12 @@ def show_notifications(node, is_central=False):
                                         notification
                                     )
                                 if notification["type"] == "NEW_PATTERN":
-                                    notification["pattern"]["id"] = max(
+                                    noti = copy.deepcopy(notification)
+                                    noti["pattern"]["id"] = max(
                                         [p["id"] for p in node.state["patterns"]["patterns"]]+[-1]
                                     ) + 1
                                     node.state["patterns"]["patterns"].append(
-                                        notification["pattern"]
+                                        noti["pattern"]
                                     )
                                     node.state["notifications"].remove(notification)
                                     if is_central:
