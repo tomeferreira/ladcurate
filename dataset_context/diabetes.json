@@ -9,7 +9,7 @@
 		"HighBP":{
 			"type":"Binary",
 			"description":"Binary Blood Pressure indicator",
-			"categories":"0-no high, BP 1-high BP"
+			"categories":"0-no high, 1-high BP"
 		},
 		"HighChol":{
 			"type":"Binary",

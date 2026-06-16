@@ -137,7 +137,7 @@ def upload_extra_data(reg_node_id, node, log):
         st.markdown("**Data overview:**")
 
         samples_in_patterns, samples_not_in_patterns = find_samples_in_patterns(
-            node.state["llm_patterns"]["patterns"],
+            node.state["patterns"]["patterns"],
             st.session_state.new_df
         )
 
@@ -159,7 +159,7 @@ def upload_extra_data(reg_node_id, node, log):
         st.markdown("**Pattern distribution of the new dataset:**")
 
         st.session_state.new_context_report = search_patterns_in_dataset(
-            node.state["llm_patterns"]["patterns"],
+            node.state["patterns"]["patterns"],
             st.session_state.new_df
         )
 

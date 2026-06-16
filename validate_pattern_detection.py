@@ -12,18 +12,31 @@ from src.curatedata.loggers.loggers import RunLogger
 config = load_config()
 
 N_RUNS = 30
+
+# Diabetes
+# CONTEXT_JSON_PATH = "dataset_context\\diabetes.json"
+# DATASET_PATH = "sim_fed_datasets_diabetes\\diabetes_012_health_indicators_BRFSS2015.csv"
+# GROUND_TRUTH_PATH = "ground_truth\\diabetes.json"
+# LOG_DIR = "pattern_validation\\diabetes"
+# FOLDER_NAME = "diabetes"
 # Titanic
 # CONTEXT_JSON_PATH = "dataset_context\\titanic.json"
 # DATASET_PATH = "datasets_validation_patterns\\titanic.csv"
 # GROUND_TRUTH_PATH = "ground_truth\\titanic.json"
 # LOG_DIR = "pattern_validation\\titanic"
 # FOLDER_NAME = "titanic"
-# Diabetes
-CONTEXT_JSON_PATH = "dataset_context\\diabetes.json"
-DATASET_PATH = "sim_fed_datasets_diabetes\\diabetes_012_health_indicators_BRFSS2015.csv"
-GROUND_TRUTH_PATH = "ground_truth\\diabetes.json"
-LOG_DIR = "pattern_validation\\diabetes"
-FOLDER_NAME = "diabetes"
+# Heart
+# CONTEXT_JSON_PATH = "dataset_context\\heart_disease.json"
+# DATASET_PATH = "datasets_validation_patterns\\heart.csv"
+# GROUND_TRUTH_PATH = "ground_truth\\heart.json"
+# LOG_DIR = "pattern_validation\\heart"
+# FOLDER_NAME = "heart"
+# Bccoimbra
+CONTEXT_JSON_PATH = "dataset_context\\bccoimbra.json"
+DATASET_PATH = "datasets_validation_patterns\\bccoimbra.csv"
+GROUND_TRUTH_PATH = "ground_truth\\bccoimbra.json"
+LOG_DIR = "pattern_validation\\bccoimbra"
+FOLDER_NAME = "bccoimbra"
 
 def _save_patterns(patterns, iteration):
     os.makedirs(f"{LOG_DIR}/{iteration}", exist_ok=True)
@@ -196,13 +209,13 @@ def get_average_occurence_per_category():
                 category = pattern["occurrence"]
                 if category in CATEGORIES:
                     results[category].append(pattern["percentage"])
-    
+
     average_results = {category: np.mean(percentages) for category, percentages in results.items()}
 
     return average_results
 
 if __name__ == "__main__":
-    main()
+    # main()
     get_average_similarity = get_average_similarity_dict()
     print("Average Similarity Summary:", get_average_similarity)
     average_occurence = get_average_occurence_per_category()

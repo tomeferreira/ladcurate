@@ -120,22 +120,6 @@ def generate_extra_patterns():
             st.session_state.central_node.state["llm_patterns"]["patterns"].extend(
                 st.session_state.new_patterns["patterns"]
             )
-            for pattern in st.session_state.new_patterns["patterns"]:
-                st.session_state.central_node.send_notification_to_all_nodes(
-                    {
-                        "type": "NEW_PATTERN",
-                        "origin_node": "Central node",
-                        "pattern": pattern,
-                        "message": f"New pattern '{pattern['description']}' "
-                                "received from Central node. "
-                                "Consider reviewing and adding it to the environment if relevant.",
-                        "id": st.session_state.central_node.notification_count,
-                        "timestamp": str(
-                            dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                        )
-                    }
-                )
-                st.session_state.central_node.notification_count += 1
             st.session_state.pending_toast.append(
                 {
                     "text": f"Added {len(st.session_state.new_patterns['patterns'])} "
@@ -168,6 +152,8 @@ class LocalNode:
         self.name = f"Local Node {node_id + 1}"
         self.id = node_id
         self.state = {}
+        self.state["patterns"] = {}
+        self.state["patterns"]["patterns"] = []
         self.parent = parent
 
     ### Methods to update values in object
@@ -184,11 +170,19 @@ class LocalNode:
     ### Methods to get patterns for the local node
 
     def get_patterns_report(self):
-        self.state["context_report"] = search_patterns_in_dataset(
-            patterns=self.state["llm_patterns"]["patterns"],
-            dataset=copy.deepcopy(self.state["dataset"])
-        )
+        if "patterns" in self.state and self.state["patterns"].get("patterns") \
+          and self.state.get("dataset") is not None:
+            self.state["context_report"] = search_patterns_in_dataset(
+                patterns=self.state["patterns"]["patterns"],
+                dataset=copy.deepcopy(self.state["dataset"])
+            )
         return self.state.get("context_report", None)
+
+    def get_undetected_patterns(self):
+        undetected_patterns = []
+        if "undetected_patterns" in self.state:
+            undetected_patterns = self.state["undetected_patterns"]
+        return self.name, copy.deepcopy(undetected_patterns) if undetected_patterns else None
 
     ### Method to update shared fields for the local node
 
@@ -198,32 +192,19 @@ class LocalNode:
             dataset_name:str ,
             context: str,
             context_features: str,
-            llm_patterns: dict,
-            columns: dict,
-            recalc_context_report
+            columns: dict
         ):
         self.state["dataset_name"] = dataset_name
         self.state["card_json"]["summary"]["dataset_name"] = dataset_name
         self.state["context"] = context
         self.state["card_json"]["summary"]["dataset_description"] = context
         self.state["context_features"] = context_features
-        save_llm_patterns = copy.deepcopy(llm_patterns)
-        p_id = 0
-        for pattern in save_llm_patterns.get("patterns", []):
-            pattern["id"] = p_id
-            p_id += 1
-        self.state["llm_patterns"] = save_llm_patterns
         self.state["columns"] = columns
-        if recalc_context_report:
-            self.state["context_report"] = search_patterns_in_dataset(
-                patterns=self.state["llm_patterns"]["patterns"],
-                dataset=copy.deepcopy(self.state["dataset"])
-            )
 
     def send_patterns_to_central_node(self):
-        if "llm_patterns" in self.state:
+        if "patterns" in self.state:
             self.parent.send_patterns_from_subnode_to_central(
-                self.state["llm_patterns"]["patterns"], self.name
+                self.state["patterns"]["patterns"], self.name
             )
 
     ### Methods for data generation
@@ -298,6 +279,12 @@ class RegionalNode:
             structure += f" - {local_node.name}\n"
         return structure
 
+    def get_environment_structure_dict(self):
+        structure = []
+        for local_node in self.local_nodes:
+            structure.append(local_node.name)
+        return structure
+
     ### Methods to update values in object
 
     @typechecked
@@ -321,7 +308,6 @@ class RegionalNode:
         new_node.state["dataset_name"] = self.state.get("dataset_name", "")
         new_node.state["context"] = self.state.get("context", "")
         new_node.state["context_features"] = self.state.get("context_features", [])
-        new_node.state["llm_patterns"] = copy.deepcopy(self.state.get("llm_patterns", {}))
         new_node.state["columns"] = self.state.get("columns", {})
         new_node.state["logger"] = self.parent.state["logger"].create_node_logger(
             node_id=f"reg_{self.id}_local_{new_node.id}"
@@ -346,6 +332,14 @@ class RegionalNode:
                 patterns[local_node.name] = local_node.get_patterns_report()
         return patterns
 
+    def get_undetected_patterns(self):
+        undetected_patterns = {}
+        for local_node in self.local_nodes:
+            name, undetected_patterns_local = local_node.get_undetected_patterns()
+            if undetected_patterns_local is not None:
+                undetected_patterns[name] = undetected_patterns_local
+        return self.name, undetected_patterns
+
     ### Method to update shared fields for the local nodes in the regional node
 
     @typechecked
@@ -354,14 +348,11 @@ class RegionalNode:
             dataset_name:str ,
             context: str,
             context_features: str,
-            llm_patterns: dict,
-            columns: list,
-            recalc_context_report
+            columns: list
         ):
         self.state["dataset_name"] = dataset_name
         self.state["context"] = context
         self.state["context_features"] = context_features
-        self.state["llm_patterns"] = llm_patterns
         self.state["columns"] = {
             col["name"]: {
                 "type": col["type"],
@@ -376,9 +367,7 @@ class RegionalNode:
                 dataset_name=dataset_name,
                 context=context,
                 context_features=context_features,
-                llm_patterns=copy.deepcopy(llm_patterns),
-                columns=copy.deepcopy(self.state["columns"]),
-                recalc_context_report=recalc_context_report
+                columns=copy.deepcopy(self.state["columns"])
             )
 
     def send_patterns_from_subnode_to_central(self, patterns: list, origin_node: str = ""):
@@ -545,8 +534,15 @@ class CentralNode:
 
     @typechecked
     def _reformat_patterns_report(self, patterns_report: dict):
+        unique_patterns = []
+        for regional_node, local_nodes in patterns_report.items():
+            for local_node, report in local_nodes.items():
+                if report is not None:
+                    for pattern in report:
+                        if pattern["description"] not in unique_patterns:
+                            unique_patterns.append(pattern)
         reformatted_report = {}
-        for pattern in self.state["llm_patterns"]["patterns"]:
+        for pattern in unique_patterns:
             reformatted_report[pattern["description"]] = {
                 "occurrence": pattern["occurrence"],
                 "features": pattern["features"],
@@ -555,13 +551,14 @@ class CentralNode:
             for regional_node, local_nodes in patterns_report.items():
                 reformatted_report[pattern["description"]]["nodes"][regional_node] = {}
                 for local_node, report in local_nodes.items():
-                    keys = ["count", "percentage"]
-                    result = next(
-                        (r for r in report if r["description"] == pattern["description"]),
-                        None
-                    )
-                    result = {k: result[k] for k in keys} if result else None
-                    reformatted_report[pattern["description"]]["nodes"][regional_node][local_node] = result
+                    if report is not None:
+                        keys = ["count", "percentage"]
+                        result = next(
+                            (r for r in report if r["description"] == pattern["description"]),
+                            None
+                        )
+                        result = {k: result[k] for k in keys} if result else None
+                        reformatted_report[pattern["description"]]["nodes"][regional_node][local_node] = result
         return reformatted_report
 
     ###
@@ -585,6 +582,12 @@ class CentralNode:
             structure += regional_node.get_environment_structure()
         return structure
 
+    def get_environment_structure_dict(self):
+        structure = {}
+        for regional_node in self.regional_nodes:
+            structure[regional_node.name] = regional_node.get_environment_structure_dict()
+        return structure
+
     ### Methods to manage regional nodes
 
     def add_regional_node(self):
@@ -592,7 +595,6 @@ class CentralNode:
         new_node.state["dataset_name"] = self.state.get("dataset_name", "")
         new_node.state["context"] = self.state.get("context", "")
         new_node.state["context_features"] = self.state.get("context_features", [])
-        new_node.state["llm_patterns"] = copy.deepcopy(self.state.get("llm_patterns", {}))
         new_node.state["columns"] = {
             col["name"]: {
                 "type": col["type"],
@@ -628,27 +630,36 @@ class CentralNode:
         self.report = self._reformat_patterns_report(patterns_report)
         return self.report
 
+    def get_undetected_patterns_from_nodes(self):
+        undetected_patterns = {}
+        for regional_node in self.regional_nodes:
+            name, undetected_patterns_regional = regional_node.get_undetected_patterns()
+            if undetected_patterns_regional is not None:
+                undetected_patterns[name] = undetected_patterns_regional
+        return undetected_patterns
+
     ### Method to update shared fields for the central node and propagate
 
-    def update_shared(self, recalc_context_report=False):
+    def update_shared(self):
         for regional_node in self.regional_nodes:
             regional_node.update_shared(
                 dataset_name=self.state.get("dataset_name", ""),
                 context=self.state.get("context", ""),
                 context_features=self.state.get("context_features", []),
-                llm_patterns=copy.deepcopy(self.state.get("llm_patterns", {})),
-                columns=copy.deepcopy(self.state.get("columns", {})),
-                recalc_context_report=recalc_context_report
+                columns=copy.deepcopy(self.state.get("columns", {}))
             )
 
     def receive_patterns_from_subnode(self, patterns: list, origin_node: str = ""):
-        if "llm_patterns" not in self.state:
-            self.state["llm_patterns"] = {"patterns": []}
-        existing_descriptions = {p["description"] for p in self.state["llm_patterns"]["patterns"]}
+        if "patterns" not in self.state:
+            self.state["patterns"] = {"patterns": []}
+        existing_descriptions = {p["description"] for p in self.state["patterns"]["patterns"]}
+        existing_descriptions.update(
+            p["description"] for p in self.state.get("llm_patterns", {}).get("patterns", [])
+        )
         new_patterns = [p for p in patterns if p["description"] not in existing_descriptions]
         if new_patterns:
             last_p_id = max(
-                [p.get("id", -1) for p in self.state["llm_patterns"]["patterns"]],
+                [p.get("id", -1) for p in self.state["patterns"]["patterns"]],
                 default=-1
             )
             if "notifications" not in self.state:
@@ -785,6 +796,8 @@ class CentralNode:
         self.state["logger"] = logger
         if "llm_patterns" in data["state"]:
             self.state["llm_patterns"] = data["state"]["llm_patterns"]
+        if "patterns" in data["state"]:
+            self.state["patterns"] = data["state"]["patterns"]
         self.regional_nodes = []
         for node_data in data.get("regional_nodes", []):
             node = RegionalNode(node_data["id"], self)
