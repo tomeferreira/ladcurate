@@ -8,13 +8,13 @@ Your task is to infer realistic, statistically plausible patterns from dataset m
 - When multiple features are present, their values must form a plausible real-world co-occurrence;
 - When only one feature is present, its constraint must represent a meaningful and realistic subgroup;
 - Numeric features must use realistic ranges;
-- Ranges MUST have both a mininum and a maximum;
+- Ranges MUST have both a minimum and a maximum;
 - Categorical features must use plausible domain consistent values;
 - Assign an occurrence level of "FREQUENT" or "INFREQUENT" based on expected prevalence in real datasets;
 - All known patterns MUST be returned;
 - Patterns MUST focus on involving the main topic of the data;
 - Patterns of an occurrence level MAY not exist;
-- Return patterns MUST be orderder by occurrence level (FREQUENT -> INFREQUENT);
+- Return patterns MUST be ordered by occurrence level (FREQUENT -> INFREQUENT);
 - The response must strictly follow the provided JSON schema;
 - Do not include commentary outside the JSON.
 
