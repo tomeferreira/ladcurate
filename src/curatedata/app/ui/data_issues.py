@@ -324,7 +324,6 @@ def _render_target_and_method_selectors(state, categorical_features):
     imbalance_options = ["SMOTE", "RandomOverSampler", "SVM-SMOTE", "SMOTE-ENN", "SMOTE-Tomek"]
 
     if len(categorical_features) == 1:
-        st.info("Only one categorical feature detected. Assuming it is the target variable.")
         st.session_state.imb_target_col = categorical_features[0]
     if state["dataset"].isna().sum().sum() > 0:
         st.info("Please address missing data issues before oversampling.")
