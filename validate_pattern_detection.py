@@ -13,63 +13,80 @@ config = load_config()
 
 N_RUNS = 30
 
-# Diabetes
-# CONTEXT_JSON_PATH = "dataset_context\\diabetes.json"
-# DATASET_PATH = "sim_fed_datasets_diabetes\\diabetes_012_health_indicators_BRFSS2015.csv"
-# GROUND_TRUTH_PATH = "ground_truth\\diabetes.json"
-# LOG_DIR = "pattern_validation\\diabetes"
-# FOLDER_NAME = "diabetes"
-# Titanic
-# CONTEXT_JSON_PATH = "dataset_context\\titanic.json"
-# DATASET_PATH = "datasets_validation_patterns\\titanic.csv"
-# GROUND_TRUTH_PATH = "ground_truth\\titanic.json"
-# LOG_DIR = "pattern_validation\\titanic"
-# FOLDER_NAME = "titanic"
-# Heart
-# CONTEXT_JSON_PATH = "dataset_context\\heart_disease.json"
-# DATASET_PATH = "datasets_validation_patterns\\heart.csv"
-# GROUND_TRUTH_PATH = "ground_truth\\heart.json"
-# LOG_DIR = "pattern_validation\\heart"
-# FOLDER_NAME = "heart"
-# Bccoimbra
-CONTEXT_JSON_PATH = "dataset_context\\bccoimbra.json"
-DATASET_PATH = "datasets_validation_patterns\\bccoimbra.csv"
-GROUND_TRUTH_PATH = "ground_truth\\bccoimbra.json"
-LOG_DIR = "pattern_validation\\bccoimbra"
-FOLDER_NAME = "bccoimbra"
+MODELS = [
+    "openai/gpt-oss-120b:free",
+    "mistralai/ministral-14b-2512",
+    "deepseek/deepseek-v4-pro",
+    "anthropic/claude-haiku-4.5",
+]
 
-def _save_patterns(patterns, iteration):
-    os.makedirs(f"{LOG_DIR}/{iteration}", exist_ok=True)
-    with open(f"{LOG_DIR}/{iteration}/patterns.json", "w", encoding="utf-8") as f:
-        json.dump(patterns, f, indent=4)
+def _sanitize_model_name(model: str) -> str:
+    return model.replace("/", "_").replace(":", "_")
 
-def _save_similarity_matrix(similarity_matrix, iteration):
-    os.makedirs(f"{LOG_DIR}/{iteration}", exist_ok=True)
-    with open(f"{LOG_DIR}/{iteration}/similarity_matrix.json", "w", encoding="utf-8") as f:
-        json.dump(similarity_matrix, f, indent=4)
+DATASETS = {
+    "diabetes": {
+        "context_path":    "dataset_context/diabetes.json",
+        "dataset_path":    "sim_fed_datasets_diabetes/diabetes_012_health_indicators_BRFSS2015.csv",
+        "ground_truth":    "ground_truth/diabetes.json",
+        "log_dir":         "pattern_validation/diabetes",
+        "dataset_name":    "Diabetes Health Indicators Dataset",
+    },
+    "titanic": {
+        "context_path":    "dataset_context/titanic.json",
+        "dataset_path":    "datasets_validation_patterns/titanic.csv",
+        "ground_truth":    "ground_truth/titanic.json",
+        "log_dir":         "pattern_validation/titanic",
+        "dataset_name":    "Titanic Dataset",
+    },
+    "heart": {
+        "context_path":    "dataset_context/heart_disease.json",
+        "dataset_path":    "datasets_validation_patterns/heart.csv",
+        "ground_truth":    "ground_truth/heart.json",
+        "log_dir":         "pattern_validation/heart",
+        "dataset_name":    "Heart Disease Dataset",
+    },
+    "bccoimbra": {
+        "context_path":    "dataset_context/bccoimbra.json",
+        "dataset_path":    "datasets_validation_patterns/bccoimbra.csv",
+        "ground_truth":    "ground_truth/bccoimbra.json",
+        "log_dir":         "pattern_validation/bccoimbra",
+        "dataset_name":    "BC Coimbra Dataset",
+    },
+}
 
-def _save_pattern_info(patterns_info, iteration):
-    os.makedirs(f"{LOG_DIR}/{iteration}", exist_ok=True)
-    with open(f"{LOG_DIR}/{iteration}/patterns_info.json", "w", encoding="utf-8") as f:
-        json.dump(patterns_info, f, indent=4)
+
+# ── helpers ──────────────────────────────────────────────────────────────────
+
+def _run_dir(log_dir: str, model_slug: str, iteration: int) -> str:
+    """Return (and create) the directory for one run: log_dir/model/iteration/"""
+    path = os.path.join(log_dir, model_slug, str(iteration))
+    os.makedirs(path, exist_ok=True)
+    return path
+
+def _save_json(data, directory: str, filename: str):
+    os.makedirs(directory, exist_ok=True)
+    with open(os.path.join(directory, filename), "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4)
+
+def _load_json(directory: str, filename: str):
+    with open(os.path.join(directory, filename), "r", encoding="utf-8") as f:
+        return json.load(f)
 
 def process_similarity_matrix(similarity_matrix, ground_truth_patterns):
-
     similarity = {
-        "Perfect Matches": 0,
-        "Mostly Similar Matches": 0,
+        "Perfect Matches":          0,
+        "Mostly Similar Matches":   0,
         "Partially Similar Matches": 0,
-        "Pattern not found": 0,
-        "Extra Pattern": 0
+        "Pattern not found":        0,
+        "Extra Pattern":            0,
     }
-
     for i in range(len(ground_truth_patterns)):
-        best_pattern = max([matrix[i] for matrix in similarity_matrix])
-        if best_pattern == 1:
+        best = max(row[i] for row in similarity_matrix)
+        if best == 1:
             similarity["Perfect Matches"] += 1
-        elif best_pattern >= 0.6:
+        elif best >= 0.6:
             similarity["Mostly Similar Matches"] += 1
-        elif best_pattern >= 0.35:
+        elif best >= 0.35:
             similarity["Partially Similar Matches"] += 1
         else:
             similarity["Pattern not found"] += 1
@@ -80,143 +97,133 @@ def process_similarity_matrix(similarity_matrix, ground_truth_patterns):
 
     return similarity
 
+
+# ── main loop ────────────────────────────────────────────────────────────────
+
 def main():
-    llm_model = config["llm_agents"]["pattern"]
-    dataset_name = "Diabetes Health Indicators Dataset"
+    for dataset_key, ds_cfg in DATASETS.items():
+        print(f"\n{'='*60}")
+        print(f"DATASET: {dataset_key}")
+        print(f"{'='*60}")
 
-    with open(CONTEXT_JSON_PATH, "r", encoding="utf-8") as f:
-        info = json.load(f)
+        with open(ds_cfg["context_path"], "r", encoding="utf-8") as f:
+            info = json.load(f)
 
-    columns = info["Features"]
-    context_features = [
-        (
-            f"{key} -> {col['type']} ({col['description']} {{{col['categories']}}})"
-            if col["type"] in ["Categorical", "Binary"]
-            else
-            f"{key} -> {col['type']} ({col['description']})"
-        )
-        for key, col in columns.items()
-    ]
-    context = {
-        "Context": info["Context"],
-        "Features": context_features
-    }
-    logger = RunLogger()
-    df = pd.read_csv(DATASET_PATH)
-
-    for col in df.columns:
-        if columns[col]["type"] in ["Categorical", "Binary", "Continuous Integer"]:
-            if isinstance(df[col][0], np.floating):
-                df[col] = df[col].astype(int)
-
-    logger.set_active_dataset(df.to_csv(index=False).encode(), "initial")
-    logger.save_dataset_version(df, "initial")
-
-    #########################
-    # Get patterns from LLM #
-    #########################
-
-    for i in range(N_RUNS):
-
-        if os.path.exists(f"{LOG_DIR}/{i}/patterns.json"):
-            print(f"Patterns for iteration {i} already exist. Skipping LLM generation.")
-            patterns = json.load(open(f"{LOG_DIR}/{i}/patterns.json", "r", encoding="utf-8"))
-        else:
-            patterns = get_context_patterns(
-                llm_model=llm_model,
-                dataset_name=dataset_name,
-                context=context,
-                logger=logger,
-                temperature=0,
-                verbose=True
+        columns = info["Features"]
+        context_features = [
+            (
+                f"{key} -> {col['type']} ({col['description']} {{{col['categories']}}})"
+                if col["type"] in ["Categorical", "Binary"]
+                else f"{key} -> {col['type']} ({col['description']})"
             )
+            for key, col in columns.items()
+        ]
+        context = {"Context": info["Context"], "Features": context_features}
 
-            _save_patterns(patterns, i)
+        df = pd.read_csv(ds_cfg["dataset_path"])
+        for col in df.columns:
+            if columns[col]["type"] in ["Categorical", "Binary", "Continuous Integer"]:
+                if isinstance(df[col].iloc[0], np.floating):
+                    df[col] = df[col].astype(int)
 
-            patterns_info = search_patterns_in_dataset(patterns["patterns"], df)
-
-            _save_pattern_info(patterns_info, i)
-
-        ###############################
-        # Get 'Ground Truth' Patterns #
-        ###############################
-
-        with open(GROUND_TRUTH_PATH, "r", encoding="utf-8") as f:
+        with open(ds_cfg["ground_truth"], "r", encoding="utf-8") as f:
             ground_truth_patterns = json.load(f)
-        similarities = []
 
-        for pattern in patterns["patterns"]:
-            similarities_pattern = []
-            for gt_pattern in ground_truth_patterns["patterns"]:
-                similarity = compare_patterns(pattern, gt_pattern)
-                similarities_pattern.append(similarity)
-            similarities.append(similarities_pattern)
+        for model in MODELS:
+            model_slug = _sanitize_model_name(model)
+            print(f"\n  MODEL: {model}  (slug: {model_slug})")
 
-        _save_similarity_matrix(similarities, i)
+            logger = RunLogger()
+            logger.set_active_dataset(df.to_csv(index=False).encode(), "initial")
+            logger.save_dataset_version(df, "initial")
 
-        print("Similarity Matrix:", similarities)
+            for i in range(N_RUNS):
+                run_dir = _run_dir(ds_cfg["log_dir"], model_slug, i)
+                patterns_file = os.path.join(run_dir, "patterns.json")
 
-        processed_similarity = process_similarity_matrix(
-            similarities,
-            ground_truth_patterns["patterns"]
-        )
+                # ── Get (or load cached) patterns ──────────────────────
+                if os.path.exists(patterns_file):
+                    print(f"    [{dataset_key}][{model_slug}] Run {i}: patterns cached, skipping LLM.")
+                    patterns = _load_json(run_dir, "patterns.json")
+                else:
+                    patterns = get_context_patterns(
+                        llm_model=model,
+                        dataset_name=ds_cfg["dataset_name"],
+                        context=context,
+                        logger=logger,
+                        temperature=0,
+                        verbose=True,
+                    )
+                    _save_json(patterns, run_dir, "patterns.json")
 
-        print("Similarity Summary:", processed_similarity)
+                    patterns_info = search_patterns_in_dataset(patterns["patterns"], df)
+                    _save_json(patterns_info, run_dir, "patterns_info.json")
 
-        with open(f"{LOG_DIR}/{i}/similarity_summary.json", "w", encoding="utf-8") as f:
-            json.dump(processed_similarity, f, indent=4)
+                # ── Compare against ground truth ───────────────────────
+                similarities = []
+                for pattern in patterns["patterns"]:
+                    row = [
+                        compare_patterns(pattern, gt_pattern)
+                        for gt_pattern in ground_truth_patterns["patterns"]
+                    ]
+                    similarities.append(row)
 
-def get_average_similarity_dict():
-    similarity_summaries = []
+                _save_json(similarities, run_dir, "similarity_matrix.json")
+
+                processed = process_similarity_matrix(similarities, ground_truth_patterns["patterns"])
+                _save_json(processed, run_dir, "similarity_summary.json")
+
+                print(f"    Run {i} summary: {processed}")
+
+
+# ── aggregation helpers ───────────────────────────────────────────────────────
+
+def get_average_similarity_dict(dataset_key: str, model: str) -> dict:
+    model_slug = _sanitize_model_name(model)
+    log_dir = DATASETS[dataset_key]["log_dir"]
+    summaries = []
     for i in range(N_RUNS):
-        with open(
-            f"pattern_validation\\{FOLDER_NAME}\\{i}\\similarity_summary.json",
-            "r", 
-            encoding="utf-8"
-        ) as f:
-            similarity_summary = json.load(f)
-            similarity_summaries.append(similarity_summary)
+        run_dir = os.path.join(log_dir, model_slug, str(i))
+        summaries.append(_load_json(run_dir, "similarity_summary.json"))
 
-    average_similarity = {
-        "Perfect Matches": 0,
-        "Mostly Similar Matches": 0,
-        "Partially Similar Matches": 0,
-        "Pattern not found": 0,
-        "Extra Pattern": 0
-    }
+    keys = summaries[0].keys()
+    return {k: sum(s[k] for s in summaries) / len(summaries) for k in keys}
 
-    for summary in similarity_summaries:
-        for key in average_similarity.keys():
-            average_similarity[key] += summary[key]
 
-    for key in average_similarity.keys():
-        average_similarity[key] /= len(similarity_summaries)
-
-    return average_similarity
-
-def get_average_occurence_per_category():
-    CATEGORIES = [
-        "FREQUENT",
-        "INFREQUENT"
-    ]
-
-    results = {category: [] for category in CATEGORIES}
+def get_average_occurrence_per_category(dataset_key: str, model: str) -> dict:
+    CATEGORIES = ["FREQUENT", "INFREQUENT"]
+    model_slug = _sanitize_model_name(model)
+    log_dir = DATASETS[dataset_key]["log_dir"]
+    results = {cat: [] for cat in CATEGORIES}
 
     for i in range(N_RUNS):
-        with open(f"{LOG_DIR}\\{i}\\patterns_info.json", "r", encoding="utf-8") as f:
-            patterns_info = json.load(f)
-            for pattern in patterns_info:
-                category = pattern["occurrence"]
-                if category in CATEGORIES:
-                    results[category].append(pattern["percentage"])
+        run_dir = os.path.join(log_dir, model_slug, str(i))
+        patterns_info = _load_json(run_dir, "patterns_info.json")
+        for pattern in patterns_info:
+            cat = pattern["occurrence"]
+            if cat in CATEGORIES:
+                results[cat].append(pattern["percentage"])
 
-    average_results = {category: np.mean(percentages) for category, percentages in results.items()}
+    return {cat: float(np.mean(vals)) if vals else 0.0 for cat, vals in results.items()}
 
-    return average_results
 
 if __name__ == "__main__":
-    # main()
-    get_average_similarity = get_average_similarity_dict()
-    print("Average Similarity Summary:", get_average_similarity)
-    average_occurence = get_average_occurence_per_category()
-    print("Average Occurence per Category:", average_occurence)
+    while True:
+        try:
+            main()
+            break
+        except Exception as e:
+            print(f"Error occurred: {e}. Retrying...")
+
+    for dataset_key in DATASETS:
+        for model in MODELS:
+            model_slug = _sanitize_model_name(model)
+            print(f"\n[{dataset_key}] [{model_slug}]")
+            avg_sim = get_average_similarity_dict(dataset_key, model)
+            print("  Average Similarity Summary:")
+            for sim, avg in avg_sim.items():
+                print(f"  Average Similarity for {sim}: {round(avg,3)}")
+            avg_occ = get_average_occurrence_per_category(dataset_key, model)
+            print("  Average Occurrence Summary:")
+            for occ, avg in avg_occ.items():
+                print(f"  Average Occurrence for {occ}: {round(avg,3)}")

@@ -37,10 +37,17 @@ def static_llm_call(
         ):
     llm = ChatOpenAI(
         model=llm_model,
+        cache=False,
         base_url="https://openrouter.ai/api/v1",
         api_key=os.getenv("OPEN_ROUTER_KEY"),
         temperature=temperature,
-        extra_body={"reasoning": {"enabled": True}}
+        extra_body={
+            "reasoning": {"enabled": True},
+            "provider": {
+                "sort": "price"
+            }
+        },
+        default_headers={"X-OpenRouter-Cache": "false"}
     )
     messages = [
         SystemMessage(content=system_prompt),
