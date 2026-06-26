@@ -187,7 +187,13 @@ def get_average_similarity_dict(dataset_key: str, model: str) -> dict:
         summaries.append(_load_json(run_dir, "similarity_summary.json"))
 
     keys = summaries[0].keys()
-    return {k: sum(s[k] for s in summaries) / len(summaries) for k in keys}
+    return {
+        k: {
+            "mean": round(float(np.mean([s[k] for s in summaries])),3),
+            "std": round(float(np.std([s[k] for s in summaries], ddof=1)),3),
+        }
+        for k in keys
+    }
 
 
 def get_average_occurrence_per_category(dataset_key: str, model: str) -> dict:
@@ -204,16 +210,171 @@ def get_average_occurrence_per_category(dataset_key: str, model: str) -> dict:
             if cat in CATEGORIES:
                 results[cat].append(pattern["percentage"])
 
-    return {cat: float(np.mean(vals)) if vals else 0.0 for cat, vals in results.items()}
+    return {
+        cat: {
+            "mean": round(float(np.mean(vals)),3) if vals else 0.0,
+            "std": round(float(np.std(vals, ddof=1)),3) if len(vals) > 1 else 0.0,
+        }
+        for cat, vals in results.items()
+    }
 
+def generate_similarity_latex_table(
+    models: list[str],
+    dataset_keys: list[str],
+    dataset_display_names: dict[str, str],
+    model_display_names: dict[str, str],
+    caption: str = "...",
+    label: str = "tab:pattern_validation",
+) -> str:
+    SIMILARITY_KEYS = [
+        "Perfect Matches",
+        "Mostly Similar Matches",
+        "Partially Similar Matches",
+        "Pattern not found",
+        "Extra Pattern",
+    ]
+    COL_HEADERS = [
+        "Perfect Matches",
+        "Mostly Similar Matches",
+        "Partially Similar Matches",
+        "Pattern Not Found",
+        "Additional Patterns",
+    ]
+
+    def fmt(mean, std):
+        return f"{mean:.3f} $\\pm$ {std:.3f}"
+
+    lines = []
+    lines.append(r"\begin{table}[ht]")
+    lines.append(r"    \centering")
+    lines.append(r"    \scriptsize")
+    lines.append(r"    \begin{tabular}{|>{\centering\arraybackslash}m{1.8cm}|>{\centering\arraybackslash}m{1.8cm}||>{\centering\arraybackslash}m{1.6cm}|>{\centering\arraybackslash}m{1.6cm}|>{\centering\arraybackslash}m{1.6cm}|>{\centering\arraybackslash}m{1.6cm}|>{\centering\arraybackslash}m{1.6cm}|}")
+    lines.append(r"        \hline")
+    header_cols = " & ".join(
+        [r"\textbf{Model}", r"\textbf{Dataset}"]
+        + [f"\\textbf{{{h}}}" for h in COL_HEADERS]
+    )
+    lines.append(f"         {header_cols} \\\\")
+    lines.append(r"         \hline")
+    lines.append(r"         \hline")
+
+    for model in models:
+        model_label = model_display_names.get(model, model)
+        n_datasets = len(dataset_keys)
+        n_rows = n_datasets + 1  # datasets + average row
+        lines.append(f"         \\multirow{{{n_rows * 2}}}{{=}}{{{model_label}}}", )
+
+        all_means = {k: [] for k in SIMILARITY_KEYS}
+
+        dataset_rows = []
+        for dataset_key in dataset_keys:
+            dataset_label = dataset_display_names.get(dataset_key, dataset_key)
+            stats = get_average_similarity_dict(dataset_key, model)
+
+            row_vals = []
+            for k in SIMILARITY_KEYS:
+                mean = stats[k]["mean"]
+                std = stats[k]["std"]
+                all_means[k].append(mean)
+                row_vals.append(fmt(mean, std))
+
+            dataset_rows.append((dataset_label, row_vals))
+
+        for dataset_label, row_vals in dataset_rows:
+            cols = " & ".join([f"\\textit{{{dataset_label}}}"] + row_vals)
+            lines.append(f"         & {cols} \\\\")
+            lines.append(r"         \cline{2-7}")
+
+        # Average row (mean of means ± std of means across datasets)
+        avg_vals = []
+        for k in SIMILARITY_KEYS:
+            mean_of_means = float(np.mean(all_means[k]))
+            std_of_means = float(np.std(all_means[k], ddof=1)) if len(all_means[k]) > 1 else 0.0
+            avg_vals.append(f"\\textbf{{{fmt(mean_of_means, std_of_means)}}}")
+
+        avg_cols = " & ".join([r"\textit{\textbf{Average}}"] + avg_vals)
+        lines.append(f"         & {avg_cols} \\\\")
+        lines.append(r"         \hline")
+        lines.append(r"         \hline")
+
+    lines.append(r"    \end{tabular}")
+    lines.append(f"    \\caption{{{caption}}}")
+    lines.append(f"    \\label{{{label}}}")
+    lines.append(r"\end{table}")
+
+    return "\n".join(lines)
+
+def generate_occurrence_latex_table(
+    models: list[str],
+    dataset_keys: list[str],
+    dataset_display_names: dict[str, str],
+    model_display_names: dict[str, str],
+    caption: str = "...",
+    label: str = "tab:pattern_occurence",
+) -> str:
+    CATEGORIES = ["FREQUENT", "INFREQUENT"]
+
+    def fmt(mean, std):
+        return f"{mean:.3f}\\% $\\pm$ {std:.3f}\\%"
+
+    lines = []
+    lines.append(r"\begin{table}[ht]")
+    lines.append(r"    \centering")
+    lines.append(r"    \scriptsize")
+    lines.append(r"    \begin{tabular}{|>{\centering\arraybackslash}m{1.8cm}|>{\centering\arraybackslash}m{3cm}||>{\centering\arraybackslash}m{1.8cm}|>{\centering\arraybackslash}m{1.8cm}|}")
+    lines.append(r"         \hline")
+    lines.append(r"         \textbf{Model} & \textbf{Dataset} & \textbf{FREQUENT} & \textbf{INFREQUENT}\\")
+    lines.append(r"         \hline")
+    lines.append(r"         \hline")
+
+    for model in models:
+        model_label = model_display_names.get(model, model)
+        n_rows = len(dataset_keys) + 1
+        lines.append(f"         \\multirow{{{n_rows}}}{{=}}{{{model_label}}}")
+
+        all_means = {cat: [] for cat in CATEGORIES}
+
+        for dataset_key in dataset_keys:
+            dataset_label = dataset_display_names.get(dataset_key, dataset_key)
+            stats = get_average_occurrence_per_category(dataset_key, model)
+
+            row_vals = []
+            for cat in CATEGORIES:
+                mean = stats[cat]["mean"]
+                std = stats[cat]["std"]
+                all_means[cat].append(mean)
+                row_vals.append(fmt(mean, std))
+
+            cols = " & ".join([f"\\textit{{{dataset_label}}}"] + row_vals)
+            lines.append(f"         & {cols} \\\\")
+            lines.append(r"         \cline{2-4}")
+
+        # Average row
+        avg_vals = []
+        for cat in CATEGORIES:
+            mean_of_means = float(np.mean(all_means[cat]))
+            std_of_means = float(np.std(all_means[cat], ddof=1)) if len(all_means[cat]) > 1 else 0.0
+            avg_vals.append(f"\\textbf{{{fmt(mean_of_means, std_of_means)}}}")
+
+        avg_cols = " & ".join([r"\textit{\textbf{Average}}"] + avg_vals)
+        lines.append(f"         & {avg_cols} \\\\")
+        lines.append(r"         \hline")
+        lines.append(r"         \hline")
+
+    lines.append(r"    \end{tabular}")
+    lines.append(f"    \\caption{{{caption}}}")
+    lines.append(f"    \\label{{{label}}}")
+    lines.append(r"\end{table}")
+
+    return "\n".join(lines)
 
 if __name__ == "__main__":
-    while True:
-        try:
-            main()
-            break
-        except Exception as e:
-            print(f"Error occurred: {e}. Retrying...")
+    # while True:
+    #     try:
+    #         main()
+    #         break
+    #     except Exception as e:
+    #         print(f"Error occurred: {e}. Retrying...")
 
     for dataset_key in DATASETS:
         for model in MODELS:
@@ -222,8 +383,41 @@ if __name__ == "__main__":
             avg_sim = get_average_similarity_dict(dataset_key, model)
             print("  Average Similarity Summary:")
             for sim, avg in avg_sim.items():
-                print(f"  Average Similarity for {sim}: {round(avg,3)}")
+                print(f"  Average Similarity for {sim}: {avg["mean"]}")
+                print(f"  Average STD for {sim}: {avg["std"]}")
             avg_occ = get_average_occurrence_per_category(dataset_key, model)
             print("  Average Occurrence Summary:")
             for occ, avg in avg_occ.items():
-                print(f"  Average Occurrence for {occ}: {round(avg,3)}")
+                print(f"  Average Occurrence for {occ}: {avg["mean"]}")
+                print(f"  Average STD for {occ}: {avg["std"]}")
+    
+    print("\n\n\n")
+
+    # print(generate_similarity_latex_table(
+    #     models=MODELS,
+    #     dataset_keys=list(DATASETS.keys()),
+    #     dataset_display_names={k: v["dataset_name"] for k, v in DATASETS.items()},
+    #     model_display_names={
+    #         "openai/gpt-oss-120b:free": "gpt-oss-120b",
+    #         "mistralai/ministral-14b-2512": "Ministral 3 14B 2512",
+    #         "deepseek/deepseek-v4-pro": "DeepSeek V4 Pro",
+    #         "anthropic/claude-haiku-4.5": "Claude Haiku 4.5",
+    #     },
+    #     caption="Pattern validation results across datasets and models.",
+    #     label="tab:pattern_validation"
+    # ))
+
+    print(generate_occurrence_latex_table(
+        models=MODELS,
+        dataset_keys=list(DATASETS.keys()),
+        dataset_display_names={k: v["dataset_name"] for k, v in DATASETS.items()},
+        model_display_names={
+            "openai/gpt-oss-120b:free": "gpt-oss-120b",
+            "mistralai/ministral-14b-2512": "Ministral 3 14B 2512",
+            "deepseek/deepseek-v4-pro": "DeepSeek V4 Pro",
+            "anthropic/claude-haiku-4.5": "Claude Haiku 4.5",
+        },
+        caption="Pattern occurrence results across datasets and models.",
+        label="tab:pattern_occurence"
+    )
+    )
