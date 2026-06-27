@@ -4066,7 +4066,7 @@ def show_annotations_labeling_tab(state):
             )
             st.rerun()
 
-    # Languages, Locations, Genders — using your existing _show_distribution_section
+    # Languages, Locations, Genders - using your existing _show_distribution_section
     for label, field in [
         ("Language", "languages"),
         ("Location", "locations"),

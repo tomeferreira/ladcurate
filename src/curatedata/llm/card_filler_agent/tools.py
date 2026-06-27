@@ -1,5 +1,5 @@
 """
-tools.py — LangChain tools for the Data Card Agent.
+tools.py - LangChain tools for the Data Card Agent.
 
 Design principles:
 - Reads are lazy: never load the full document; fetch by section or field path.
@@ -140,7 +140,7 @@ def search_card(query: str) -> str:
     """
     Searches all string values in the Data Card for the given keyword/phrase.
     Returns every JSON path where the query appears (case-insensitive).
-    Use this to find all places where a term, name, or value is referenced —
+    Use this to find all places where a term, name, or value is referenced -
     essential for detecting inconsistencies that span multiple sections.
     Input: a keyword or short phrase to search for.
     """
@@ -171,7 +171,7 @@ def get_all_field_names(dummy: str = "") -> str:
     """
     Returns every field path present in the Data Card as a flat list.
     Use this to find fields that might refer to the same concept under
-    different names — a key step in inconsistency detection.
+    different names - a key step in inconsistency detection.
     Input: ignored (pass empty string).
     """
     doc = _load()
@@ -207,7 +207,7 @@ def set_card_field(path: str, value, reason: str) -> str:
       }
 
     IMPORTANT: Only call this after explaining your reasoning in the conversation.
-    One call per field — do not batch multiple writes into one call.
+    One call per field - do not batch multiple writes into one call.
     """
     doc = _load()
 
@@ -270,7 +270,7 @@ def get_documentation_explanation(field_path: str) -> str:
     before deciding whether to fill it or flag it.
     Input: a dot-separated field path, e.g. 'summary.dataset_description' or
            'dataset_overview.data_subjects'.
-    Supports partial matches — e.g. 'authorship.publishers' will return guidance
+    Supports partial matches - e.g. 'authorship.publishers' will return guidance
     for all publishers sub-keys.
     """
     if field_path.startswith("transformations.breakdown"):
@@ -313,7 +313,7 @@ def get_statistics(dummy: str = "") -> str:
 def get_feedback_history(dummy: str = "") -> str:
     """
     Returns the full feedback log from previous agent sessions.
-    Always call this at the start of a session — past user corrections
+    Always call this at the start of a session - past user corrections
     are ground truth and must not be repeated or reversed.
     Input: ignored (pass empty string).
     """
