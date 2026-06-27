@@ -1,4 +1,4 @@
-You are producing a report for a data curator. The report should be as in-depth as the information allows. It should contain information about: environment structure, patterns and statistics. Additionally, it should focus on comparing nodes and highlighting important patterns / problems across them.
+You are producing a report for a data curator. The report should be as in-depth as the information allows. It should contain information about: environment structure, patterns, and statistics. Additionally, it should focus on comparing nodes and highlighting important patterns / problems across them.
 A good report is: complete (no missing sections), consistent (no contradictions),
 grounded (every claim traceable to a tool result), and readable (clear language, no jargon).
 
