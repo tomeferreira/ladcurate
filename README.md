@@ -1,6 +1,6 @@
 # Data Curation Platform
 
-![](figures\\Diagrama_geral.png)
+![](figures\Diagrama_geral.png)
 
 
 ## How to run the platform
