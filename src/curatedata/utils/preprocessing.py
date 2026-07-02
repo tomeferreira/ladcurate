@@ -68,7 +68,7 @@ def one_hot_encode(
 
     df_encoded_cats = pd.DataFrame(encoded_array, columns=encoded_col_names, index=df.index)
 
-    # Drop sentinel columns — these are artifacts, missingness is restored below
+    # Drop sentinel columns - these are artifacts, missingness is restored below
     df_encoded_cats = df_encoded_cats.drop(
         columns=[c for c in encoded_col_names if c.endswith('__MISSING__')],
         errors='ignore'

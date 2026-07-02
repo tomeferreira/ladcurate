@@ -20,5 +20,6 @@ Strictly follow this schema:
 
 **Constraints:**
 - You MUST return exactly {{ columns_length }} columns in every row. DO NOT omit columns.
+- The length of the "data" array should be exactly {{num_samples}}.
 
 **JSON Response:**

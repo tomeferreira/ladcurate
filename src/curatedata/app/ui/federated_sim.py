@@ -605,7 +605,7 @@ def _show_pattern_report(final_report: dict, regions: dict):
         html += f'<th class="th-timestamp" colspan="{num_patterns}">{ts}</th>'
     html += "</tr><tr><th class='th-corner'></th><th class='th-corner'></th>"
 
-    # Pattern sub-headers — each timestamp gets its own labels
+    # Pattern sub-headers - each timestamp gets its own labels
     for ts in timestamps:
         for pk in ts_pattern_keys[ts]:
             html += f'<th class="th-pattern">{pattern_number_map[pk]}</th>'
@@ -679,7 +679,7 @@ def _show_pattern_report(final_report: dict, regions: dict):
                             f'</td>'
                         )
                     else:
-                        html += '<td class="td-data">—</td>'
+                        html += '<td class="td-data">-</td>'
             html += "</tr>"
 
     html += "</tbody></table></div>"

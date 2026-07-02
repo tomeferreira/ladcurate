@@ -1,5 +1,5 @@
 """
-tools.py — LangChain tools for the Report Agent.
+tools.py - LangChain tools for the Report Agent.
 """
 
 

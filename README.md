@@ -1,3 +1,21 @@
+# Data Curation Platform
+
+![](figures/Diagrama_geral.png)
+
+
+## How to run the platform
+
+Follow the following steps to run the platform:
+1. Create a ```.env``` file in the root directory of this repository;
+2. Add your OpenRouter key as ```OPEN_ROUTER_KEY="sk-..."```;
+3. Create a Python virtual enviroment. The platform was implemented and tested using version 3.12.0, therefore this version is recommended;
+4. Install the requirements with ```pip install -r requirements.txt```;
+5. Go to the Data Card Playbook's card builder folder with ```cd  src\curatedata\documentation\card-builder```;
+6. Install ```rimraf``` with ```npm i rimraf```;
+7. Run ```npm run build```;
+8. Change the LLM models to be used in ```src\curatedata\resources\config.yaml```
+9. The setup is complete! Run the platform using ```python -m streamlit run src\curatedata\app\app.py```
+
 ## Project Structure overview
 
 ```

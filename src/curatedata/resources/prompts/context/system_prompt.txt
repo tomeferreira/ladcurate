@@ -11,8 +11,9 @@ Your task is to infer realistic, statistically plausible patterns from dataset m
 - Ranges MUST have both a minimum and a maximum;
 - Categorical features must use plausible domain consistent values;
 - Assign an occurrence level of "FREQUENT" or "INFREQUENT" based on expected prevalence in real datasets;
-- All known patterns MUST be returned;
-- Patterns MUST focus on involving the main topic of the data;
+- Patterns MUST focus on involving the main topic of the data (including it in the constraints);
+- Patterns MUST involve as few features as needed to represent its group;
+- Focus should be on GENERAL patterns;
 - Patterns of an occurrence level MAY not exist;
 - Return patterns MUST be ordered by occurrence level (FREQUENT -> INFREQUENT);
 - The response must strictly follow the provided JSON schema;

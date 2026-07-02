@@ -1018,7 +1018,7 @@ def render_patterns(state, node = None):
             if fig:
                 st.plotly_chart(fig, width='stretch', key=f"{i}_fig")
 
-            st.markdown("**Possibly undetected patterns** — select any that might be a pattern:")
+            st.markdown("**Possibly undetected patterns** - select any that might be a pattern:")
             selected = []
             for j, pattern in enumerate(undetected_patterns):
                 pattern["description"] = f"LLM-undetected pattern with features: {pattern["features"]}"

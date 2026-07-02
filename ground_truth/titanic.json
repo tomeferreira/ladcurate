@@ -10,7 +10,7 @@
 		{
 			"features":{
 				"Survived":1,
-				"Pcalss": [1,2]
+				"Pclass": [1,2]
 			},
 			"occurrence":"FREQUENT"
 		},

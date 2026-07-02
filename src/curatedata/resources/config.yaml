@@ -22,7 +22,7 @@ llm_agents:
   problems: "openai/gpt-oss-120b:free"
   pattern: "openai/gpt-oss-120b:free"
   generate_samples: "openrouter/owl-alpha"
-  card_filler: "openai/gpt-oss-120b:free"
+  card_filler: "openrouter/owl-alpha"
   report: "openrouter/owl-alpha"
 imputation:
   n_jobs: 1
