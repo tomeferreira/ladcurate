@@ -371,7 +371,7 @@ def generate_occurrence_latex_table(
 if __name__ == "__main__":
     # while True:
     #     try:
-    #         main()
+    # main()
     #         break
     #     except Exception as e:
     #         print(f"Error occurred: {e}. Retrying...")
@@ -393,21 +393,7 @@ if __name__ == "__main__":
     
     print("\n\n\n")
 
-    # print(generate_similarity_latex_table(
-    #     models=MODELS,
-    #     dataset_keys=list(DATASETS.keys()),
-    #     dataset_display_names={k: v["dataset_name"] for k, v in DATASETS.items()},
-    #     model_display_names={
-    #         "openai/gpt-oss-120b:free": "gpt-oss-120b",
-    #         "mistralai/ministral-14b-2512": "Ministral 3 14B 2512",
-    #         "deepseek/deepseek-v4-pro": "DeepSeek V4 Pro",
-    #         "anthropic/claude-haiku-4.5": "Claude Haiku 4.5",
-    #     },
-    #     caption="Pattern validation results across datasets and models.",
-    #     label="tab:pattern_validation"
-    # ))
-
-    print(generate_occurrence_latex_table(
+    print(generate_similarity_latex_table(
         models=MODELS,
         dataset_keys=list(DATASETS.keys()),
         dataset_display_names={k: v["dataset_name"] for k, v in DATASETS.items()},
@@ -417,7 +403,21 @@ if __name__ == "__main__":
             "deepseek/deepseek-v4-pro": "DeepSeek V4 Pro",
             "anthropic/claude-haiku-4.5": "Claude Haiku 4.5",
         },
-        caption="Pattern occurrence results across datasets and models.",
-        label="tab:pattern_occurence"
-    )
-    )
+        caption="Pattern validation results across datasets and models.",
+        label="tab:pattern_validation"
+    ))
+
+    # print(generate_occurrence_latex_table(
+    #     models=MODELS,
+    #     dataset_keys=list(DATASETS.keys()),
+    #     dataset_display_names={k: v["dataset_name"] for k, v in DATASETS.items()},
+    #     model_display_names={
+    #         "openai/gpt-oss-120b:free": "gpt-oss-120b",
+    #         "mistralai/ministral-14b-2512": "Ministral 3 14B 2512",
+    #         "deepseek/deepseek-v4-pro": "DeepSeek V4 Pro",
+    #         "anthropic/claude-haiku-4.5": "Claude Haiku 4.5",
+    #     },
+    #     caption="Pattern occurrence results across datasets and models.",
+    #     label="tab:pattern_occurence"
+    # )
+    # )

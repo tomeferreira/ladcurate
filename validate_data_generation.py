@@ -3,25 +3,22 @@ import json
 import pandas as pd
 import numpy as np
 import syntheval
-from scipy.stats import wasserstein_distance
-from scipy.spatial.distance import jensenshannon
-from sklearn.preprocessing import LabelEncoder
 
 from src.curatedata.llm.create_samples import create_samples
 from src.curatedata.llm.helpers import search_pattern_helper
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.loggers.loggers import RunLogger
-from src.curatedata.utils.helpers import get_categorical_features, get_numeric_features
+from src.curatedata.utils.helpers import get_categorical_features
 
 config = load_config()
 
 N_RUNS = 10
 
 MODELS = [
-    # "openai/gpt-oss-120b:free",
-    # "mistralai/ministral-14b-2512",
+    "openai/gpt-oss-120b:free",
+    "mistralai/ministral-14b-2512",
     "deepseek/deepseek-v4-pro",
-    # "anthropic/claude-haiku-4.5",
+    "anthropic/claude-haiku-4.5",
 ]
 
 def _sanitize_model_name(model: str) -> str:
@@ -100,9 +97,12 @@ def _process_data_similarity_metrics(
 
     categorical_cols = get_categorical_features(original_df, dtype=columns)
 
-    evaluator = syntheval.SynthEval(original_df, cat_cols = categorical_cols,
-    verbose=True,
-    console='ascii')
+    evaluator = syntheval.SynthEval(
+        original_df,
+        cat_cols = categorical_cols,
+        verbose=True,
+        console='ascii'
+    )
 
     metrics = {
         # "corr_diff" : {"mixed_corr": True},
@@ -196,14 +196,17 @@ def main():
 
                         _save_dataframe_to_csv(generated_data_no_stats, run_dir, f"generated_data_no_stats_{i}.csv")
 
-                    metrics_no_stats = _process_data_similarity_metrics(
-                        pattern,
-                        pattern_data,
-                        generated_data_no_stats,
-                        columns=columns,
-                        target=ds_cfg["target"]
-                    )
-                    _save_json(metrics_no_stats, run_dir, f"metrics_no_stats_{i}.json")
+                    if os.path.exists(os.path.join(run_dir, f"metrics_no_stats_{i}.json")):
+                        pass
+                    else:
+                        metrics_no_stats = _process_data_similarity_metrics(
+                            pattern,
+                            pattern_data,
+                            generated_data_no_stats,
+                            columns=columns,
+                            target=ds_cfg["target"]
+                        )
+                        _save_json(metrics_no_stats, run_dir, f"metrics_no_stats_{i}.json")
 
                     # With statistics
 
@@ -254,22 +257,176 @@ def main():
 
                         _save_dataframe_to_csv(generate_data_with_stats, run_dir, f"generated_data_with_stats_{i}.csv")
 
-                    metrics_with_stats = _process_data_similarity_metrics(
-                        pattern,
-                        pattern_data,
-                        generate_data_with_stats,
-                        columns=columns,
-                        target=ds_cfg["target"]
-                    )
-                    _save_json(metrics_with_stats, run_dir, f"metrics_with_stats_{i}.json")
+                    if os.path.exists(os.path.join(run_dir, f"metrics_with_stats_{i}.json")):
+                        pass
+                    else:
+                        metrics_with_stats = _process_data_similarity_metrics(
+                            pattern,
+                            pattern_data,
+                            generate_data_with_stats,
+                            columns=columns,
+                            target=ds_cfg["target"]
+                        )
+                        _save_json(metrics_with_stats, run_dir, f"metrics_with_stats_{i}.json")
 
 
 
 # ── aggregation helpers ───────────────────────────────────────────────────────
 
+def _aggregate_metrics(save: bool = False) -> dict:
+    """
+    Aggregate metrics across multiple runs for a given model and pattern.
+    Returns a dictionary with the mean and standard deviation of each metric.
+    """
+    aggregated_results = {}
+    for model in MODELS:
+        model_slug = _sanitize_model_name(model)
+        aggregated_results[model_slug] = {}
+        for dataset_key, ds_cfg in DATASETS.items():
+            all_metrics = []
+            for j in range(4):
+                for i in range(N_RUNS):
+                    for with_stats, label in [(True, "with_stats"), (False, "no_stats")]:
+                        run_dir = os.path.join(ds_cfg["log_dir"], model_slug, str(j), str(i))
+                        metrics_file = f"metrics_with_stats_{i}.json" if with_stats else f"metrics_no_stats_{i}.json"
+                        metrics_path = os.path.join(run_dir, metrics_file)
+                        if os.path.exists(metrics_path):
+                            with open(metrics_path, "r", encoding="utf-8") as f:
+                                all_metrics.append((label, json.load(f)))
 
+            # Aggregate per with_stats/no_stats label
+            aggregated_results[model_slug][dataset_key] = {}
+            for label in ("with_stats", "no_stats"):
+                metrics_list = [m for lbl, m in all_metrics if lbl == label]
+                if not metrics_list:
+                    continue
+                aggregated = {}
+                for key in metrics_list[0].keys():
+                    values = [m[key] for m in metrics_list if key in m]
+                    aggregated[key] = {
+                        "mean": float(np.mean(values)),
+                        "std": float(np.std(values))
+                    }
+                aggregated_results[model_slug][dataset_key][label] = aggregated
+        aggregated_results[model_slug]["average"] = average_across_datasets(aggregated_results[model_slug])
 
+    if save:
+        with open("aggregated_metrics.json", "w", encoding="utf-8") as f:
+            json.dump(aggregated_results, f, indent=4)
+
+    return aggregated_results
+
+METRICS = ["h_dist", "ks_avg_dist", "tvd_avg"]
+METRIC_LABELS = {
+    "h_dist": "Hellinger",
+    "ks_avg_dist": "KS",
+    "tvd_avg": "TVD"
+}
+
+def format_cell(data: dict, metric: str) -> str:
+    if metric not in data:
+        return "---"
+    mean = data[metric]["mean"]
+    std = data[metric]["std"]
+    return f"${mean:.3f} \\pm {std:.3f}$"
+
+def generate_latex_table(aggregated_results: dict) -> str:
+    models = list(aggregated_results.keys())
+    datasets = list(next(iter(aggregated_results.values())).keys())
+    labels = ["with_stats", "no_stats"]
+
+    # Build header
+    n_metric_cols = len(METRICS) * len(labels)
+    col_spec = "ll" + "c" * n_metric_cols
+
+    header_top = " & & " + " & ".join(
+        f"\\multicolumn{{{len(METRICS)}}}{{c}}{{{lbl.replace('_', ' ').title()}}}"
+        for lbl in labels
+    ) + " \\\\"
+
+    cmidrule = ""
+    col = 3
+    for _ in labels:
+        cmidrule += f"\\cmidrule(lr){{{col}-{col + len(METRICS) - 1}}} "
+        col += len(METRICS)
+
+    header_metrics = " & & " + " & ".join(
+        METRIC_LABELS[m] for _ in labels for m in METRICS
+    ) + " \\\\"
+
+    lines = [
+        "\\begin{table}[ht]",
+        "\\centering",
+        f"\\begin{{tabular}}{{{col_spec}}}",
+        "\\hline",
+        header_top,
+        cmidrule,
+        header_metrics,
+        "\\hline",
+        "\\hline",
+    ]
+
+    for model in models:
+        first_row = True
+        for dataset in datasets:
+            row = []
+            if first_row:
+                row.append(f"\\multirow{{{len(datasets)}}}{{*}}{{{model}}}")
+                first_row = False
+            else:
+                row.append("")
+            row.append(dataset)
+            for label in labels:
+                data = aggregated_results[model][dataset].get(label, {})
+                for metric in METRICS:
+                    row.append(format_cell(data, metric))
+            lines.append(" & ".join(row) + " \\\\")
+        lines.append("\\hline")
+
+    # Replace last \midrule with \bottomrule
+    lines[-1] = "\\hline"
+    lines += [
+        "\\end{tabular}",
+        "\\caption{Aggregated metrics per model and dataset}",
+        "\\label{tab:aggregated_metrics}",
+        "\\end{table}",
+    ]
+
+    return "\n".join(lines)
+
+def average_across_datasets(model_data: dict) -> dict:
+    """Compute average metrics across all datasets for a given model."""
+    labels = ["with_stats", "no_stats"]
+    result = {}
+    for label in labels:
+        result[label] = {}
+        for metric in METRICS:
+            means = []
+            stds = []
+            for dataset_data in model_data.values():
+                data = dataset_data.get(label, {})
+                if metric in data:
+                    means.append(data[metric]["mean"])
+                    stds.append(data[metric]["std"])
+            if means:
+                result[label][metric] = {
+                    "mean": float(np.mean(means)),
+                    "std": float(np.sqrt(np.mean([s**2 for s in stds])))
+                }
+    return result
 
 if __name__ == "__main__":
-    main()
+    # main()
 
+    print("\n\nAggregating metrics across runs...")
+    aggregated_results = _aggregate_metrics(save=True)
+
+    # print("\n\nGenerating LaTeX table from aggregated_metrics.json...")
+    # with open("aggregated_metrics.json", "r", encoding="utf-8") as f:
+    #     aggregated_results = json.load(f)
+    
+
+    print(aggregated_results)
+
+    generated_table = generate_latex_table(aggregated_results)
+    print(generated_table)
