@@ -28,7 +28,7 @@ def impute_missing_values(
         features_to_impute: list[str],
         imputation_method: str,
         params: dict | None = None
-    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+    ) -> pd.DataFrame:
 
     if params is None:
         params = {}

@@ -1,11 +1,13 @@
 import pandas as pd
 import numpy as np
 from pathlib import Path
+from src.curatedata.utils.missing_data_generation import multivariate_md_generation
+from mdatagen.univariate.uMCAR import uMCAR
 
 INPUT_DIR      = Path("sim_fed_datasets_diabetes")
 OUTPUT_DIR     = Path("sim_fed_datasets_diabetes/federated")
-LOCAL_NODES    = {"Region 1": 3, "Region 2": 3, "Region 3": 2}
-TEMPORAL_SPLIT = [0.5, 0.1, 0.1, 0.1, 0.1, 0.1]
+LOCAL_NODES    = {"Region 1": 2, "Region 2": 2, "Region 3": 2}
+TEMPORAL_SPLIT = [0.5, 0.2, 0.15, 0.15]
 RANDOM_SEED    = 42
 
 ### ── Helpers ──────────────────────────────────────────────────────────────────────
@@ -47,7 +49,7 @@ def save_split_info(output_dir: Path, state: str, node_sizes: list[int], shard_b
 def build_federated_structure():
     rng = np.random.default_rng(RANDOM_SEED)
 
-    dataset = pd.read_csv(INPUT_DIR / "diabetes_012_health_indicators_BRFSS2015.csv")
+    dataset = pd.read_csv(INPUT_DIR / "diabetes.csv")
     print(f"  Loaded {len(dataset):,} rows")
 
     region_1_df, region_2_df, region_3_df = np.array_split(dataset, 3)
@@ -93,5 +95,37 @@ def build_federated_structure():
     for path in sorted(OUTPUT_DIR.rglob("*.csv")):
         print(f"  {path}")
 
+def add_missing_values(input_dir: Path, output_dir: Path, missing_rate: float = 10):
+    """Add missing values to the dataset at a specified rate."""
+    df = pd.read_csv(input_dir)
+    x = df.drop(columns=["Diabetes_012"], errors="ignore")
+    y = df["Diabetes_012"]
+    x_missing, _ = multivariate_md_generation(x, y, missing_rate=missing_rate, method="MCAR")
+    df_missing = pd.concat([x_missing, y], axis=1)
+    with open(output_dir, "w", encoding="utf-8") as f:
+        df_missing.to_csv(f, index=False)
+    print(df_missing.head())
+    print(df_missing.isnull().sum())
+
+def add_single_column_missing_values(input_dir: Path, output_dir: Path, missing_rate: float = 10):
+    """Add missing values to a single column in the dataset at a specified rate."""
+    df = pd.read_csv(input_dir)
+    x = df.drop(columns=["Diabetes_012"], errors="ignore")
+    y = df["Diabetes_012"].to_numpy()
+    generator = uMCAR(x, y, missing_rate=missing_rate, x_miss="MentHlth")
+    x_missing = generator.random()
+    df_missing = pd.concat([x_missing, pd.DataFrame(y, columns=["Diabetes_012"])], axis=1)
+    with open(output_dir, "w", encoding="utf-8") as f:
+        df_missing.to_csv(f, index=False)
+    print(df_missing.head())
+    print(df_missing.isnull().sum())
+
 if __name__ == "__main__":
     build_federated_structure()
+    add_missing_values("sim_fed_datasets_diabetes\\federated\\region 2\\local_1\\initial.csv", "sim_fed_datasets_diabetes\\federated\\region 2\\local_1\\initial.csv", missing_rate=20)
+    add_single_column_missing_values("sim_fed_datasets_diabetes\\federated\\region 2\\local_2\\initial.csv", "sim_fed_datasets_diabetes\\federated\\region 2\\local_2\\initial.csv", missing_rate=40)
+    df = pd.read_csv("sim_fed_datasets_diabetes\\federated\\region 2\\local_2\\initial.csv")
+    df.drop(columns=["target"], inplace=True)
+    with open("sim_fed_datasets_diabetes\\federated\\region 2\\local_2\\initial.csv", "w", encoding="utf-8") as f:
+        df.to_csv(f, index=False)
+    pass

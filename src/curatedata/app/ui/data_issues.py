@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import logging
+from pyampute.exploration.mcar_statistical_tests import MCARTest
 
 from src.curatedata.app.helpers import handle_dataset_change
 from src.curatedata.app.core.data_issues import impute_missing_values, oversample_data, fill_transformation_for_card
@@ -469,6 +470,20 @@ def show_missing_data(state):
     if state["dataset"].isnull().sum().sum() == 0:
         st.success("No missing data detected in the dataset.")
         return
+
+    st.markdown("#### Missing Data Mechanism")
+
+    if "mcar_little" not in state:
+        mt = MCARTest(method="little")
+        state["mcar_little"] = mt.little_mcar_test(state["dataset"])
+
+    data = {
+        "MCAR Little Test p-value": [state["mcar_little"]],
+        "Interpretation": ["Likely MCAR" if state["mcar_little"] > 0.05 else "Not MCAR"]
+    }
+
+    df = pd.DataFrame(data)
+    st.dataframe(df, hide_index=True)
 
     st.markdown("#### Select Features to Impute")
 

@@ -1643,9 +1643,16 @@ def show_federated_sim():
 
                 llm_col, divider , clustering_col = st.columns([10.9,0.2,10.9])
                 with llm_col:
-                    st.markdown(
+                    col1, col2 = st.columns([0.7, 0.3])
+                    col1.markdown(
                         "#### Pattern Generated with LLM"
                     )
+                    if col2.button(
+                        "Generate extra patterns with LLM",
+                        type="secondary",
+                        width="stretch"
+                    ):
+                        generate_extra_patterns()
                     with st.container(border=True, height=400):
                         if "llm_patterns" not in st.session_state.central_node.state or \
                             len(st.session_state.central_node.state["llm_patterns"]["patterns"]) == 0:
@@ -1686,12 +1693,6 @@ def show_federated_sim():
                                             width="stretch"
                                         ):
                                             _show_pattern_sending_interface(st.session_state, pattern)
-                    if st.button(
-                        "Generate extra patterns with LLM",
-                        type="secondary",
-                        width="stretch"
-                    ):
-                        generate_extra_patterns()
                 with divider:
                     st.html(
                         '''
