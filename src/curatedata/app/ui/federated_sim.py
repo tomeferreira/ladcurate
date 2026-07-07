@@ -14,8 +14,8 @@ from typeguard import typechecked
 import plotly.express as px
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
-from src.curatedata.app.core.federated_sim import get_patterns, generate_extra_patterns
-from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset, handle_dataset_change
+from src.curatedata.app.core.federated_sim import generate_extra_patterns
+from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset, missing_pattern_modal
 from src.curatedata.utils.helpers import sort_patterns_by_occurrence, load_config
 from src.curatedata.app.components.patterns import get_patterns_html
 from src.curatedata.llm.report_agent.agent import make_agent, run_session
@@ -443,54 +443,6 @@ def _create_pattern_modal(patterns):
             st.session_state.pop("pattern_to_add", None)
             st.rerun()
 
-@st.dialog("Missing Pattern Generation", width="small")
-def _missing_pattern_modal(node, pattern, notification):
-    n_samples = notification["num_samples"]
-    sample_list = None
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button(
-            "Use samples from neighbouring nodes (if available)",
-            width="stretch",
-            type="primary"
-        ):
-            sample_list = node.get_samples_from_neighbouring_nodes(
-                pattern,
-                n_samples
-            )
-            if len(sample_list) < n_samples:
-                st.warning(
-                    f"Only {len(sample_list)} samples found from neighbouring nodes, " +
-                    f"which is less than the {n_samples} samples requested. " +
-                    "The remaining samples will be generated with the LLM."
-                )
-                n_samples_to_generate = n_samples - len(sample_list)
-                if n_samples_to_generate > 0:
-                    # Since LLMs have a limit on context, we generate in batches
-                    while len(sample_list) < n_samples:
-                        with st.spinner(
-                            f"Generating remaining samples with LLM... ({n_samples_to_generate} left)"
-                        ):
-                            gen_samples_n = min(n_samples_to_generate, 100)
-                            generated_samples = node.generate_samples(pattern, gen_samples_n)
-                            n_samples_to_generate -= len(generated_samples)
-                            sample_list = pd.concat(
-                                [sample_list, generated_samples],
-                                ignore_index=True
-                            )
-    with col2:
-        if st.button(
-            "Generate samples with LLM",
-            width="stretch",
-            type="secondary"
-        ):
-            with st.spinner("Generating samples with LLM..."):
-                sample_list = node.generate_samples(pattern, n_samples)
-    if sample_list is not None and len(sample_list) > 0:
-        node.state["notifications"].remove(notification)
-        node.state["dataset"] = pd.concat([node.state["dataset"], sample_list], ignore_index=True)
-        handle_dataset_change(node.state, True, True)
-
 def _get_change_color(current, previous):
     """
     Returns CSS background color based on percentage change.
@@ -767,7 +719,7 @@ def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict):
                 title=f"Percentage of samples with {pattern_number_map[pk]} in each node",
                 range_y=[0, min(100, df["Percentage"].max() * 1.2)]
             )
-            st.plotly_chart(fig, width='stretch')
+            st.plotly_chart(fig, width='stretch', key=f"pattern_graph_{pk}")
 
 def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, unique_nodes: list):
     st.markdown("### Analysis of patterns per node")
@@ -840,7 +792,7 @@ def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, uniqu
                             color="Pattern",
                             color_discrete_map=color_discrete_map
                         )
-                        st.plotly_chart(fig, width='stretch')
+                        st.plotly_chart(fig, width='stretch', key=f"node_graph_{node_key}_{ts}")
 
 @st.dialog("Pattern Sending Interface", width="medium")
 def _show_pattern_sending_interface(state, pattern):
@@ -1043,7 +995,7 @@ def show_notifications(node, is_central=False):
                                 width="stretch"
                             ):
                                 if notification["type"] == "MISSING_PATTERN":
-                                    _missing_pattern_modal(
+                                    missing_pattern_modal(
                                         node,
                                         notification["pattern"],
                                         notification
@@ -1288,7 +1240,7 @@ def show_federated_sim():
                 ["General", "Notifications", "Characteristics", "Patterns", "Structure", "Report"]
             )
             with tab_gen:
-                col1, divider , col2 = st.columns([10.9,0.2,10.9])
+                col1, divider , col2 = st.columns([4.9,0.2,16.9])
 
                 with col1:
                     st.header("General Overview")
@@ -1336,35 +1288,95 @@ def show_federated_sim():
                     )
 
                 with col2:
-                    st.header("Regional Overview")
+                    st.header("Statistics Overview")
 
-                    region = st.selectbox(
-                        "Select a regional node",
-                        options=[
-                            reg_node.name
-                            for reg_node in st.session_state.central_node.get_regional_nodes()
-                        ]
+                    stats = st.session_state.central_node.get_stats_for_nodes()
+
+                    feature = st.selectbox(
+                        "Select a feature to view its statistics",
+                        options=[s["name"] for s in st.session_state.central_node.state["columns"]],
+                        key="selected_feature"
                     )
 
-                    region_node = next(
-                        (reg_node for reg_node in st.session_state.central_node.get_regional_nodes()
-                          if reg_node.name == region),
-                        None
+                    print(stats)
+
+                    feature_info = next(
+                        (s for s in st.session_state.central_node.state["columns"] if s["name"] == feature),
+                        None,
                     )
 
-                    data_region = {
-                        "Nodes": [node.name for node in region_node.get_local_nodes()],
-                        "Status": [
-                            "✅ Set up" if node.state.get("is_setup", False) else "❌ Not set up"
-                            for node in region_node.get_local_nodes()
-                        ]
-                    }
+                    # Guard against missing feature info
+                    if not feature_info:
+                        st.warning(f"Feature info for '{feature}' not found.")
 
-                    st.dataframe(
-                        data_region,
-                        width="stretch",
-                        hide_index=True
-                    )
+                    elif feature_info.get("type") in ["Categorical", "Binary"]:
+                        rows = []
+                        for regional_node, local_nodes in stats.items():
+                            for local_node, local_stats in local_nodes.items():
+                                feature_stats = local_stats["variables"].get(feature, {})
+                                vc = feature_stats.get("value_counts_index_sorted", None)
+                                if vc is None:
+                                    continue
+
+                                node_label = f"{regional_node} / {local_node}"
+                                for category, count in vc.items():
+                                    rows.append({"node": node_label, "category": category, "count": count})
+
+                        if rows:
+                            df = pd.DataFrame(rows)
+
+                            fig = px.bar(
+                                df,
+                                x="category",
+                                y="count",
+                                color="node",
+                                barmode="overlay",
+                                opacity=0.6,
+                                title=f"Distribution of {feature} by node"
+                            )
+                            fig.update_layout(legend_title_text="Node (click to toggle)")
+                            st.plotly_chart(fig, width='stretch',key="categorical_feature_plot")
+                        else:
+                            st.warning(f"No data found for '{feature}'.")
+
+                    else:
+                        rows = []
+                        for regional_node, local_nodes in stats.items():
+                            for local_node, local_stats in local_nodes.items():
+                                feature_stats = local_stats["variables"].get(feature, {})
+                                hist = feature_stats.get("histogram")
+                                if hist is None:
+                                    continue
+
+                                counts, bin_edges = hist
+                                bin_centers = [(bin_edges[i] + bin_edges[i + 1]) / 2 for i in range(len(bin_edges) - 1)]
+
+                                node_label = f"{regional_node} / {local_node}"
+                                for center, count in zip(bin_centers, counts):
+                                    rows.append({"node": node_label, "bin_center": center, "count": count})
+
+                        if rows:
+                            df = pd.DataFrame(rows)
+
+                            fig = px.bar(
+                                df,
+                                x="bin_center",
+                                y="count",
+                                color="node",
+                                barmode="overlay",
+                                opacity=0.6,
+                                title=f"Distribution of {feature} by node",
+                            )
+                            fig.update_layout(
+                                xaxis_title=feature,
+                                yaxis_title="count",
+                                bargap=0.02,
+                                legend_title_text="Node (click to toggle)",
+                            )
+                            st.plotly_chart(fig, width='stretch', key="numerical_feature_plot")
+                        else:
+                            st.warning(f"No data found for '{feature}'.")
+
 
                 st.header("Pattern Occurrence over time:")
 

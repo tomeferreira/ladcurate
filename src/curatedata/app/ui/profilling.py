@@ -18,7 +18,7 @@ from src.curatedata.llm.prompt_problems import get_data_problems
 from src.curatedata.utils.helpers import (get_numeric_features, load_config,
                                           sort_patterns_by_occurrence)
 from src.curatedata.plotting.patterns import plot_pattern_ranges
-from src.curatedata.app.helpers import handle_dataset_change
+from src.curatedata.app.helpers import handle_dataset_change, missing_pattern_modal
 from src.curatedata.llm.prompt_context import get_context_patterns
 
 log = logging.getLogger("streamlit_app")
@@ -488,7 +488,11 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                         help="Synthetically create samples for this pattern",
                         width="stretch"
                     ):
-                        create_samples_modal(pattern=pattern, state=state, node=node)
+                        if node is None:
+                            create_samples_modal(pattern=pattern, state=state, node=node)
+                        else:
+                            missing_pattern_modal(node=node, pattern=pattern, notification=None)
+
                 with btn_col4:
                     if node is None:
                         if st.button(
@@ -556,7 +560,10 @@ def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int, node =
                 help="Synthetically create samples for this pattern",
                 width="stretch"
             ):
-                create_samples_modal(pattern=pattern, state=state, node=node)
+                if node is None:
+                    create_samples_modal(pattern=pattern, state=state, node=node)
+                else:
+                    missing_pattern_modal(node=node, pattern=pattern, notification=None)
         with check_col:
             selected = st.checkbox(
                 " ",

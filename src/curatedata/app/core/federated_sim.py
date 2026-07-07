@@ -243,6 +243,7 @@ class LocalNode:
         dictionary["state"].pop("logger", None)
         dictionary["state"].pop("card", None)
         dictionary["state"].pop("report", None)
+        dictionary["state"].pop("sensitive_report", None)
         dataset = dictionary["state"].get("dataset")
         dictionary["state"]["dataset"] = dataset.to_dict(orient="records") \
                                          if dataset is not None else None
@@ -436,7 +437,7 @@ class RegionalNode:
             ]
             for feature in features:
                 if feature in samples.columns:
-                    if feature in [f["name"] for f in numeric_features]:
+                    if feature in numeric_features:
                         stats[feature] = {
                             "min": samples[feature].min(),
                             "max": samples[feature].max(),
@@ -457,10 +458,18 @@ class RegionalNode:
 
     ### Method to get stats for a node
 
+    def get_stats_for_nodes(self):
+        stats_report = {}
+        for local_node in self.local_nodes:
+            stats_report[local_node.name] = {}
+            stats_report[local_node.name]["variables"] = local_node.state.get("sensitive_report", None).variables
+            stats_report[local_node.name]["correlations"] = local_node.state.get("sensitive_report", None).correlations
+        return stats_report
+
     def get_stats_for_node(self, local_name: str):
         for local_node in self.local_nodes:
             if local_node.name == local_name:
-                return local_node.state.get("report_str", None)
+                return local_node.state.get("sensitive_report_str", None)
 
     ### Methods to export / import
 
@@ -510,11 +519,24 @@ class RegionalNode:
                 }
             )
             node.state["report"] = report.get_description()
+            sensitive_report, node.state["sensitive_report_str"] = get_ydataprofiling_report_summary(
+                node.state["dataset"],
+                schema = {
+                    key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                        else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                        else "unsupported"
+                    for key, col in node.state["columns"].items()
+                },
+                sensitive=True
+            )
+            node.state["sensitive_report"] = sensitive_report.get_description()
             node.state["logger"].log_step_json_report(
                 step = "reports",
                 report = {
                     "report": node.state["report"].__dict__,
-                    "report_str": node.state["report_str"]
+                    "report_str": node.state["report_str"],
+                    "sensitive_report": node.state["sensitive_report"].__dict__,
+                    "sensitive_report_str": node.state["sensitive_report_str"]
                 }
             )
             node.state["is_setup"] = True
@@ -725,12 +747,12 @@ class CentralNode:
             avg_stats = {}
             features = [f["name"] for f in self.state["columns"]]
             numeric_features = [
-                f for f in self.state["columns"]
+                f["name"] for f in self.state["columns"]
                 if f["type"] in ["Continuous Integer", "Continuous Real"]
             ]
             for feature in features:
                 feature_stats = [s[feature] for s in stats_list]
-                if feature in [f["name"] for f in numeric_features]:
+                if feature in numeric_features:
                     avg_stats[feature] = {
                         "min":    sum(s["min"]    for s in feature_stats) / len(feature_stats),
                         "max":    sum(s["max"]    for s in feature_stats) / len(feature_stats),
@@ -769,6 +791,12 @@ class CentralNode:
         return samples
 
     ### Method to get stats report for a node
+
+    def get_stats_for_nodes(self):
+        stats_report = {}
+        for regional_node in self.regional_nodes:
+            stats_report[regional_node.name] = regional_node.get_stats_for_nodes()
+        return stats_report
 
     def get_stats_for_node(self, regional_name: str, local_name: str):
         for regional_node in self.regional_nodes:
