@@ -1298,8 +1298,6 @@ def show_federated_sim():
                         key="selected_feature"
                     )
 
-                    print(stats)
-
                     feature_info = next(
                         (s for s in st.session_state.central_node.state["columns"] if s["name"] == feature),
                         None,

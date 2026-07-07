@@ -4,6 +4,7 @@ import copy
 import json
 import io
 import datetime as dt
+import numpy as np
 from typeguard import typechecked
 
 from src.curatedata.llm.create_samples import create_samples
@@ -14,6 +15,23 @@ from src.curatedata.llm.helpers import search_pattern_helper
 from src.curatedata.documentation.data_card import DataCard
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.app.components.patterns import get_patterns_html
+
+class NpEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, np.integer):
+            return int(obj)
+        if isinstance(obj, np.floating):
+            return float(obj)
+        if isinstance(obj, np.ndarray):
+            return obj.tolist()
+        if obj is pd.NA or (isinstance(obj, float) and pd.isna(obj)):
+            return None
+        return super().default(obj)
+
+def to_native(x):
+    if isinstance(x, np.generic):
+        return x.item()
+    return x
 
 config = load_config()
 
@@ -381,6 +399,10 @@ class RegionalNode:
         samples = pd.DataFrame()
         for local_node in self.local_nodes:
             if local_node.name != caller_node.name:
+                if "context_report" not in local_node.state:
+                    local_node.get_patterns_report()
+                if local_node.state.get("context_report") is None:
+                    continue
                 pattern_info = next(
                     (
                         p
@@ -764,9 +786,12 @@ class CentralNode:
                         "null_count": sum(s["null_count"] for s in feature_stats),
                     }
                 else:
+
                     merged_counts = {}
                     for s in feature_stats:
                         for cat, count in s["value_counts"].items():
+                            cat = to_native(cat)
+                            count = to_native(count)
                             merged_counts[cat] = merged_counts.get(cat, 0) + count
 
                     avg_stats[feature] = {
@@ -780,7 +805,7 @@ class CentralNode:
                   "You MUST use your domain knowledge and internal statistical "
                   "patterns to synthesize data that is logical and realistic for "
                   "the given pattern") \
-                 if not stats_list else json.dumps(avg_stats)
+                 if not stats_list else json.dumps(avg_stats, cls=NpEncoder)
 
         samples = self._generate_samples(
             pattern,

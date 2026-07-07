@@ -485,7 +485,7 @@ def missing_pattern_modal(node, pattern, notification):
                 width="stretch",
                 type="primary"
             ):
-                if node is not None:
+                if notification is not None:
                     node.state["notifications"].remove(notification)
                 node.state["dataset"] = pd.concat([node.state["dataset"], st.session_state.sample_list], ignore_index=True)
                 st.session_state.pop("gen_phase", None)

@@ -77,10 +77,6 @@ def _save_json(data, directory: str, filename: str):
     with open(os.path.join(directory, filename), "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4)
 
-def _load_json(directory: str, filename: str):
-    with open(os.path.join(directory, filename), "r", encoding="utf-8") as f:
-        return json.load(f)
-
 def _process_data_similarity_metrics(
         pattern: dict,
         original_df: pd.DataFrame,
@@ -95,35 +91,50 @@ def _process_data_similarity_metrics(
     The function returns a dictionary with the computed metrics.
     """
 
-    categorical_cols = get_categorical_features(original_df, dtype=columns)
+    cols_to_drop = []
+    for feature, item in pattern.get("features", {}).items():
+        if not isinstance(item, dict) and item is not None and not isinstance(item, list):
+            cols_to_drop.append(feature)
+
+    if cols_to_drop:
+        print(f"    Dropping constant columns: {cols_to_drop}")
+
+    orig_eval = original_df.drop(columns=cols_to_drop)
+    gen_eval  = generated_df.drop(columns=cols_to_drop)
+
+    filtered_columns = {k: v for k, v in columns.items() if k not in cols_to_drop}
+
+    categorical_cols = get_categorical_features(orig_eval, dtype=filtered_columns)
 
     evaluator = syntheval.SynthEval(
-        original_df,
-        cat_cols = categorical_cols,
+        orig_eval,
+        cat_cols=categorical_cols,
         verbose=True,
         console='ascii'
     )
 
     metrics = {
-        # "corr_diff" : {"mixed_corr": True},
         "h_dist": {},
-        "ks_test": {}
+        "ks_test": {},
+        "p_mse": {},
+        "cio": {},
     }
 
-    evaluator.evaluate(generated_df, target, **metrics)
+    evaluator.evaluate(gen_eval, **metrics)
 
     raw = evaluator._raw_results
 
     return {
-        # values
-        "h_dist": raw["h_dist"]["avg"],
-        "ks_avg_dist": raw["ks_test"]["avg ks"],
-        "tvd_avg": raw["ks_test"]["avg tvd"],
-        "ks_frac_significant": raw["ks_test"]["frac sigs"],
-        # errors
-        "h_dist_err": raw["h_dist"]["err"],
-        "ks_avg_dist_err": raw["ks_test"]["ks err"],
-        "tvd_avg_err": raw["ks_test"]["tvd err"],
+        "h_dist":             raw["h_dist"]["avg"],
+        "h_dist_err":         raw["h_dist"]["err"],
+        "ks_avg_dist":        raw["ks_test"]["avg ks"],
+        "ks_avg_dist_err":    raw["ks_test"]["ks err"],
+        "tvd_avg":            raw["ks_test"]["avg tvd"],
+        "tvd_avg_err":        raw["ks_test"]["tvd err"],
+        "p_mse":              raw["p_mse"]["avg pMSE"],
+        "p_mse_err":          raw["p_mse"]["pMSE err"],
+        "cio":                raw["cio"]["avg overlap"],
+        "cio_err":            raw["cio"]["overlap err"],
     }
 
 # ── main loop ────────────────────────────────────────────────────────────────
@@ -197,7 +208,19 @@ def main():
                         _save_dataframe_to_csv(generated_data_no_stats, run_dir, f"generated_data_no_stats_{i}.csv")
 
                     if os.path.exists(os.path.join(run_dir, f"metrics_no_stats_{i}.json")):
-                        pass
+                        with open(os.path.join(run_dir, f"metrics_no_stats_{i}.json"), "r", encoding="utf-8") as f:
+                            metrics_no_stats = json.load(f)
+                        if metrics_no_stats.get("cio") is not None:
+                            pass
+                        else:
+                            metrics_no_stats = _process_data_similarity_metrics(
+                            pattern,
+                            pattern_data,
+                            generated_data_no_stats,
+                            columns=columns,
+                            target=ds_cfg["target"]
+                        )
+                        _save_json(metrics_no_stats, run_dir, f"metrics_no_stats_{i}.json")
                     else:
                         metrics_no_stats = _process_data_similarity_metrics(
                             pattern,
@@ -258,7 +281,19 @@ def main():
                         _save_dataframe_to_csv(generate_data_with_stats, run_dir, f"generated_data_with_stats_{i}.csv")
 
                     if os.path.exists(os.path.join(run_dir, f"metrics_with_stats_{i}.json")):
-                        pass
+                        with open(os.path.join(run_dir, f"metrics_with_stats_{i}.json"), "r", encoding="utf-8") as f:
+                            metrics_with_stats = json.load(f)
+                        if metrics_with_stats.get("cio") is not None:
+                            pass
+                        else:
+                            metrics_with_stats = _process_data_similarity_metrics(
+                            pattern,
+                            pattern_data,
+                            generate_data_with_stats,
+                            columns=columns,
+                            target=ds_cfg["target"]
+                        )
+                        _save_json(metrics_with_stats, run_dir, f"metrics_with_stats_{i}.json")
                     else:
                         metrics_with_stats = _process_data_similarity_metrics(
                             pattern,
@@ -316,11 +351,13 @@ def _aggregate_metrics(save: bool = False) -> dict:
 
     return aggregated_results
 
-METRICS = ["h_dist", "ks_avg_dist", "tvd_avg"]
+METRICS = ["h_dist", "ks_avg_dist", "tvd_avg", "p_mse", "cio"]
 METRIC_LABELS = {
     "h_dist": "Hellinger",
     "ks_avg_dist": "KS",
-    "tvd_avg": "TVD"
+    "tvd_avg": "TVD",
+    "p_mse": "pMSE",
+    "cio": "CIO"
 }
 
 def format_cell(data: dict, metric: str) -> str:
@@ -328,7 +365,7 @@ def format_cell(data: dict, metric: str) -> str:
         return "---"
     mean = data[metric]["mean"]
     std = data[metric]["std"]
-    return f"${mean:.3f} \\pm {std:.3f}$"
+    return f"${mean:.2f} \\pm {std:.2f}$"
 
 def generate_latex_table(aggregated_results: dict) -> str:
     models = list(aggregated_results.keys())
@@ -416,14 +453,14 @@ def average_across_datasets(model_data: dict) -> dict:
     return result
 
 if __name__ == "__main__":
-    # main()
+    main()
 
     print("\n\nAggregating metrics across runs...")
     aggregated_results = _aggregate_metrics(save=True)
 
-    # print("\n\nGenerating LaTeX table from aggregated_metrics.json...")
-    # with open("aggregated_metrics.json", "r", encoding="utf-8") as f:
-    #     aggregated_results = json.load(f)
+    print("\n\nGenerating LaTeX table from aggregated_metrics.json...")
+    with open("aggregated_metrics.json", "r", encoding="utf-8") as f:
+        aggregated_results = json.load(f)
     
 
     print(aggregated_results)
