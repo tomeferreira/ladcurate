@@ -1,4 +1,4 @@
-Act as a world-class Data Science Synthetic Data Engine.
+Act as a world-class Data Science Synthetic Data Engineer.
 
 Your task is to generate high-fidelity synthetic rows based on a provided schema and context.
 
