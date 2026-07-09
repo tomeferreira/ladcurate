@@ -47,3 +47,27 @@ def sort_patterns_by_occurrence(context_checking_results):
         context_checking_results,
         key=lambda item: occurrence_order[item["occurrence"]]
     )
+
+def get_correlation_alerts(corr_df: pd.DataFrame, threshold: float = 0.5) -> list:
+    """
+    Extract high-correlation alerts from a correlation matrix (DataFrame).
+
+    Args:
+        corr_df: square DataFrame with features as both index and columns
+        threshold: minimum |correlation| to flag as an alert
+    """
+    features = list(corr_df.columns)
+    alerts = []
+
+    for i, f1 in enumerate(features):
+        for f2 in features[i + 1:]:
+            value = corr_df.loc[f1, f2]
+            if pd.notna(value) and abs(value) >= threshold:
+                alerts.append({
+                    "feature_1": f1,
+                    "feature_2": f2,
+                    "correlation": round(float(value), 3),
+                })
+
+    alerts.sort(key=lambda a: abs(a["correlation"]), reverse=True)
+    return alerts

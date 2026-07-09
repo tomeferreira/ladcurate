@@ -23,7 +23,7 @@ def create_samples(
         columns: list[str],
         num_samples: int,
         logger: RunLogger,
-        temperature = 0,
+        temperature = 1,
         verbose: bool = False,
         max_retries: int = 5,
         fed_mode: bool = False,

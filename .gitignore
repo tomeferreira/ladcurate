@@ -20,4 +20,5 @@ sim_fed_case_study_2018/*
 sim_fed_datasets_diabetes/*
 pattern_validation/*
 generation_validation/*
+new_generation_validation/*
 pattern_validation_old/*

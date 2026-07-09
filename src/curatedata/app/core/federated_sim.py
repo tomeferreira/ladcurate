@@ -10,7 +10,7 @@ from typeguard import typechecked
 from src.curatedata.llm.create_samples import create_samples
 from src.curatedata.llm.prompt_context import get_context_patterns
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset
-from src.curatedata.utils.helpers import load_config
+from src.curatedata.utils.helpers import load_config, get_correlation_alerts
 from src.curatedata.llm.helpers import search_pattern_helper
 from src.curatedata.documentation.data_card import DataCard
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
@@ -468,14 +468,34 @@ class RegionalNode:
                             "std": samples[feature].std(),
                             "q25": samples[feature].quantile(0.25),
                             "q75": samples[feature].quantile(0.75),
+                            "skew": float(samples[feature].skew()) if not pd.isna(samples[feature].skew()) else None,
                             "null_count": samples[feature].isna().sum()
                         }
                     else:
-                        stats[feature] = {
-                            "categories": samples[feature].unique().tolist(),
-                            "value_counts": samples[feature].value_counts().to_dict(),
-                            "null_count": samples[feature].isna().sum()
+                        col = samples[feature]
+                        non_null = col.dropna()
+                        v_counts_pct = {
+                            str(k): round(float(v) / len(non_null) * 100, 1)
+                            for k, v in non_null.value_counts().to_dict().items()
                         }
+                        stats[feature] = {
+                            "categories": [x.item() if hasattr(x, 'item') else x for x in col.unique().tolist()],
+                            "value_counts_pct": v_counts_pct,
+                            "null_count": int(col.isna().sum())
+                        }
+            ydata_report, _ = get_ydataprofiling_report_summary(
+                df=samples,
+                schema={
+                    key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                        else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                        else "unsupported"
+                    for key, col in self.state["columns"].items()
+                },
+                sensitive=True
+            )
+            correlation_matrix = ydata_report.get_description().correlations["auto"]
+            corr_alerts = get_correlation_alerts(correlation_matrix, threshold=0.1)
+            stats["correlation_alerts"] = corr_alerts
         return stats
 
     ### Method to get stats for a node
@@ -746,7 +766,7 @@ class CentralNode:
             columns=[f["name"] for f in self.state["columns"]],
             num_samples=num_samples,
             logger=self.state["general_logger"],
-            temperature=0,
+            temperature=1,
             verbose=False,
             max_retries=5,
             fed_mode=True
@@ -783,24 +803,51 @@ class CentralNode:
                         "std":    sum(s["std"]    for s in feature_stats) / len(feature_stats),
                         "q25":    sum(s["q25"]    for s in feature_stats) / len(feature_stats),
                         "q75":    sum(s["q75"]    for s in feature_stats) / len(feature_stats),
+                        "skew":   sum(s["skew"]   for s in feature_stats) / len(feature_stats),
                         "null_count": sum(s["null_count"] for s in feature_stats),
                     }
                 else:
-
-                    merged_counts = {}
+                    merged_pct = {}
+                    merged_totals = {}
                     for s in feature_stats:
-                        for cat, count in s["value_counts"].items():
+                        for cat, pct in s["value_counts_pct"].items():
                             cat = to_native(cat)
-                            count = to_native(count)
-                            merged_counts[cat] = merged_counts.get(cat, 0) + count
+                            pct = to_native(pct)
+                            merged_pct[cat] = merged_pct.get(cat, 0) + pct
+                            merged_totals[cat] = merged_totals.get(cat, 0) + 1
+
+                    avg_value_counts_pct = {
+                        cat: round(total_pct / merged_totals[cat], 1)
+                        for cat, total_pct in merged_pct.items()
+                    }
 
                     avg_stats[feature] = {
                         "categories": list(
                             set(cat for s in feature_stats for cat in s["categories"])
                         ),
-                        "value_counts": merged_counts,
+                        "value_counts_pct": avg_value_counts_pct,
                         "null_count": sum(s["null_count"] for s in feature_stats),
                     }
+            merged_corr = {}
+            merged_corr_counts = {}
+            for s in stats_list:
+                for alert in s.get("correlation_alerts", []):
+                    key = (alert["feature_1"], alert["feature_2"])
+                    merged_corr[key] = merged_corr.get(key, 0) + alert["correlation"]
+                    merged_corr_counts[key] = merged_corr_counts.get(key, 0) + 1
+
+            avg_correlation_alerts = [
+                {
+                    "feature_1": f1,
+                    "feature_2": f2,
+                    "correlation": round(total / merged_corr_counts[(f1, f2)], 3),
+                    "sample_count": merged_corr_counts[(f1, f2)],
+                }
+                for (f1, f2), total in merged_corr.items()
+            ]
+            avg_correlation_alerts.sort(key=lambda a: abs(a["correlation"]), reverse=True)
+
+            avg_stats["correlation_alerts"] = avg_correlation_alerts
         report = ("Not enough samples found to calculate statistics for pattern. "
                   "You MUST use your domain knowledge and internal statistical "
                   "patterns to synthesize data that is logical and realistic for "

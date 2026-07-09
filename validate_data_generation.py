@@ -201,7 +201,7 @@ def main():
                             columns=list(df.columns),
                             num_samples=30,
                             logger=logger,
-                            temperature=0,
+                            temperature=1,
                             verbose=True,
                         )
 
@@ -274,7 +274,7 @@ def main():
                             columns=list(df.columns),
                             num_samples=30,
                             logger=logger,
-                            temperature=0,
+                            temperature=1,
                             verbose=True,
                         )
 
