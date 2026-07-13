@@ -1,22 +1,37 @@
+import re
 import pandas as pd
 import numpy as np
 from sdmetrics.single_column import KSComplement, TVComplement, RangeCoverage, StatisticSimilarity
 from sdmetrics.column_pairs import CorrelationSimilarity, ContingencySimilarity
-from sdmetrics.single_table import NewRowSynthesis, DCROverfittingProtection
+from sdmetrics.single_table import NewRowSynthesis
 
-def get_metadata(columns: dict) -> dict:
-    # column_list = list(columns.keys())
+
+def sanitize_column_name(name: str) -> str:
+    """Replace characters that break dict/metadata handling (like '.') with '_'."""
+    return re.sub(r"[.\s]", "_", str(name))
+
+
+def build_column_name_map(columns: dict) -> dict:
+    """Map original column names -> sanitized column names."""
+    return {col: sanitize_column_name(col) for col in columns}
+
+def get_metadata(columns: dict, name_map: dict = None) -> dict:
     metadata = {
         "primary_key": "",
         "columns": {}
     }
     for column, col_type in columns.items():
-        metadata["columns"][column] = {}
+        key = name_map[column] if name_map else column
+        metadata["columns"][key] = {}
         if col_type["type"] in ["Categorical", "Binary"]:
-            metadata["columns"][column]["sdtype"] = "categorical"
+            metadata["columns"][key]["sdtype"] = "categorical"
         else:
-            metadata["columns"][column]["sdtype"] = "numerical"
+            metadata["columns"][key]["sdtype"] = "numerical"
     return metadata
+
+def _renamed_copy(df: pd.DataFrame, name_map: dict) -> pd.DataFrame:
+    """Return a *new* dataframe with sanitized column names, leaving the original untouched."""
+    return df.rename(columns=name_map)
 
 def calculate_fidelity_metrics(
         df_train: pd.DataFrame,
@@ -27,18 +42,23 @@ def calculate_fidelity_metrics(
     """
     Calculate fidelity metrics to compare the original and generated datasets.
 
-    Args:
-        df_train (pd.DataFrame): The original train dataset.
-        df_generated (pd.DataFrame): The generated dataset.
-
-    Returns:
-        dict: A dictionary containing the calculated metrics.
+    Column names with problematic characters (e.g. '.') are sanitized internally;
+    the input dataframes are never mutated.
     """
     metrics = {}
+
+    # Build a mapping original -> sanitized, and work on renamed copies only
+    name_map = build_column_name_map(columns)
+    df_train = _renamed_copy(df_train, name_map)
+    df_generated = _renamed_copy(df_generated, name_map)
+    categorical_cols = [name_map[c] for c in categorical_cols]
+    columns = {name_map[col]: col_type for col, col_type in columns.items()}
 
     numerical_cols = [
         col for col, col_type in columns.items() if col_type["type"] not in ["Categorical", "Binary"]
     ]
+
+
 
     columns_list = list(columns.keys())
 
@@ -75,8 +95,10 @@ def calculate_fidelity_metrics(
         for j in range(i+1, len(columns_list)):
             col1 = columns_list[i]
             col2 = columns_list[j]
+            pair_continuous_cols = [c for c in (col1, col2) if c in numerical_cols]
             metrics["contingency_similarity"][f"{col1}_{col2}"] = ContingencySimilarity.compute(
-                df_train[[col1, col2]], df_generated[[col1, col2]]
+                df_train[[col1, col2]], df_generated[[col1, col2]],
+                continuous_column_names=pair_continuous_cols
             )
     metrics["contingency_similarity"]["mean"] = np.mean(list(metrics["contingency_similarity"].values()))
 
@@ -88,7 +110,7 @@ def calculate_fidelity_metrics(
         )
     metrics["range_coverage"]["mean"] = np.mean(list(metrics["range_coverage"].values()))
 
-    # Statistic Similarity
+    # Statistic Similarity (Compares mean only)
     metrics["statistic_similarity"] = {}
     for col in numerical_cols:
         metrics["statistic_similarity"][f"{col}"] = StatisticSimilarity.compute(
@@ -101,30 +123,18 @@ def calculate_fidelity_metrics(
 def calculate_privacy_metrics(
         df_train: pd.DataFrame,
         df_generated: pd.DataFrame,
-        df_test: pd.DataFrame,
         columns: dict
     ) -> dict:
     """
     Calculate privacy metrics to compare the original and generated datasets.
-
-    Args:
-        df_original (pd.DataFrame): The original dataset.
-        df_generated (pd.DataFrame): The generated dataset.
-
-    Returns:
-        dict: A dictionary containing the calculated metrics.
     """
     metrics = {}
 
-    metadata = get_metadata(columns)
+    name_map = build_column_name_map(columns)
+    df_train = _renamed_copy(df_train, name_map)
+    df_generated = _renamed_copy(df_generated, name_map)
 
-    # Overfitting Protection Score
-    metrics["overfitting_protection_score"] = DCROverfittingProtection.compute(
-        df_train,
-        df_generated,
-        df_test,
-        metadata
-    )
+    metadata = get_metadata(columns, name_map)
 
     # Novelty Score
     metrics["novelty_score"] = NewRowSynthesis.compute(df_train, df_generated, metadata)
