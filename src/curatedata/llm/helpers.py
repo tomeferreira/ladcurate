@@ -15,7 +15,7 @@ def search_pattern_helper(pattern, dataset):
         if feature_values is None:
             mask &= dataset[feature_name].isna()
         elif isinstance(feature_values, list):
-            mask &= dataset[feature_name].isin(feature_values)
+            mask &= (dataset[feature_name].isin(feature_values) | dataset[feature_name].astype(str).isin([str(v) for v in feature_values]) | dataset[feature_name].astype(str).isin([str(int(v)) for v in feature_values]) | dataset[feature_name].astype(str).isin([str(float(v)) for v in feature_values]))
         elif isinstance(feature_values, dict) \
             and "min" in feature_values and "max" in feature_values:
             mask = mask & (
@@ -23,7 +23,7 @@ def search_pattern_helper(pattern, dataset):
                     (dataset[feature_name] <= feature_values["max"] + eps)
                 )
         else:
-            mask &= dataset[feature_name].eq(feature_values)
+            mask &= (dataset[feature_name].eq(feature_values) | (dataset[feature_name].astype(str) == str(int(feature_values))) | (dataset[feature_name].astype(str) == str(float(feature_values))))
         mask &= mask.fillna(False)
 
     return mask
