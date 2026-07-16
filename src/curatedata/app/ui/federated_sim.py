@@ -1216,10 +1216,10 @@ def show_federated_sim():
             show_notifications(node)
 
     else:
-        log.info("[UI] Displaying Simulated Federated Learning interface.")
+        log.info("[UI] Displaying Simulated Distributed Learning interface.")
 
         st.markdown(
-            "<h1 style='text-align:center;'>Simulated Federated Learning</h1>",
+            "<h1 style='text-align:center;'>Simulated Distributed Learning</h1>",
             unsafe_allow_html=True
         )
         st.markdown(
@@ -1551,11 +1551,19 @@ def show_federated_sim():
                     columns = st.session_state.central_node.state.get("columns", []).copy()
                     for col in columns:
                         with st.expander(f"Feature: {col['name']}", expanded=False):
-                            col["name"] = st.text_input(
-                                "Feature Name",
-                                value=col["name"],
-                                key=f"feature_name_{col['id']}"
-                            )
+                            col1, col2 = st.columns([0.7, 0.3])
+                            with col1:
+                                col["name"] = st.text_input(
+                                    "Feature Name",
+                                    value=col["name"],
+                                    key=f"feature_name_{col['id']}"
+                                )
+                            with col2:
+                                st.write("")
+                                st.write("")
+                                if st.button("Remove Feature", type='secondary', width="stretch", key=f"remove_feature_{col['id']}"):
+                                    st.session_state.central_node.state["columns"].remove(col)
+                                    st.rerun()
                             col["type"] = st.selectbox(
                                 "Feature Type",
                                 ["Categorical", "Binary", "Continuous Real", "Continuous Integer"],
@@ -1579,6 +1587,17 @@ def show_federated_sim():
                                                 "category1-description1, category2-...",
                                     key=f"feature_cats_{col['id']}"
                                 )
+                    if st.button("Add Feature", type='secondary', width="stretch"):
+                        st.session_state.central_node.state["columns"].append(
+                            {
+                                "name": f"Feature {max([col["id"] for col in st.session_state.central_node.state["columns"]]+[-1]) + 1}",
+                                "type": "Categorical",
+                                "description": "",
+                                "categories": "",
+                                "id": max([col["id"] for col in st.session_state.central_node.state["columns"]]+[-1]) + 1
+                            }
+                        )
+                        st.rerun()
 
                 if st.button("Save Changes", type="primary", width="stretch"):
                     st.session_state.central_node.state["dataset_name"] = dataset_name_temp
