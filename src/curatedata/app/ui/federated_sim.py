@@ -1132,9 +1132,9 @@ def show_federated_sim():
             else:
                 st.session_state.page = None
 
-            if "changed" in node.state and node.state["changed"]:
+            if "logger" in node.state and node.state["logger"].dataset_version > 1:
                 st.button(
-                    "Reset Dataset",
+                    "Rolback Dataset",
                     on_click=lambda n=node: reset_dataset(state=n.state),
                     width="stretch",
                     type="secondary"

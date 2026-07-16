@@ -70,7 +70,10 @@ def handle_dataset_rollback(version_num: int, state = st.session_state):
     )
     state["sensitive_report"] = sensitive_report.get_description()
     #####
-    state["problems_report"] = state["logger"].load_problems_report_version(version_num)
+    try:
+        state["problems_report"] = state["logger"].load_problems_report_version(version_num)
+    except Exception as e:
+        log.warning("[Dataset Rollback] Could not load problems report for version %d: %s", version_num, str(e))
     auto_fill_card_json(state)
     log.info("[Dataset Rollback] Rolled back to previous dataset version. State updated.")
     st.rerun()
@@ -165,8 +168,8 @@ def reset_dataset(state = st.session_state):
             operation = "Dataset Reset",
             reason = "User Triggered"
         )
-    # Por agora fica sempre para o 1º, depois posso alterar
-    handle_dataset_rollback(1,state)
+    state["logger"].dataset_version -= 1
+    handle_dataset_rollback(state["logger"].dataset_version,state)
 
 @typechecked
 def upload_dataset(
