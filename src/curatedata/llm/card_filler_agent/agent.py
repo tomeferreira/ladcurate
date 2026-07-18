@@ -110,7 +110,7 @@ def run_session_streamlit(
 
         except (ValidationError, json.JSONDecodeError) as e:
             n_try += 1
-            if n_try > 100:
+            if n_try > 50:
                 return f"(agent failed after {n_try} attempts)", messages
 
             last_agent_msg = result["messages"][-1]

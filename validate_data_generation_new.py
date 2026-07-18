@@ -934,6 +934,13 @@ def print_latex_tables(metric_results: dict) -> None:
         metric_results, "privacy_metrics", "Privacy Metrics", "privacy_metrics"
     )
 
+DATASET_TITLES = {
+    "heart": "Heart Disease",
+    "bccoimbra": "Breast Cancer Coimbra",
+    "titanic": "Titanic",
+    "mean": "Average",
+}
+
 def plot_fidelity_radar(metric_results, model, save_path=None):
     models = {
         "openai/gpt-oss-120b": "gpt-oss-120b",
@@ -954,6 +961,7 @@ def plot_fidelity_radar(metric_results, model, save_path=None):
     stats_modes = ["with_stats", "no_stats"]
     keys = {"with_stats": "mean_metrics_with_stats", "no_stats": "mean_metrics_no_stats"}
     datasets = list(metric_results[model].keys())
+    datasets = [d for d in datasets if d.lower() != "mean"]
 
     sample_key = keys[stats_modes[0]]
     fidelity_metrics = list(next(iter(metric_results[model].values()))[sample_key]["fidelity_metrics"].keys())
@@ -992,7 +1000,8 @@ def plot_fidelity_radar(metric_results, model, save_path=None):
         ax.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
         ax.set_rlabel_position(180)
         ax.tick_params(axis="y", labelsize=7)
-        ax.set_title(dataset, fontsize=13, pad=14)
+        dataset_title = DATASET_TITLES.get(dataset, dataset)
+        ax.set_title(dataset_title, fontsize=13, pad=14)
 
         for angle, label in zip(angles[:-1], fidelity_labels):
             ha = "left" if 0 <= angle < np.pi / 2 or 3 * np.pi / 2 < angle <= 2 * np.pi else \
@@ -1014,13 +1023,688 @@ def plot_fidelity_radar(metric_results, model, save_path=None):
         fig.savefig(save_path, dpi=200, bbox_inches="tight")
     return fig
 
-if __name__ == "__main__":
-    for dataset in DATASETS.keys():
-        if dataset != "diabetes":
-            validate_data_generation(
-                dataset_name=dataset,
-                n_splits=10
+def plot_fidelity_radar_models(metric_results, save_path=None):
+    """
+    2x2 grid of radar charts, one panel per model, each showing that
+    model's fidelity metrics averaged across all its datasets (mean of
+    means; an "average"/"Average" dataset entry is used directly if
+    present, otherwise it's computed here).
+    """
+    models_labels = {
+        "openai/gpt-oss-120b": "gpt-oss-120b",
+        "mistralai/ministral-14b-2512": "Ministral 3 14B 2512",
+        "deepseek/deepseek-v4-pro": "DeepSeek v4 Pro",
+        "anthropic/claude-haiku-4.5": "Claude Haiku 4.5",
+    }
+    metrics = {
+        "ks": "KSComplement",
+        "tv_complement": "TVComplement",
+        "correlation_similarity": "CorrelationSimilarity",
+        "contingency_similarity": "ContingencySimilarity",
+        "range_coverage": "RangeCoverage",
+        "statistic_similarity": "StatisticSimilarity",
+    }
+    colors = {"with_stats": "tab:blue", "no_stats": "tab:red"}
+ 
+    stats_modes = ["with_stats", "no_stats"]
+    keys = {"with_stats": "mean_metrics_with_stats", "no_stats": "mean_metrics_no_stats"}
+ 
+    models = list(metric_results.keys())
+ 
+    sample_model = models[0]
+    sample_key = keys[stats_modes[0]]
+    fidelity_metrics = list(
+        next(iter(metric_results[sample_model].values()))[sample_key]["fidelity_metrics"].keys()
+    )
+    fidelity_labels = [metrics.get(m, m) for m in fidelity_metrics]
+ 
+    n = len(fidelity_metrics)
+    angles = np.linspace(0, 2 * np.pi, n, endpoint=False).tolist()
+    angles += angles[:1]
+ 
+    def get_values(model, stats_mode):
+        key = keys[stats_mode]
+        avg_keys_present = [d for d in metric_results[model].keys() if d.lower() == "average"]
+        if avg_keys_present:
+            metrics_dict = metric_results[model][avg_keys_present[0]][key]["fidelity_metrics"]
+            values = [
+                metrics_dict[m]["mean"] if metrics_dict[m]["mean"] is not None else np.nan
+                for m in fidelity_metrics
+            ]
+        else:
+            datasets = [d for d in metric_results[model].keys() if d.lower() != "average"]
+            per_dataset = []
+            for dataset in datasets:
+                metrics_dict = metric_results[model][dataset][key]["fidelity_metrics"]
+                per_dataset.append([
+                    metrics_dict[m]["mean"] if metrics_dict[m]["mean"] is not None else np.nan
+                    for m in fidelity_metrics
+                ])
+            values = list(np.nanmean(np.array(per_dataset), axis=0))
+        return values
+ 
+    fig, axes = plt.subplots(2, 2, figsize=(12, 11), subplot_kw=dict(polar=True))
+    axes = axes.flatten()
+ 
+    for ax, model in zip(axes, models):
+        model_label = models_labels.get(model, model)
+ 
+        for stats_mode in stats_modes:
+            values = get_values(model, stats_mode)
+            values = values + values[:1]
+            ax.plot(
+                angles, values,
+                linewidth=2,
+                marker="o", markersize=4,
+                label=stats_mode.replace("_", " "),
+                color=colors[stats_mode],
             )
+            ax.fill(angles, values, alpha=0.1, color=colors[stats_mode])
+ 
+        ax.set_xticks(angles[:-1])
+        ax.set_xticklabels([])
+        ax.set_ylim(0, 1.0)
+        ax.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
+        ax.set_rlabel_position(180)
+        ax.tick_params(axis="y", labelsize=7)
+        ax.set_title(model_label, fontsize=13, pad=14)
+ 
+        for angle, label in zip(angles[:-1], fidelity_labels):
+            ha = "left" if 0 <= angle < np.pi / 2 or 3 * np.pi / 2 < angle <= 2 * np.pi else \
+                 "right" if np.pi / 2 < angle < 3 * np.pi / 2 else "center"
+            ax.text(
+                angle, 1.08, label,
+                fontsize=9, ha=ha, va="center",
+            )
+ 
+    for ax in axes[len(models):]:
+        ax.axis("off")
+ 
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 0.95), fontsize=11)
+    fig.suptitle("Fidelity metrics by model (averaged across datasets)", fontsize=16, y=0.98)
+ 
+    fig.subplots_adjust(wspace=0.8, hspace=0.15, top=0.88)
+    if save_path:
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+    return fig
+
+
+def _mean_std(value):
+    """Extract (mean, std) from a {'mean': ..., 'std': ...} leaf."""
+    return float(value["mean"]), float(value["std"])
+
+def _get_classifiers_and_metrics(model_results, model, dataset):
+    perf = model_results[model][dataset]["mean_metrics_with_stats"]["performance_metrics"]
+    classifiers = list(perf["baseline"].keys())
+    metrics = list(next(iter(perf["baseline"].values())).keys())
+    return classifiers, metrics
+
+CONDITIONS = ["baseline", "with_stats", "no_stats"]
+CONDITION_LABELS = {"baseline": "Baseline", "with_stats": "Synthetic (with stats)", "no_stats": "Synthetic (no stats)"}
+CONDITION_COLORS = {"baseline": "#00FF00", "with_stats": "#ff0e0e", "no_stats": "#0000FF"}
+OFFSETS = {"baseline": -0.2, "with_stats": 0.0, "no_stats": 0.2}
+METRIC_TITLES = {"accuracy": "Accuracy", "f1_score": "F1 Score", "roc_auc": "ROC AUC"}
+MODEL_TITLES = {
+        "openai/gpt-oss-120b": "gpt-oss-120b",
+        "mistralai/ministral-14b-2512": "Ministral 3 14B 2512",
+        "deepseek/deepseek-v4-pro": "DeepSeek v4 Pro",
+        "anthropic/claude-haiku-4.5": "Claude Haiku 4.5",
+    }
+
+def _condition_value(model_results, model, dataset, classifier, metric, condition):
+    """
+    Return (mean, std) for baseline / with_stats / no_stats, matching the
+    convention used elsewhere: baseline and the "no stats" synthetic value
+    both come from the mean_metrics_no_stats run; the "with stats" synthetic
+    value comes from the mean_metrics_with_stats run.
+    """
+    no_stats = model_results[model][dataset]["mean_metrics_no_stats"]["performance_metrics"]
+    with_stats = model_results[model][dataset]["mean_metrics_with_stats"]["performance_metrics"]
+ 
+    if condition == "baseline":
+        return _mean_std(no_stats["baseline"][classifier][metric])
+    elif condition == "no_stats":
+        return _mean_std(no_stats["synthetic"][classifier][metric])
+    elif condition == "with_stats":
+        return _mean_std(with_stats["synthetic"][classifier][metric])
+    raise ValueError(condition)
+
+def plot_dataset_breakdown(model_results, model, exclude_datasets=("mean"), save_path=None):
+    datasets = [d for d in model_results[model].keys() if d not in exclude_datasets]
+    classifiers, metrics = _get_classifiers_and_metrics(model_results, model, datasets[0])
+ 
+    fig, axes = plt.subplots(
+        len(classifiers), len(metrics), figsize=(4.2 * len(metrics), 3.0 * len(classifiers)),
+        sharex=True, sharey="row", squeeze=False,
+    )
+ 
+    for row, classifier in enumerate(classifiers):
+        for col, metric in enumerate(metrics):
+            ax = axes[row, col]
+            for x, dataset in enumerate(datasets):
+                for condition in CONDITIONS:
+                    mean, std = _condition_value(model_results, model, dataset, classifier, metric, condition)
+                    ax.errorbar(
+                        x + OFFSETS[condition], mean, yerr=std,
+                        fmt="o", color=CONDITION_COLORS[condition], capsize=3, markersize=5,
+                    )
+            ax.set_xticks(range(len(datasets)))
+            if row == len(classifiers) - 1:
+                dataset_labels = [DATASET_TITLES.get(d, d) for d in datasets]
+                ax.set_xticklabels(dataset_labels, rotation=30, ha="right", fontsize=8)
+            else:
+                ax.set_xticklabels([])
+            ax.set_ylim(0, 1)
+            ax.grid(axis="y", linestyle=":", alpha=0.5)
+            if col == 0:
+                ax.set_ylabel(classifier, fontsize=10, fontweight="bold")
+            if row == 0:
+                ax.set_title(METRIC_TITLES.get(metric, metric), fontsize=11, fontweight="bold")
+ 
+    handles = [
+        plt.Line2D([0], [0], marker="o", color="w", markerfacecolor=CONDITION_COLORS[c], markersize=7,
+                   label=CONDITION_LABELS[c])
+        for c in CONDITIONS
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.02), fontsize=9)
+    model_name = MODEL_TITLES.get(model, model)
+    fig.suptitle(f"{model_name} — performance by classifier, metric, and dataset (mean $\\pm$ std)", fontsize=13, y=1.02)
+    fig.tight_layout()
+    if save_path:
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+    return fig
+
+def plot_model_comparison(model_results, save_path=None):
+    models = list(model_results.keys())
+    first_model = models[0]
+
+    avg_keys_present = [k for k in model_results[first_model].keys() if k.lower() == "average"]
+    has_average_key = len(avg_keys_present) > 0
+
+    if has_average_key:
+        avg_key = avg_keys_present[0]
+        classifiers, metrics = _get_classifiers_and_metrics(model_results, first_model, avg_key)
+    else:
+        real_datasets = list(model_results[first_model].keys())
+        classifiers, metrics = _get_classifiers_and_metrics(model_results, first_model, real_datasets[0])
+
+    def get_value(model, classifier, metric, condition):
+        if has_average_key:
+            avg_key_this_model = next(k for k in model_results[model].keys() if k.lower() == "average")
+            return _condition_value(model_results, model, avg_key_this_model, classifier, metric, condition)
+        else:
+            real_datasets = [d for d in model_results[model].keys() if d.lower() != "average"]
+            means, stds = [], []
+            for dataset in real_datasets:
+                m, s = _condition_value(model_results, model, dataset, classifier, metric, condition)
+                means.append(m)
+                stds.append(s)
+            return float(np.mean(means)), float(np.mean(stds))
+
+    fig, axes = plt.subplots(
+        len(classifiers), len(metrics), figsize=(4.4 * len(metrics), 3.0 * len(classifiers)),
+        sharex=True, sharey="row", squeeze=False,
+    )
+
+    SYNTH_CONDITIONS = ["with_stats", "no_stats"]
+    SYNTH_OFFSETS = {"with_stats": -0.12, "no_stats": 0.12}
+
+    for row, classifier in enumerate(classifiers):
+        for col, metric in enumerate(metrics):
+            ax = axes[row, col]
+
+            # baseline: single reference line + shaded std band (assumed model-independent;
+            # taken from the first model, since it doesn't depend on the generative model)
+            baseline_mean, baseline_std = get_value(first_model, classifier, metric, "baseline")
+            ax.axhline(baseline_mean, color=CONDITION_COLORS["baseline"], linestyle="--", linewidth=1.5, zorder=1)
+            ax.axhspan(baseline_mean - baseline_std, baseline_mean + baseline_std,
+                       color=CONDITION_COLORS["baseline"], alpha=0.15, zorder=0)
+ 
+            for x, model in enumerate(models):
+                for condition in SYNTH_CONDITIONS:
+                    mean, std = get_value(model, classifier, metric, condition)
+                    ax.errorbar(
+                        x + SYNTH_OFFSETS[condition], mean, yerr=std,
+                        fmt="o", color=CONDITION_COLORS[condition], capsize=3, markersize=5, zorder=2,
+                    )
+            ax.set_xticks(range(len(models)))
+            if row == len(classifiers) - 1:
+                model_labels = [MODEL_TITLES.get(m, m) for m in models]
+                ax.set_xticklabels(model_labels, rotation=30, ha="right", fontsize=8)
+            else:
+                ax.set_xticklabels([])
+            ax.set_ylim(0, 1)
+            ax.grid(axis="y", linestyle=":", alpha=0.5)
+            if col == 0:
+                ax.set_ylabel(classifier, fontsize=10, fontweight="bold")
+            if row == 0:
+                ax.set_title(METRIC_TITLES.get(metric, metric), fontsize=11, fontweight="bold")
+ 
+    handles = [
+        plt.Line2D([0], [0], color=CONDITION_COLORS["baseline"], linestyle="--", linewidth=1.5,
+                   label=CONDITION_LABELS["baseline"] + " (real data)"),
+    ] + [
+        plt.Line2D([0], [0], marker="o", color="w", markerfacecolor=CONDITION_COLORS[c], markersize=7,
+                   label=CONDITION_LABELS[c])
+        for c in SYNTH_CONDITIONS
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.02), fontsize=9)
+    fig.suptitle("Performance by classifier and metric, averaged across datasets (mean $\\pm$ std)", fontsize=13, y=1.02)
+    fig.tight_layout()
+    if save_path:
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+    return fig
+
+def _scalar(x):
+    return x[0] if isinstance(x, (list, tuple, np.ndarray)) else x
+
+
+def _build_gap_matrix(metric_results, model, datasets=None, metrics=None):
+    """Build the gap (synthetic - baseline) matrix and axis metadata for one model.
+
+    This is the same extraction logic as the original single-model function,
+    just factored out so it can be reused per-panel.
+    """
+    if datasets is None:
+        datasets = list(metric_results[model].keys())
+    stats_modes = ["with_stats", "no_stats"]
+    stats_labels = {"with_stats": "With Stats", "no_stats": "No Stats"}
+
+    def key_for(stats_mode):
+        return "mean_metrics_with_stats" if stats_mode == "with_stats" else "mean_metrics_no_stats"
+
+    # classifiers/metrics taken from the first dataset (assumed consistent across datasets)
+    first_dataset = datasets[0]
+    perf_first = metric_results[model][first_dataset][key_for("with_stats")]["performance_metrics"]
+    classifiers = list(perf_first["baseline"].keys())
+    if metrics is None:
+        metrics = list(next(iter(perf_first["baseline"].values())).keys())
+
+    n_rows = len(classifiers) * len(metrics)
+    n_cols = len(datasets) * len(stats_modes)
+
+    gap_matrix = np.full((n_rows, n_cols), np.nan)
+    row_labels, col_labels = [], []
+    row_group_bounds, col_group_bounds = [], []  # (label, first_idx, last_idx)
+
+    col = 0
+    for dataset in datasets:
+        col_start = col
+        for stats_mode in stats_modes:
+            col_labels.append(stats_labels[stats_mode])
+            col += 1
+        col_group_bounds.append((dataset, col_start, col - 1))
+
+    row = 0
+    for classifier in classifiers:
+        row_start = row
+        for metric in metrics:
+            col = 0
+            for dataset in datasets:
+                for stats_mode in stats_modes:
+                    perf = metric_results[model][dataset][key_for(stats_mode)]["performance_metrics"]
+                    baseline_val = _scalar(perf["baseline"][classifier][metric]["mean"])
+                    synth_val = _scalar(perf["synthetic"][classifier][metric]["mean"])
+                    gap_matrix[row, col] = synth_val - baseline_val
+                    col += 1
+            row_labels.append(metric)
+            row += 1
+        row_group_bounds.append((classifier, row_start, row - 1))
+
+    return dict(
+        gap_matrix=gap_matrix,
+        row_labels=row_labels,
+        col_labels=col_labels,
+        row_group_bounds=row_group_bounds,
+        col_group_bounds=col_group_bounds,
+    )
+
+
+def plot_performance_heatmaps_by_model(
+    metric_results,
+    models=None,
+    metrics=None,
+    datasets=None,
+    save_path=None,
+    wspace=0.15,
+    show_row_labels_on="first",  # "first" -> only leftmost panel gets y-axis labels, "all" -> every panel
+):
+    """One synthetic-vs-baseline gap heatmap per model, drawn as panels in a
+    single row with a small gap between them.
+
+    Per-panel layout (identical to the single-model version):
+      - y-axis: metrics, bracketed into bold classifier groups (multirow-style)
+      - x-axis: datasets as bold column groups, each split into
+        "With Stats" / "No Stats" sub-columns
+
+    All panels share one color scale (and one colorbar) so gaps are
+    comparable across models.
+
+    Parameters
+    ----------
+    metric_results : dict
+        Same nested structure as before: metric_results[model][dataset][...]
+    models : list[str], optional
+        Which models to plot, and in what order. Defaults to all keys of
+        metric_results.
+    metrics : list[str], optional
+        Which metrics to include (rows within each classifier group).
+        Defaults to all metrics found for the first classifier/dataset.
+    save_path : str, optional
+        If given, the figure is saved here.
+    wspace : float
+        Horizontal spacing between panels (small gap, not full subplot spacing).
+    show_row_labels_on : {"first", "all"}
+        Whether to draw the metric/classifier labels on every panel or just
+        the leftmost one (saves horizontal space when classifiers/metrics
+        are the same across models).
+    """
+    if models is None:
+        models = list(metric_results.keys())
+
+    panels = {model: _build_gap_matrix(metric_results, model, datasets, metrics) for model in models}
+
+    # Shared color scale across all models so panels are directly comparable.
+    vmax = max(np.nanmax(np.abs(p["gap_matrix"])) for p in panels.values())
+
+    n_cols_per_panel = [p["gap_matrix"].shape[1] for p in panels.values()]
+    n_rows = max(p["gap_matrix"].shape[0] for p in panels.values())
+
+    fig_width = sum(1.0 * nc + 1.2 for nc in n_cols_per_panel) + 1.5
+    fig_height = 0.5 * n_rows + 2.8
+
+    fig, axes = plt.subplots(
+        1, len(models),
+        figsize=(fig_width, fig_height),
+        gridspec_kw={"width_ratios": n_cols_per_panel, "wspace": wspace},
+        squeeze=False,
+    )
+    axes = axes[0]
+
+    im = None
+    for panel_idx, (ax, model) in enumerate(zip(axes, models)):
+        p = panels[model]
+        gap_matrix = p["gap_matrix"]
+        n_r, n_c = gap_matrix.shape
+
+        im = ax.imshow(gap_matrix, cmap="RdBu", vmin=-vmax, vmax=vmax, aspect="auto")
+
+        ax.set_xticks(range(n_c))
+        ax.set_xticklabels(p["col_labels"], rotation=45, ha="right", fontsize=8)
+
+        show_labels = show_row_labels_on == "all" or panel_idx == 0
+        ax.set_yticks(range(n_r))
+        ax.set_yticklabels(p["row_labels"] if show_labels else [])
+
+        for i in range(n_r):
+            for j in range(n_c):
+                val = gap_matrix[i, j]
+                if not np.isnan(val):
+                    ax.text(j, i, f"{val:+.3f}", ha="center", va="center", fontsize=7)
+
+        # horizontal separators between classifier row-groups
+        for _, _, last_idx in p["row_group_bounds"][:-1]:
+            ax.axhline(last_idx + 0.5, color="black", linewidth=1.2)
+
+        # vertical separators between dataset column-groups
+        for _, _, last_idx in p["col_group_bounds"][:-1]:
+            ax.axvline(last_idx + 0.5, color="black", linewidth=1.2)
+
+        # bold classifier group labels (only where labels are shown)
+        if show_labels:
+            for classifier, start, end in p["row_group_bounds"]:
+                mid = (start + end) / 2
+                ax.text(
+                    -0.35, mid, classifier, rotation=90,
+                    ha="right", va="center", fontsize=11, fontweight="bold",
+                    transform=ax.get_yaxis_transform(), clip_on=False,
+                )
+
+        # bold dataset group labels above each panel
+        if datasets is None or len(datasets) > 1:
+            for dataset, start, end in p["col_group_bounds"]:
+                mid = (start + end) / 2
+                ax.text(
+                    mid, 1.12, dataset,
+                    ha="center", va="bottom", fontsize=11, fontweight="bold",
+                    transform=ax.get_xaxis_transform(), clip_on=False,
+                )
+
+        ax.set_title(MODEL_TITLES.get(model), fontsize=12, pad=10, fontweight="bold")
+
+    # cbar = fig.colorbar(im, ax=list(axes), fraction=0.02, pad=0.02)
+    # cbar.set_label("Synthetic $-$ Baseline")
+
+    # reserve room on the right edge for the colorbar
+    fig.subplots_adjust(
+        left=0.15 if show_row_labels_on == "first" else 0.05,
+        top=0.82,
+        right=0.90,
+    )
+
+    # manually placed colorbar axes: [left, bottom, width, height] in figure fraction coords
+    cbar_ax = fig.add_axes([0.92, 0.25, 0.015, 0.5])
+    cbar = fig.colorbar(im, cax=cbar_ax)
+    cbar.set_label("Synthetic $-$ Baseline")
+
+    if save_path:
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+
+    return fig
+
+def get_mean_stats_improvement(metric_results, metric, dataset):
+    all_improvements = []
+    for model in metric_results.keys():
+        perf_no = metric_results[model][dataset]["mean_metrics_no_stats"]["performance_metrics"]
+        perf_with = metric_results[model][dataset]["mean_metrics_with_stats"]["performance_metrics"]
+        classifiers = list(perf_no["baseline"].keys())
+        for classifier in classifiers:
+            synth_with_val = perf_with["synthetic"][classifier][metric]["mean"]
+            synth_no_val = perf_no["synthetic"][classifier][metric]["mean"]
+            all_improvements.append(synth_with_val - synth_no_val)
+    return np.mean(all_improvements)
+
+def get_mean_difference_to_baseline(metric_results, metric, dataset, models = None, with_stats = True):
+    """
+    Compute the mean difference in performance metrics between synthetic data
+    (with stats) and baseline data, for a given model and dataset.
+    """
+    differences = []
+    if models is None:
+        models = list(metric_results.keys())
+    for model in models:
+        baseline = metric_results[model][dataset]["mean_metrics_no_stats"]["performance_metrics"]
+        if with_stats:
+            synth_perf = metric_results[model][dataset]["mean_metrics_with_stats"]["performance_metrics"]
+        else:
+            synth_perf = metric_results[model][dataset]["mean_metrics_no_stats"]["performance_metrics"]
+
+        classifiers = list(baseline["baseline"].keys())
+
+        for classifier in classifiers:
+            baseline_val = baseline["baseline"][classifier][metric]["mean"]
+            synth_with_val = synth_perf["synthetic"][classifier][metric]["mean"]
+            difference = synth_with_val - baseline_val
+            differences.append(difference)
+
+    mean_difference = np.mean(differences)
+    return mean_difference
+
+def plot_fidelity_bars(metric_results, dataset, save_path=None):
+    models = {
+        "openai/gpt-oss-120b": "gpt-oss-120b",
+        "mistralai/ministral-14b-2512": "Ministral 3 14B 2512",
+        "deepseek/deepseek-v4-pro": "DeepSeek v4 Pro",
+        "anthropic/claude-haiku-4.5": "Claude Haiku 4.5",
+    }
+    metrics = {
+        "ks": "KSComplement",
+        "tv_complement": "TVComplement",
+        "correlation_similarity": "CorrelationSimilarity",
+        "contingency_similarity": "ContingencySimilarity",
+        "range_coverage": "RangeCoverage",
+        "statistic_similarity": "StatisticSimilarity",
+    }
+    colors = {"with_stats": "tab:blue", "no_stats": "tab:red"}
+ 
+    stats_modes = ["with_stats", "no_stats"]
+    keys = {"with_stats": "mean_metrics_with_stats", "no_stats": "mean_metrics_no_stats"}
+ 
+    bar_height = 0.35
+ 
+    fig, axes = plt.subplots(2, 2, figsize=(12, 10))
+    axes = axes.flatten()
+ 
+    for ax, model in zip(axes, models.keys()):
+        model_label = models.get(model, model)
+ 
+        sample_key = keys[stats_modes[0]]
+        fidelity_metrics = list(metric_results[model][dataset][sample_key]["fidelity_metrics"].keys())
+        fidelity_labels = [metrics.get(m, m) for m in fidelity_metrics]
+ 
+        n = len(fidelity_metrics)
+        y_pos = np.arange(n)
+ 
+        for i, stats_mode in enumerate(stats_modes):
+            key = keys[stats_mode]
+            metrics_dict = metric_results[model][dataset][key]["fidelity_metrics"]
+            values = [
+                metrics_dict[m]["mean"] if metrics_dict[m]["mean"] is not None else np.nan
+                for m in fidelity_metrics
+            ]
+            # center the pair of bars on each y-tick
+            offset = (i - (len(stats_modes) - 1) / 2) * bar_height
+            bars = ax.barh(
+                y_pos + offset, values,
+                height=bar_height,
+                label=stats_mode.replace("_", " "),
+                color=colors[stats_mode],
+            )
+ 
+            for bar, val in zip(bars, values):
+                if np.isnan(val):
+                    continue
+                ax.text(
+                    bar.get_width() - 0.02, bar.get_y() + bar.get_height() / 2,
+                    f"{val:.2f}",
+                    ha="right", va="center", fontsize=7.5, color="white", fontweight="bold",
+                )
+ 
+        ax.set_yticks(y_pos)
+        ax.set_yticklabels(fidelity_labels, fontsize=9)
+        ax.invert_yaxis()  # first metric at top
+        ax.set_xlim(0, 1.0)
+        ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
+        ax.tick_params(axis="x", labelsize=8)
+        ax.grid(axis="x", alpha=0.3)
+        ax.set_title(model_label, fontsize=13, pad=10)
+ 
+    for ax in axes[len(models):]:
+        ax.axis("off")
+ 
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 0.97), fontsize=11)
+ 
+    # dataset_title = DATASET_TITLES.get(dataset, dataset)
+    # fig.suptitle(f"{dataset_title} \u2014 fidelity metrics", fontsize=15, y=1.02)
+ 
+    fig.subplots_adjust(wspace=0.4, hspace=0.3, top=0.88)
+    if save_path:
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+    return fig
+
+def plot_fidelity_bars_by_dataset(metric_results, model, save_path=None):
+    models = {
+        "openai/gpt-oss-120b": "gpt-oss-120b",
+        "mistralai/ministral-14b-2512": "Ministral 3 14B 2512",
+        "deepseek/deepseek-v4-pro": "DeepSeek v4 Pro",
+        "anthropic/claude-haiku-4.5": "Claude Haiku 4.5",
+    }
+    metrics = {
+        "ks": "KSComplement",
+        "tv_complement": "TVComplement",
+        "correlation_similarity": "CorrelationSimilarity",
+        "contingency_similarity": "ContingencySimilarity",
+        "range_coverage": "RangeCoverage",
+        "statistic_similarity": "StatisticSimilarity",
+    }
+    colors = {"with_stats": "tab:blue", "no_stats": "tab:red"}
+ 
+    stats_modes = ["with_stats", "no_stats"]
+    keys = {"with_stats": "mean_metrics_with_stats", "no_stats": "mean_metrics_no_stats"}
+ 
+    bar_height = 0.35
+ 
+    datasets = list(metric_results[model].keys())
+    datasets = [d for d in datasets if d.lower() != "mean"]
+    fig, axes = plt.subplots(1, len(datasets), figsize=(5 * len(datasets), 5))
+    if len(datasets) == 1:
+        axes = [axes]
+ 
+    model_label = models.get(model, model)
+ 
+    for ax, dataset in zip(axes, datasets):
+        sample_key = keys[stats_modes[0]]
+        fidelity_metrics = list(metric_results[model][dataset][sample_key]["fidelity_metrics"].keys())
+        fidelity_labels = [metrics.get(m, m) for m in fidelity_metrics]
+ 
+        n = len(fidelity_metrics)
+        y_pos = np.arange(n)
+ 
+        for i, stats_mode in enumerate(stats_modes):
+            key = keys[stats_mode]
+            metrics_dict = metric_results[model][dataset][key]["fidelity_metrics"]
+            values = [
+                metrics_dict[m]["mean"] if metrics_dict[m]["mean"] is not None else np.nan
+                for m in fidelity_metrics
+            ]
+            # center the pair of bars on each y-tick
+            offset = (i - (len(stats_modes) - 1) / 2) * bar_height
+            bars = ax.barh(
+                y_pos + offset, values,
+                height=bar_height,
+                label=stats_mode.replace("_", " "),
+                color=colors[stats_mode],
+            )
+ 
+            for bar, val in zip(bars, values):
+                if np.isnan(val):
+                    continue
+                ax.text(
+                    bar.get_width() - 0.02, bar.get_y() + bar.get_height() / 2,
+                    f"{val:.2f}",
+                    ha="right", va="center", fontsize=7.5, color="white", fontweight="bold",
+                )
+ 
+        ax.set_yticks(y_pos)
+        ax.set_yticklabels(fidelity_labels, fontsize=9)
+        ax.invert_yaxis()  # first metric at top
+        ax.set_xlim(0, 1.0)
+        ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
+        ax.tick_params(axis="x", labelsize=8)
+        ax.grid(axis="x", alpha=0.3)
+        dataset_title = DATASET_TITLES.get(dataset, dataset)
+        ax.set_title(dataset_title, fontsize=13, pad=10)
+ 
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.0), fontsize=11)
+ 
+    # fig.suptitle(f"{model_label} \u2014 fidelity metrics", fontsize=15, y=1.1)
+ 
+    fig.subplots_adjust(wspace=0.5, top=0.8)
+    if save_path:
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+    return fig
+
+
+if __name__ == "__main__":
+    # for dataset in DATASETS.keys():
+    #     if dataset != "diabetes":
+    #         validate_data_generation(
+    #             dataset_name=dataset,
+    #             n_splits=10
+    #         )
 
     metric_results = {}
 
@@ -1036,9 +1720,47 @@ if __name__ == "__main__":
                     verbose=False
                 )
         metric_results[model]["mean"] = get_overall_mean_metrics(metric_results[model])
-    print(json.dumps(metric_results, indent=4))
+    # print(json.dumps(metric_results, indent=4))
+
+    # plot_performance_heatmaps_by_model(metric_results, datasets=["mean"], save_path="new_generation_validation\\performance_gap_heatmaps.png", show_row_labels_on="first")
+    print(get_mean_stats_improvement(metric_results, metric="accuracy", dataset="mean"))
+    print(get_mean_stats_improvement(metric_results, metric="f1_score", dataset="mean"))
+    print(get_mean_stats_improvement(metric_results, metric="roc_auc", dataset="mean"))
+
+    print("Differences to baseline (synthetic with stats - baseline):")
+    print("With stats:")
+
+    print(get_mean_difference_to_baseline(metric_results, metric="accuracy", dataset="mean", with_stats=True))
+    print(get_mean_difference_to_baseline(metric_results, metric="f1_score", dataset="mean", with_stats=True))
+    print(get_mean_difference_to_baseline(metric_results, metric="roc_auc", dataset="mean", with_stats=True))
+
+    print("Without stats:")
+    print(get_mean_difference_to_baseline(metric_results, metric="accuracy", dataset="mean", with_stats=False))
+    print(get_mean_difference_to_baseline(metric_results, metric="f1_score", dataset="mean", with_stats=False))
+    print(get_mean_difference_to_baseline(metric_results, metric="roc_auc", dataset="mean", with_stats=False))
+
+    for model in MODELS:
+        print(f"\n\nModel: {model}")
+        values = []
+        values.append(get_mean_difference_to_baseline(metric_results, models= [model], metric="accuracy", dataset="mean", with_stats=True))
+        values.append(get_mean_difference_to_baseline(metric_results, models= [model], metric="f1_score", dataset="mean", with_stats=True))
+        values.append(get_mean_difference_to_baseline(metric_results, models= [model], metric="roc_auc", dataset="mean", with_stats=True))
+
+        values.append(get_mean_difference_to_baseline(metric_results, models= [model], metric="accuracy", dataset="mean", with_stats=False))
+        values.append(get_mean_difference_to_baseline(metric_results, models= [model], metric="f1_score", dataset="mean", with_stats=False))
+        values.append(get_mean_difference_to_baseline(metric_results, models= [model], metric="roc_auc", dataset="mean", with_stats=False))
+        print(values)
+        print(f"Mean with stats: {np.mean(values[:3])}")
+        print(f"Mean without stats: {np.mean(values[3:])}")
+        print(np.mean(values))
+
+    # plot_fidelity_bars(metric_results, dataset="mean", save_path="new_generation_validation\\fidelity_bars_mean.png")
 
     # print_latex_tables(metric_results)
+    # fig = plot_model_comparison(metric_results, save_path="new_generation_validation\\performance_comparison.png")
+    # fig = plot_fidelity_radar_models(metric_results, save_path="new_generation_validation\\fidelity_radar_models.png")
     # for model in MODELS:
-    #     fig = plot_fidelity_radar(metric_results, model=model, save_path=f"new_generation_validation\\fidelity_radar_{model.replace('/', '_')}.png")
+        # plot_fidelity_bars_by_dataset(metric_results, model=model, save_path=f"new_generation_validation\\fidelity_bars_{model.replace('/', '_')}.png")
+        # fig = plot_fidelity_radar(metric_results, model=model, save_path=f"new_generation_validation\\fidelity_radar_{model.replace('/', '_')}.png")
+        # fig = plot_dataset_breakdown(metric_results, model=model, save_path=f"new_generation_validation\\performance_by_dataset_{model.replace('/', '_')}.png")
         # plt.show()

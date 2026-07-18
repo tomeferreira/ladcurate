@@ -262,6 +262,8 @@ class LocalNode:
         dictionary["state"].pop("card", None)
         dictionary["state"].pop("report", None)
         dictionary["state"].pop("sensitive_report", None)
+        dictionary["state"].pop("card_filler_agent", None)
+        dictionary["state"].pop("agent_messages", None)
         dataset = dictionary["state"].get("dataset")
         dictionary["state"]["dataset"] = dataset.to_dict(orient="records") \
                                          if dataset is not None else None

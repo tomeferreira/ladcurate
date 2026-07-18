@@ -15,18 +15,20 @@ def build_column_name_map(columns: dict) -> dict:
     """Map original column names -> sanitized column names."""
     return {col: sanitize_column_name(col) for col in columns}
 
-def get_metadata(columns: dict, name_map: dict = None) -> dict:
+def get_metadata(columns):
     metadata = {
         "primary_key": "",
         "columns": {}
     }
+
     for column, col_type in columns.items():
-        key = name_map[column] if name_map else column
-        metadata["columns"][key] = {}
+        metadata["columns"][column] = {}
+
         if col_type["type"] in ["Categorical", "Binary"]:
-            metadata["columns"][key]["sdtype"] = "categorical"
+            metadata["columns"][column]["sdtype"] = "categorical"
         else:
-            metadata["columns"][key]["sdtype"] = "numerical"
+            metadata["columns"][column]["sdtype"] = "numerical"
+
     return metadata
 
 def _renamed_copy(df: pd.DataFrame, name_map: dict) -> pd.DataFrame:
@@ -51,14 +53,13 @@ def calculate_fidelity_metrics(
     name_map = build_column_name_map(columns)
     df_train = _renamed_copy(df_train, name_map)
     df_generated = _renamed_copy(df_generated, name_map)
+
     categorical_cols = [name_map[c] for c in categorical_cols]
     columns = {name_map[col]: col_type for col, col_type in columns.items()}
 
     numerical_cols = [
         col for col, col_type in columns.items() if col_type["type"] not in ["Categorical", "Binary"]
     ]
-
-
 
     columns_list = list(columns.keys())
 
@@ -76,7 +77,8 @@ def calculate_fidelity_metrics(
         metrics["tv_complement"][f"{col}"] = TVComplement.compute(
             df_train[col], df_generated[col]
         )
-    metrics["tv_complement"]["mean"] = np.mean(list(metrics["tv_complement"].values()))
+    values = list(metrics["tv_complement"].values())
+    metrics["tv_complement"]["mean"] = np.mean(values) if values else np.nan
 
     # CorrelationSimilarity
     metrics["correlation_similarity"] = {}
@@ -91,14 +93,12 @@ def calculate_fidelity_metrics(
 
     # ContingencySimilarity
     metrics["contingency_similarity"] = {}
-    for i in range(len(columns_list)):
-        for j in range(i+1, len(columns_list)):
-            col1 = columns_list[i]
-            col2 = columns_list[j]
-            pair_continuous_cols = [c for c in (col1, col2) if c in numerical_cols]
+    for i in range(len(categorical_cols)):
+        for j in range(i+1, len(categorical_cols)):
+            col1 = categorical_cols[i]
+            col2 = categorical_cols[j]
             metrics["contingency_similarity"][f"{col1}_{col2}"] = ContingencySimilarity.compute(
-                df_train[[col1, col2]], df_generated[[col1, col2]],
-                continuous_column_names=pair_continuous_cols
+                df_train[[col1, col2]], df_generated[[col1, col2]]
             )
     metrics["contingency_similarity"]["mean"] = np.mean(list(metrics["contingency_similarity"].values()))
 
@@ -133,8 +133,9 @@ def calculate_privacy_metrics(
     name_map = build_column_name_map(columns)
     df_train = _renamed_copy(df_train, name_map)
     df_generated = _renamed_copy(df_generated, name_map)
+    columns = {name_map[col]: col_type for col, col_type in columns.items()}
 
-    metadata = get_metadata(columns, name_map)
+    metadata = get_metadata(columns)
 
     # Novelty Score
     metrics["novelty_score"] = NewRowSynthesis.compute(df_train, df_generated, metadata)
