@@ -1843,6 +1843,22 @@ def show_federated_sim():
                     report = st.session_state.final_report if \
                         "final_report" in st.session_state else None
                     st.write("")
+                    # uploaded_file = st.file_uploader(
+                    #     "Upload a report file",
+                    #     type=["html"],
+                    #     key="report_file_uploader"
+                    # )
+                    # if uploaded_file is not None and st.session_state.final_report is None:
+                    #     report_content = uploaded_file.read().decode("utf-8")
+                    #     st.session_state.final_report = report_content
+                    #     print(st.session_state.final_report)
+                    #     st.session_state.pending_toast.append(
+                    #         {
+                    #             "text": "Report imported successfully.",
+                    #             "icon": "✅"
+                    #         }
+                    #     )
+                    #     st.rerun()
                     if report is not None:
                         st.download_button(
                             label="Download Report",
@@ -1851,12 +1867,10 @@ def show_federated_sim():
                             mime="text/html"
                         )
 
-                with st.spinner("Generating report..."):
+                if st.button("Generate Agent Report", type="primary", width="stretch"):
                     report = st.session_state.central_node.get_patterns_report()
                     pretty_report = _prettify_report(report)
-                    # st.markdown(pretty_report, unsafe_allow_html=True)
 
-                if st.button("Generate Agent Report", type="primary", width="stretch"):
                     st.session_state.pending_toast.append(
                         {
                             "text": "Agent report generation started. This may take a few moments.",

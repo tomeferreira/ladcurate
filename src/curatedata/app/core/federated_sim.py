@@ -537,53 +537,54 @@ class RegionalNode:
             node.state["logger"] = self.parent.state["logger"].create_node_logger(
                 node_id=f"reg_{self.id}_local_{node.id}"
             )
-            buffer = io.BytesIO()
-            node.state["dataset"].to_parquet(buffer, index=False)
-            buffer.seek(0)
-            bytes_data = buffer.getvalue()
-            node.state["logger"].set_active_dataset(
-                bytes_data,
-                node.state["card_json"]["summary"]["dataset_name"]
-            )
-            node.state["logger"].save_dataset_version(
-                df = node.state["dataset"],
-                label = "Initial Version"
-            )
-            node.state["card"] = DataCard(
-                dataset_name=node.state["card_json"]["summary"]["dataset_name"],
-                save_path=node.state["logger"].get_current_dataset_save_dir()
-            )
-            report, node.state["report_str"] = get_ydataprofiling_report_summary(
-                node.state["dataset"],
-                schema = {
-                    key: "categorical" if col["type"] in ["Categorical", "Binary"]
-                        else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
-                        else "unsupported"
-                    for key, col in node.state["columns"].items()
-                }
-            )
-            node.state["report"] = report.get_description()
-            sensitive_report, node.state["sensitive_report_str"] = get_ydataprofiling_report_summary(
-                node.state["dataset"],
-                schema = {
-                    key: "categorical" if col["type"] in ["Categorical", "Binary"]
-                        else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
-                        else "unsupported"
-                    for key, col in node.state["columns"].items()
-                },
-                sensitive=True
-            )
-            node.state["sensitive_report"] = sensitive_report.get_description()
-            node.state["logger"].log_step_json_report(
-                step = "reports",
-                report = {
-                    "report": node.state["report"].__dict__,
-                    "report_str": node.state["report_str"],
-                    "sensitive_report": node.state["sensitive_report"].__dict__,
-                    "sensitive_report_str": node.state["sensitive_report_str"]
-                }
-            )
-            node.state["is_setup"] = True
+            if node.state.get("dataset") is not None:
+                buffer = io.BytesIO()
+                node.state["dataset"].to_parquet(buffer, index=False)
+                buffer.seek(0)
+                bytes_data = buffer.getvalue()
+                node.state["logger"].set_active_dataset(
+                    bytes_data,
+                    node.state["card_json"]["summary"]["dataset_name"]
+                )
+                node.state["logger"].save_dataset_version(
+                    df = node.state["dataset"],
+                    label = "Initial Version"
+                )
+                node.state["card"] = DataCard(
+                    dataset_name=node.state["card_json"]["summary"]["dataset_name"],
+                    save_path=node.state["logger"].get_current_dataset_save_dir()
+                )
+                report, node.state["report_str"] = get_ydataprofiling_report_summary(
+                    node.state["dataset"],
+                    schema = {
+                        key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                            else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                            else "unsupported"
+                        for key, col in node.state["columns"].items()
+                    }
+                )
+                node.state["report"] = report.get_description()
+                sensitive_report, node.state["sensitive_report_str"] = get_ydataprofiling_report_summary(
+                    node.state["dataset"],
+                    schema = {
+                        key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                            else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                            else "unsupported"
+                        for key, col in node.state["columns"].items()
+                    },
+                    sensitive=True
+                )
+                node.state["sensitive_report"] = sensitive_report.get_description()
+                node.state["logger"].log_step_json_report(
+                    step = "reports",
+                    report = {
+                        "report": node.state["report"].__dict__,
+                        "report_str": node.state["report_str"],
+                        "sensitive_report": node.state["sensitive_report"].__dict__,
+                        "sensitive_report_str": node.state["sensitive_report_str"]
+                    }
+                )
+                node.state["is_setup"] = True
             self.local_nodes.append(node)
 
 class CentralNode:

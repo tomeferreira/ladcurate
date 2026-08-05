@@ -469,6 +469,18 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                                 state.context_report,
                                 pattern
                             )
+                    else:
+                        if st.button(
+                            "👁 Ignore",
+                            key=f"ignore_context_{counter}",
+                            help="Ignore this pattern",
+                            width="stretch"
+                        ):
+                            _ignore_pattern(
+                                node.state,
+                                node.state["context_report"],
+                                pattern
+                            )
                 with btn_col2:
                     if st.button(
                         "✖ Remove",

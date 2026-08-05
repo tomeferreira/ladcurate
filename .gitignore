@@ -1,9 +1,11 @@
 *.pyc
 *.log
+*.json
 .env
 save_datasets.py
 .coverage
 coverage.xml
+temp_clean_env.py
 
 /prompts/*
 */*/logs/*
