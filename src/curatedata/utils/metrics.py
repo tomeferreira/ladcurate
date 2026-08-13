@@ -4,7 +4,7 @@ import numpy as np
 from sdmetrics.single_column import KSComplement, TVComplement, RangeCoverage, StatisticSimilarity
 from sdmetrics.column_pairs import CorrelationSimilarity, ContingencySimilarity
 from sdmetrics.single_table import NewRowSynthesis
-
+from syntheval import SynthEval
 
 def sanitize_column_name(name: str) -> str:
     """Replace characters that break dict/metadata handling (like '.') with '_'."""
@@ -122,23 +122,48 @@ def calculate_fidelity_metrics(
 
 def calculate_privacy_metrics(
         df_train: pd.DataFrame,
+        df_test: pd.DataFrame,
         df_generated: pd.DataFrame,
         columns: dict
     ) -> dict:
     """
     Calculate privacy metrics to compare the original and generated datasets.
     """
+
     metrics = {}
 
     name_map = build_column_name_map(columns)
     df_train = _renamed_copy(df_train, name_map)
     df_generated = _renamed_copy(df_generated, name_map)
+    df_test = _renamed_copy(df_test, name_map)
     columns = {name_map[col]: col_type for col, col_type in columns.items()}
+    categorical_cols = [name_map[c] for c in columns if columns[c]["type"] in ["Categorical", "Binary"]]
 
     metadata = get_metadata(columns)
 
     # Novelty Score
     metrics["novelty_score"] = NewRowSynthesis.compute(df_train, df_generated, metadata)
+
+    SE = SynthEval(df_train, holdout_dataframe=df_test, cat_cols=categorical_cols, verbose=False, enable_plots=False, console='off')
+
+    results = SE.evaluate(df_generated, presets_file="metrics.json")
+
+    res_dict = results.set_index("metric").to_dict("index")
+
+    print("Privacy metrics results:", res_dict)
+
+    metrics["nndr"] = res_dict["avg_nndr"]["n_val"]
+    metrics["priv_loss_nndr"] = res_dict["priv_loss_nndr"]["n_val"]
+    metrics["dcr"] = res_dict["median_DCR"]["n_val"]
+    metrics["hit_rate"] = res_dict["hit_rate"]["n_val"]
+    metrics["eps_risk"] = res_dict["eps_identif_risk"]["n_val"]
+    metrics["priv_loss_eps"] = res_dict["priv_loss_eps"]["n_val"]
+    metrics["mia_recall"] = res_dict["mia_recall"]["val"]
+    metrics["mia_precision"] = res_dict["mia_precision"]["val"]
+    if metrics["mia_precision"] + metrics["mia_recall"] > 0:
+        metrics["mia_f1"] = 2 * (metrics["mia_precision"] * metrics["mia_recall"]) / (metrics["mia_precision"] + metrics["mia_recall"])
+    else:
+        metrics["mia_f1"] = 0.0
 
     return metrics
 
