@@ -1268,8 +1268,8 @@ def show_federated_sim():
                         width="stretch",
                         hide_index=True,
                         column_config={
-                                "Metric": st.column_config.Column(label=" "),
-                                "Value": st.column_config.Column(label=" "),
+                                "Metric": st.column_config.Column(label="general_metric_column"),
+                                "Value": st.column_config.Column(label="general_value_column"),
                             }
                     )
 

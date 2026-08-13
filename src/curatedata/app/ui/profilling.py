@@ -1152,8 +1152,8 @@ def render_overview(state):
             width="stretch",
             hide_index=True,
             column_config={
-                    "Metric": st.column_config.Column(label=" "),
-                    "Value": st.column_config.Column(label=" "),
+                    "Metric": st.column_config.Column(label="overview_metric_column"),
+                    "Value": st.column_config.Column(label="overview_value_column"),
                 }
         )
 
@@ -1164,8 +1164,8 @@ def render_overview(state):
             width="stretch",
             hide_index=True,
             column_config={
-                    "Metric": st.column_config.Column(label=" "),
-                    "Value": st.column_config.Column(label=" "),
+                    "Metric": st.column_config.Column(label="variable_metric_column"),
+                    "Value": st.column_config.Column(label="variable_value_column"),
                 }
         )
 

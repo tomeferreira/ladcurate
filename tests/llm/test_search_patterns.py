@@ -35,8 +35,7 @@ def test_search_exact_match(sample_dataset):
 
     info = search_patterns_in_dataset(patterns, sample_dataset)
 
-    assert "red_users" in info
-    entry = info["red_users"]
+    entry = info[0]
     assert entry["count"] == 1
     assert entry["percentage"] == pytest.approx(1 / len(sample_dataset) * 100)
     assert entry["features"] == {"color": "red", "label": 0}
@@ -54,7 +53,7 @@ def test_search_range_feature(sample_dataset):
     ]
 
     info = search_patterns_in_dataset(patterns, sample_dataset)
-    entry = info["age_30_50_label1"]
+    entry = info[0]
     assert entry["count"] == 3
 
 
@@ -68,7 +67,7 @@ def test_search_list_feature(sample_dataset):
     ]
 
     info = search_patterns_in_dataset(patterns, sample_dataset)
-    entry = info["green_or_blue_label1"]
+    entry = info[0]
     assert entry["count"] == 3
 
 
@@ -82,7 +81,7 @@ def test_search_no_matches_returns_zero(sample_dataset):
     ]
 
     info = search_patterns_in_dataset(patterns, sample_dataset)
-    entry = info["no_age_matches"]
+    entry = info[0]
     assert entry["count"] == 0
     assert entry["percentage"] == 0
     assert entry["matching_rows"] == []

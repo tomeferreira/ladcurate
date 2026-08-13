@@ -2,11 +2,13 @@ import sys
 import pathlib
 import pytest
 import pandas as pd
+import numpy as np
 import pandas.testing as pdt
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
 
-from curatedata.utils.preprocessing import normalize, one_hot_encode, apply_types, preprocess_data
+from curatedata.utils.preprocessing import (normalize, one_hot_encode, apply_types, preprocess_data,
+											reverse_one_hot_encode, denormalize, split_data)
 
 ##########################
 #    Preprocess tests    #
@@ -27,6 +29,29 @@ def test_preprocess():
     assert x["feature1"].dtype == float
     assert x["feature2"].dtype == object
     assert y.dtype == int
+
+#########################
+#   Split data tests    #
+#########################
+
+def test_split_data():
+    df = pd.DataFrame({
+        "feature1": [1.0, 2.0, 3.0, 4.0],
+        "feature2": ["a", "b", "c", "d"],
+        "target": ["yes", "no", "yes", "no"]
+    })
+
+    x, y = preprocess_data(df)
+
+    train_index = np.array([0, 1])
+    test_index = np.array([2, 3])
+
+    x_train, x_test, y_train, y_test = split_data(x, y, train_index, test_index)
+
+    assert x_train.shape == (2, 2)
+    assert x_test.shape == (2, 2)
+    assert y_train.shape == (2,)
+    assert y_test.shape == (2,)
 
 ################################
 #    One Hot Encoding tests    #
@@ -50,6 +75,21 @@ def test_one_hot_encode():
     assert result.loc[0, "shape_circle"] == 1
     assert result.loc[0, "shape_square"] == 0
     assert result.loc[0, "shape_triangle"] == 0
+
+def test_reverse_one_hot_encode():
+    df = pd.DataFrame({
+        "color": ["red", "blue", "green"],
+        "shape": ["circle", "square", "triangle"]
+    })
+
+    result, _, encoder = one_hot_encode(df, categorical_columns=["color", "shape"])
+
+    # Reverse the one-hot encoding
+    df_reversed = reverse_one_hot_encode(result, encoder, ["color", "shape"])
+
+    assert df_reversed.shape == df.shape
+    assert set(df_reversed.columns) == set(df.columns)
+    pdt.assert_frame_equal(df_reversed, df)
 
 #########################
 #    Normalize tests    #
@@ -81,6 +121,21 @@ def test_normalize_normal_dataframe():
 
     pdt.assert_frame_equal(x_train_scaled, expected_x_train_scaled)
     pdt.assert_frame_equal(x_test_scaled, expected_x_test_scaled)
+
+def test_denormalize():
+    x_train = pd.DataFrame({
+        "feature1": [1, 2, 3, 4, 5],
+        "feature2": [10, 20, 30, 40, 50]
+    })
+
+    x_train_scaled, scaler = normalize(x_train, numeric_features=["feature1", "feature2"])
+
+    # Denormalize the scaled data
+    x_train_denormalized = denormalize(x_train_scaled, scaler, numerical_features=["feature1", "feature2"])
+
+    x_train_denormalized_corrected = apply_types(x_train_denormalized, {"feature1": "int64", "feature2": "int64"})
+
+    pdt.assert_frame_equal(x_train_denormalized_corrected, x_train)
 
 ##########################
 #    Apply type tests    #

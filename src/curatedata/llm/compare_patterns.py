@@ -15,6 +15,8 @@ def _jaccart_similarity(features_1: set, features_2: set) -> float:
 
 @typechecked
 def _compare_ranges(min1: float, max1: float, min2: float, max2: float) -> float:
+    if min1 == max1 or min2 == max2:
+        raise ValueError("Empty ranges are not valid.")
     overlap = max(0, min(max1, max2) - max(min1, min2))
     range_len = max(max1, max2) - min(min1, min2)
     if range_len > 0:
@@ -24,6 +26,8 @@ def _compare_ranges(min1: float, max1: float, min2: float, max2: float) -> float
 
 @typechecked
 def _compare_feature_values(features_dict_1, features_dict_2) -> float:
+    if not features_dict_1 and not features_dict_2:
+        raise ValueError("Empty sets are not valid.")
     common_features = set(features_dict_1.keys()) & set(features_dict_2.keys())
     if not common_features:
         return 0
@@ -56,9 +60,6 @@ def compare_patterns(pattern_1: dict, pattern_2: dict):
     Compare two patterns and return a similarity score between 0 and 1, 
     where 1 means the patterns are identical and 0 means they are completely different. 
     The comparison is based on the following criteria:
-        - Feature similarity: Jaccard similarity between the sets of features.
-        - Occurrence similarity: 1 if the occurrences are the same,
-            and 0 otherwise.
         - Feature values similarity: For each common feature, compare the values.
             If the values are lists, use Jaccard similarity;
             If they are numerical, compare ranges;
@@ -66,17 +67,4 @@ def compare_patterns(pattern_1: dict, pattern_2: dict):
             The final similarity is the average of the similarities for each common feature.
     """
 
-    w_feature = 0
-    w_occurrence = 0
-    w_feature_values = 1
-
-    feature_similarity = _jaccart_similarity(set(pattern_1["features"].keys()),
-                                             set(pattern_2["features"].keys()))
-    occurrence_similarity = _compare_occurrence(pattern_1["occurrence"],
-                                                pattern_2["occurrence"])
-    feature_values_similarity = _compare_feature_values(pattern_1["features"],
-                                                        pattern_2["features"])
-
-    return w_feature * feature_similarity + \
-           w_occurrence * occurrence_similarity + \
-           w_feature_values * feature_values_similarity
+    return _compare_feature_values(pattern_1["features"], pattern_2["features"])
