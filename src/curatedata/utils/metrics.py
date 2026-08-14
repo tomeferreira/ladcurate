@@ -6,16 +6,16 @@ from sdmetrics.column_pairs import CorrelationSimilarity, ContingencySimilarity
 from sdmetrics.single_table import NewRowSynthesis
 from syntheval import SynthEval
 
-def sanitize_column_name(name: str) -> str:
+def _sanitize_column_name(name: str) -> str:
     """Replace characters that break dict/metadata handling (like '.') with '_'."""
     return re.sub(r"[.\s]", "_", str(name))
 
 
-def build_column_name_map(columns: dict) -> dict:
+def _build_column_name_map(columns: dict) -> dict:
     """Map original column names -> sanitized column names."""
-    return {col: sanitize_column_name(col) for col in columns}
+    return {col: _sanitize_column_name(col) for col in columns}
 
-def get_metadata(columns):
+def _get_metadata(columns):
     metadata = {
         "primary_key": "",
         "columns": {}
@@ -50,7 +50,7 @@ def calculate_fidelity_metrics(
     metrics = {}
 
     # Build a mapping original -> sanitized, and work on renamed copies only
-    name_map = build_column_name_map(columns)
+    name_map = _build_column_name_map(columns)
     df_train = _renamed_copy(df_train, name_map)
     df_generated = _renamed_copy(df_generated, name_map)
 
@@ -132,14 +132,14 @@ def calculate_privacy_metrics(
 
     metrics = {}
 
-    name_map = build_column_name_map(columns)
+    name_map = _build_column_name_map(columns)
     df_train = _renamed_copy(df_train, name_map)
     df_generated = _renamed_copy(df_generated, name_map)
     df_test = _renamed_copy(df_test, name_map)
     columns = {name_map[col]: col_type for col, col_type in columns.items()}
     categorical_cols = [name_map[c] for c in columns if columns[c]["type"] in ["Categorical", "Binary"]]
 
-    metadata = get_metadata(columns)
+    metadata = _get_metadata(columns)
 
     # Novelty Score
     metrics["novelty_score"] = NewRowSynthesis.compute(df_train, df_generated, metadata)

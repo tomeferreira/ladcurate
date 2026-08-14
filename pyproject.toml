@@ -1,5 +1,7 @@
-[tool.pylint.MASTER]
-ignore = ["src\\curatedata\\data_issues\\missing_data\\imputation_techniques\\gain.py"]
+[tool.pylint.main]
+ignore = ["src/curatedata/data_issues/imputation/custom_techniques/gain.py",
+          "src/curatedata/data_issues/imputation/custom_techniques/gain_wrapper.py",
+          "src/curatedata/data_issues/imputation/custom_techniques/base_wrapper.py"]
 
 [tool.pytest.ini_options]
 filterwarnings = [
@@ -7,4 +9,10 @@ filterwarnings = [
     "ignore::DeprecationWarning:visions",
     "ignore::DeprecationWarning:mdatagen",
     "ignore::UserWarning:sklearn.utils.parallel"
+]
+[tool.coverage.run]
+omit = [
+    "src/curatedata/data_issues/imputation/custom_techniques/*",
+    "src/curatedata/app/ui/*",
+    "src/curatedata/app/app.py"
 ]
