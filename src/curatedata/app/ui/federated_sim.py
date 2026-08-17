@@ -12,6 +12,8 @@ import pandas as pd
 from jsonschema import validate, ValidationError
 from typeguard import typechecked
 import plotly.express as px
+import plotly.io as pio
+import streamlit.components.v1 as components
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
 from src.curatedata.app.core.federated_sim import generate_extra_patterns
@@ -721,8 +723,90 @@ def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict):
             )
             st.plotly_chart(fig, width='stretch', key=f"pattern_graph_{pk}")
 
+def _render_scrollable_pies(figs: list, chart_size: int = 320, row_height: int = 420, bottom_gap: int = 24):
+    """Render a list of Plotly figures as a horizontally scrollable row
+    with a fixed minimum size per chart."""
+    charts_html = ""
+    for fig in figs:
+        fig.update_layout(
+            width=chart_size,
+            height=chart_size,
+            margin=dict(l=10, r=10, t=40, b=10),
+        )
+        chart_html = pio.to_html(fig, include_plotlyjs=False, full_html=False)
+        charts_html += f"""
+        <div style="flex: 0 0 auto; width: {chart_size}px; margin-right: 16px;">
+            {chart_html}
+        </div>
+        """
+
+    total_width = len(figs) * (chart_size + 16)
+
+    html = f"""
+    <html>
+    <head>
+      <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+      <style>
+        html, body {{
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+        }}
+        .scroll-row {{
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: scroll;
+            overflow-y: hidden;
+            width: 100%;
+            height: {row_height}px;
+            box-sizing: border-box;
+        }}
+        .scroll-row::-webkit-scrollbar {{
+            height: 10px;
+        }}
+        .scroll-row::-webkit-scrollbar-thumb {{
+            background-color: rgba(128,128,128,0.5);
+            border-radius: 5px;
+        }}
+        .inner {{
+            display: flex;
+            flex-wrap: nowrap;
+            width: {total_width}px;
+        }}
+      </style>
+    </head>
+    <body>
+        <div class="scroll-row">
+            <div class="inner">
+                {charts_html}
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    components.html(html, height=row_height + bottom_gap + 10, scrolling=False)
+
+
 def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, unique_nodes: list):
     st.markdown("### Analysis of patterns per node")
+
+    st.markdown(
+        """
+        <style>
+        div[data-baseweb="tab-list"] {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        div[data-baseweb="tab-list"] button [data-testid="stMarkdownContainer"] p {
+            white-space: nowrap;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
     timestamps = list(final_report.keys())
     ts_pattern_keys = {}
     global_patterns = []
@@ -780,19 +864,19 @@ def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, uniqu
                                     })
             df = pd.DataFrame(data)
             with st.container(border=True):
-                cols = st.columns(len(timestamps))
-                for i, ts in enumerate(timestamps):
-                    with cols[i]:
-                        ts_df = df[df["Timestamp"] == ts]
-                        fig = px.pie(
-                            ts_df,
-                            names="Pattern",
-                            values="Count",
-                            title=f"{ts}",
-                            color="Pattern",
-                            color_discrete_map=color_discrete_map
-                        )
-                        st.plotly_chart(fig, width='stretch', key=f"node_graph_{node_key}_{ts}")
+                figs = []
+                for ts in timestamps:
+                    ts_df = df[df["Timestamp"] == ts]
+                    fig = px.pie(
+                        ts_df,
+                        names="Pattern",
+                        values="Count",
+                        title=f"{ts}",
+                        color="Pattern",
+                        color_discrete_map=color_discrete_map
+                    )
+                    figs.append(fig)
+                _render_scrollable_pies(figs, chart_size=500, row_height=500)
 
 @st.dialog("Pattern Sending Interface", width="medium")
 def _show_pattern_sending_interface(state, pattern):
