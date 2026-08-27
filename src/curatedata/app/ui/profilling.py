@@ -164,7 +164,7 @@ def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
     if "edit_pattern" not in st.session_state \
         or p_id != st.session_state.edit_pattern.get("id", -1):
         actual_pattern = next(
-            (p for p in st.session_state["patterns"]["patterns"] \
+            (p for p in state["patterns"]["patterns"] \
              if p["description"] == pattern["description"]),
             None
         )
@@ -178,7 +178,7 @@ def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
     st.session_state.edit_pattern["occurrence"] = st.selectbox(
         "Pattern Occurrence",
         ["FREQUENT", "INFREQUENT"],
-        index=["FREQUENT", "INFREQUENT"].index(state.edit_pattern["occurrence"]),
+        index=["FREQUENT", "INFREQUENT"].index(st.session_state.edit_pattern["occurrence"]),
         key="pattern_occurrence"
     )
 
@@ -506,13 +506,19 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                             missing_pattern_modal(node=node, pattern=pattern, notification=None)
 
                 with btn_col4:
-                    if node is None:
-                        if st.button(
-                            "✏️ Edit",
-                            key=f"edit_context_{counter}",
-                            help="Edit this pattern",
-                            width="stretch"
-                        ):
+                    if st.button(
+                        "✏️ Edit",
+                        key=f"edit_context_{counter}",
+                        help="Edit this pattern",
+                        width="stretch"
+                    ):
+                        if node is None:
+                            _edit_pattern_modal(
+                                state=state,
+                                pattern=pattern,
+                                p_id=pattern.get("id", -1)
+                            )
+                        else:
                             _edit_pattern_modal(
                                 state=state,
                                 pattern=pattern,
