@@ -17,7 +17,7 @@ import streamlit.components.v1 as components
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
 from src.curatedata.app.core.federated_sim import generate_extra_patterns
-from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset, missing_pattern_modal
+from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset, missing_pattern_modal, reset_state
 from src.curatedata.utils.helpers import sort_patterns_by_occurrence, load_config
 from src.curatedata.app.components.patterns import get_patterns_html
 from src.curatedata.llm.report_agent.agent import make_agent, run_session
@@ -1316,6 +1316,10 @@ def show_federated_sim():
         )
 
         st.divider()
+
+        with st.sidebar:
+            if st.button("Reset Environment", type="primary", width="stretch"):
+                reset_state()
 
         if "setup_done" not in st.session_state or not st.session_state.setup_done:
             setup_simulated_federated()

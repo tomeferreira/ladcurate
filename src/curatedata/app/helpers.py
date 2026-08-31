@@ -500,3 +500,35 @@ def missing_pattern_modal(node, pattern, notification):
                 type="secondary"
             ):
                 st.session_state.pop("gen_phase", None)
+
+@st.dialog("Delete Session Information", width="medium")
+def reset_state():
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button(
+            "Yes, delete information",
+            type="primary",
+            width="stretch"
+        ):
+            logging.shutdown()
+            st.session_state.central_node.state["general_logger"].delete_run()
+            for node in st.session_state.central_node.get_regional_nodes():
+                for local_node in node.get_local_nodes():
+                    local_node.state["logger"].delete_run()
+            st.session_state.central_node.state["logger"].delete_session()
+            st.session_state.clear()
+            st.session_state.pending_toast = []
+            st.session_state.pending_toast.append(
+                {
+                    "text": "State reset successfully.",
+                    "icon": "✅"
+                }
+            )
+            st.rerun()
+    with col2:
+        if st.button(
+            "No, cancel",
+            type="secondary",
+            width="stretch"
+        ):
+            st.rerun()
