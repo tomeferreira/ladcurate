@@ -7,6 +7,18 @@ from typeguard import typechecked
 
 load_dotenv()
 
+def _safe_str_variants(v):
+    variants = {str(v)}
+    try:
+        variants.add(str(int(v)))
+    except (ValueError, TypeError):
+        pass
+    try:
+        variants.add(str(float(v)))
+    except (ValueError, TypeError):
+        pass
+    return variants
+
 def search_pattern_helper(pattern, dataset):
     mask = pd.Series(True, index=dataset.index)
     eps = 1e-6
@@ -15,7 +27,13 @@ def search_pattern_helper(pattern, dataset):
         if feature_values is None:
             mask &= dataset[feature_name].isna()
         elif isinstance(feature_values, list):
-            mask &= dataset[feature_name].astype(str).isin([str(v) for v in feature_values])
+            str_variants = set()
+            for v in feature_values:
+                str_variants |= _safe_str_variants(v)
+            mask &= (
+                dataset[feature_name].isin(feature_values)
+                | dataset[feature_name].astype(str).isin(str_variants)
+            )
         elif isinstance(feature_values, dict) \
             and "min" in feature_values and "max" in feature_values:
             mask = mask & (
@@ -23,7 +41,11 @@ def search_pattern_helper(pattern, dataset):
                     (dataset[feature_name] <= feature_values["max"] + eps)
                 )
         else:
-            mask &= dataset[feature_name].astype(str) == str(feature_values)
+            str_variants = _safe_str_variants(feature_values)
+            mask &= (
+                dataset[feature_name].eq(feature_values)
+                | dataset[feature_name].astype(str).isin(str_variants)
+            )
         mask &= mask.fillna(False)
 
     return mask

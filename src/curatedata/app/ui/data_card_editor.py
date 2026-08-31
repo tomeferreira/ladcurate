@@ -2162,7 +2162,7 @@ def show_dataset_overview_tab(state):
         with st.container(border=True):
             risks_and_mitigations = card_sensitivity["risks_and_mitigations"]["risk_entries"]
             for i, entry in enumerate(risks_and_mitigations):
-                col1, col2 = st.columns(2)
+                col1, col2, col3 = st.columns([4,4,1])
                 with col1:
                     entry["type"] = st.text_input(
                         "Risk type",
@@ -2175,6 +2175,12 @@ def show_dataset_overview_tab(state):
                         value=entry["description_mitigations"],
                         key=f"mitigation_{i}"
                     )
+                with col3:
+                    st.write("")
+                    st.write("")
+                    if st.button("Remove", key=f"risk_mitigation_remove_{i}"):
+                        risks_and_mitigations.pop(i)
+                        st.rerun()
             if st.button("+ Add risk/mitigation", key="data_editor_risk_mitigation_add"):
                 risks_and_mitigations.append({"risk": "", "mitigation": ""})
                 st.rerun()

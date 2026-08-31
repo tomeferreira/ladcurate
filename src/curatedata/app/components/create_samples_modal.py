@@ -98,7 +98,7 @@ def create_samples_modal(state, pattern: dict, node=None):
                     columns=state["dataset"].columns.tolist(),
                     num_samples=ss.modal_num_samples,
                     logger=state["logger"],
-                    temperature=0,
+                    temperature=1,
                     verbose=False,
                     max_retries=5
                 )

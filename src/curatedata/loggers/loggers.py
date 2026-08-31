@@ -6,6 +6,7 @@ import time
 import json
 import logging
 import hashlib
+import shutil
 import pandas as pd
 from datetime import datetime
 from pathlib import Path
@@ -14,8 +15,15 @@ from typeguard import typechecked
 
 @typechecked
 def setup_run_logger(run_dir, node_id: str | None = None):
-    logger = logging.getLogger(f"streamlit_app_{node_id}" if node_id else "streamlit_app")
+    logger_name = f"streamlit_app_{node_id}" if node_id else "streamlit_app"
+    logger = logging.getLogger(logger_name)
     logger.setLevel(logging.DEBUG)
+
+    for h in logger.handlers[:]:
+        h.close()
+        logger.removeHandler(h)
+
+    logger.propagate = False
 
     handler = logging.FileHandler(run_dir / "run.log", encoding="utf-8")
     fmt = logging.Formatter(
@@ -132,6 +140,18 @@ class RunLogger:
         })
 
         self.log.info("[Logger] Run finalized. Outputs in: %s", self.run_dir)
+
+    def close(self):
+        """Detach and close this logger's handlers, releasing the log file lock."""
+        for handler in self.log.handlers[:]:
+            handler.close()
+            self.log.removeHandler(handler)
+
+    def delete_run(self):
+        """Deletes the entire run folder and all its contents."""
+        self.close()
+        shutil.rmtree(self.run_dir)
+        logging.getLogger(__name__).info("[Logger] Run deleted: %s", self.run_dir)
 
     @typechecked
     def _write_json(self, relative_path: str, data):
@@ -548,3 +568,8 @@ class FederatedSession:
         }
         with open(self.session_dir / "federated_summary.json", "w", encoding="utf-8") as f:
             json.dump(summary, f, indent=4)
+
+    @typechecked
+    def delete_session(self):
+        """Deletes the entire session folder and all its contents."""
+        shutil.rmtree(self.session_dir)

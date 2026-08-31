@@ -120,11 +120,19 @@ def setup_simulated_federated():
         )
         for col in st.session_state.central_node.state["columns"]:
             with st.expander(f"Feature: {col['name']}", expanded=False):
-                col["name"] = st.text_input(
-                    "Feature Name",
-                    value=col["name"],
-                    key=f"feature_name_{col['id']}"
-                )
+                col1, col2 = st.columns([0.7, 0.3])
+                with col1:
+                    col["name"] = st.text_input(
+                        "Feature Name",
+                        value=col["name"],
+                        key=f"feature_name_{col['id']}"
+                    )
+                with col2:
+                    st.write("")
+                    st.write("")
+                    if st.button("Remove Feature", type='secondary', width="stretch", key=f"remove_feature_{col['id']}"):
+                        st.session_state.central_node.state["columns"].remove(col)
+                        st.rerun()
                 col["type"] = st.selectbox(
                     "Feature Type",
                     ["Categorical", "Binary", "Continuous Real", "Continuous Integer"],
@@ -151,18 +159,18 @@ def setup_simulated_federated():
         if st.button("Add Feature", type='secondary', width="stretch"):
             st.session_state.central_node.state["columns"].append(
                 {
-                    "name": f"Feature {len(st.session_state.central_node.state['columns']) + 1}",
+                    "name": f"Feature {max([col["id"] for col in st.session_state.central_node.state["columns"]]+[-1]) + 1}",
                     "type": "Categorical",
                     "description": "",
                     "categories": "",
-                    "id": len(st.session_state.central_node.state["columns"])
+                    "id": max([col["id"] for col in st.session_state.central_node.state["columns"]]+[-1]) + 1
                 }
             )
             st.rerun()
 
     col1, col2 = st.columns([0.6, 0.4])
 
-    st.header("Simulated Federated Learning Environment Setup")
+    st.header("Simulated Distibuted Learning Environment Setup")
 
     st.info("This is the initial setup. You can update it at any time.")
 
@@ -170,5 +178,5 @@ def setup_simulated_federated():
 
     if st.button("Finish Setup", type='primary', width="stretch"):
         st.session_state.setup_done = True
-        log.info("[Setup] Simulated federated learning environment setup completed.")
+        log.info("[Setup] Simulated distributed learning environment setup completed.")
         st.rerun()

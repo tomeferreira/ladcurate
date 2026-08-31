@@ -53,18 +53,21 @@ def _simplify_report(report_descriptor: dict) -> dict:
 @typechecked
 def get_ydataprofiling_report_summary(
         df: pd.DataFrame,
-        schema: dict | None = None
+        schema: dict | None = None,
+        sensitive: bool = False
     ) -> tuple[yd.ProfileReport, str]:
     if schema is not None:
         report = yd.ProfileReport(
             df,
             title="Dataset Profiling Report",
-            type_schema=schema
+            type_schema=schema,
+            sensitive=sensitive
         )
     else:
         report = yd.ProfileReport(
             df,
-            title="Dataset Profiling Report"
+            title="Dataset Profiling Report",
+            sensitive=sensitive
         )
     report_descriptor = json.loads(report.to_json())
     report_send = _simplify_report(report_descriptor)

@@ -12,10 +12,12 @@ import pandas as pd
 from jsonschema import validate, ValidationError
 from typeguard import typechecked
 import plotly.express as px
+import plotly.io as pio
+import streamlit.components.v1 as components
 
 from src.curatedata.app.components.setup_simulated_federated import setup_simulated_federated, setup_environment
-from src.curatedata.app.core.federated_sim import get_patterns, generate_extra_patterns
-from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset, handle_dataset_change
+from src.curatedata.app.core.federated_sim import generate_extra_patterns
+from src.curatedata.app.helpers import handle_card_json_upload, reset_dataset, missing_pattern_modal, reset_state
 from src.curatedata.utils.helpers import sort_patterns_by_occurrence, load_config
 from src.curatedata.app.components.patterns import get_patterns_html
 from src.curatedata.llm.report_agent.agent import make_agent, run_session
@@ -443,54 +445,6 @@ def _create_pattern_modal(patterns):
             st.session_state.pop("pattern_to_add", None)
             st.rerun()
 
-@st.dialog("Missing Pattern Generation", width="small")
-def _missing_pattern_modal(node, pattern, notification):
-    n_samples = notification["num_samples"]
-    sample_list = None
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button(
-            "Use samples from neighbouring nodes (if available)",
-            width="stretch",
-            type="primary"
-        ):
-            sample_list = node.get_samples_from_neighbouring_nodes(
-                pattern,
-                n_samples
-            )
-            if len(sample_list) < n_samples:
-                st.warning(
-                    f"Only {len(sample_list)} samples found from neighbouring nodes, " +
-                    f"which is less than the {n_samples} samples requested. " +
-                    "The remaining samples will be generated with the LLM."
-                )
-                n_samples_to_generate = n_samples - len(sample_list)
-                if n_samples_to_generate > 0:
-                    # Since LLMs have a limit on context, we generate in batches
-                    while len(sample_list) < n_samples:
-                        with st.spinner(
-                            f"Generating remaining samples with LLM... ({n_samples_to_generate} left)"
-                        ):
-                            gen_samples_n = min(n_samples_to_generate, 100)
-                            generated_samples = node.generate_samples(pattern, gen_samples_n)
-                            n_samples_to_generate -= len(generated_samples)
-                            sample_list = pd.concat(
-                                [sample_list, generated_samples],
-                                ignore_index=True
-                            )
-    with col2:
-        if st.button(
-            "Generate samples with LLM",
-            width="stretch",
-            type="secondary"
-        ):
-            with st.spinner("Generating samples with LLM..."):
-                sample_list = node.generate_samples(pattern, n_samples)
-    if sample_list is not None and len(sample_list) > 0:
-        node.state["notifications"].remove(notification)
-        node.state["dataset"] = pd.concat([node.state["dataset"], sample_list], ignore_index=True)
-        handle_dataset_change(node.state, True, True)
-
 def _get_change_color(current, previous):
     """
     Returns CSS background color based on percentage change.
@@ -767,10 +721,92 @@ def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict):
                 title=f"Percentage of samples with {pattern_number_map[pk]} in each node",
                 range_y=[0, min(100, df["Percentage"].max() * 1.2)]
             )
-            st.plotly_chart(fig, width='stretch')
+            st.plotly_chart(fig, width='stretch', key=f"pattern_graph_{pk}")
+
+def _render_scrollable_pies(figs: list, chart_size: int = 320, row_height: int = 420, bottom_gap: int = 24):
+    """Render a list of Plotly figures as a horizontally scrollable row
+    with a fixed minimum size per chart."""
+    charts_html = ""
+    for fig in figs:
+        fig.update_layout(
+            width=chart_size,
+            height=chart_size,
+            margin=dict(l=10, r=10, t=40, b=10),
+        )
+        chart_html = pio.to_html(fig, include_plotlyjs=False, full_html=False)
+        charts_html += f"""
+        <div style="flex: 0 0 auto; width: {chart_size}px; margin-right: 16px;">
+            {chart_html}
+        </div>
+        """
+
+    total_width = len(figs) * (chart_size + 16)
+
+    html = f"""
+    <html>
+    <head>
+      <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+      <style>
+        html, body {{
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+        }}
+        .scroll-row {{
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: scroll;
+            overflow-y: hidden;
+            width: 100%;
+            height: {row_height}px;
+            box-sizing: border-box;
+        }}
+        .scroll-row::-webkit-scrollbar {{
+            height: 10px;
+        }}
+        .scroll-row::-webkit-scrollbar-thumb {{
+            background-color: rgba(128,128,128,0.5);
+            border-radius: 5px;
+        }}
+        .inner {{
+            display: flex;
+            flex-wrap: nowrap;
+            width: {total_width}px;
+        }}
+      </style>
+    </head>
+    <body>
+        <div class="scroll-row">
+            <div class="inner">
+                {charts_html}
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    components.html(html, height=row_height + bottom_gap + 10, scrolling=False)
+
 
 def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, unique_nodes: list):
     st.markdown("### Analysis of patterns per node")
+
+    st.markdown(
+        """
+        <style>
+        div[data-baseweb="tab-list"] {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        div[data-baseweb="tab-list"] button [data-testid="stMarkdownContainer"] p {
+            white-space: nowrap;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
     timestamps = list(final_report.keys())
     ts_pattern_keys = {}
     global_patterns = []
@@ -828,19 +864,19 @@ def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, uniqu
                                     })
             df = pd.DataFrame(data)
             with st.container(border=True):
-                cols = st.columns(len(timestamps))
-                for i, ts in enumerate(timestamps):
-                    with cols[i]:
-                        ts_df = df[df["Timestamp"] == ts]
-                        fig = px.pie(
-                            ts_df,
-                            names="Pattern",
-                            values="Count",
-                            title=f"{ts}",
-                            color="Pattern",
-                            color_discrete_map=color_discrete_map
-                        )
-                        st.plotly_chart(fig, width='stretch')
+                figs = []
+                for ts in timestamps:
+                    ts_df = df[df["Timestamp"] == ts]
+                    fig = px.pie(
+                        ts_df,
+                        names="Pattern",
+                        values="Count",
+                        title=f"{ts}",
+                        color="Pattern",
+                        color_discrete_map=color_discrete_map
+                    )
+                    figs.append(fig)
+                _render_scrollable_pies(figs, chart_size=500, row_height=500)
 
 @st.dialog("Pattern Sending Interface", width="medium")
 def _show_pattern_sending_interface(state, pattern):
@@ -1043,7 +1079,7 @@ def show_notifications(node, is_central=False):
                                 width="stretch"
                             ):
                                 if notification["type"] == "MISSING_PATTERN":
-                                    _missing_pattern_modal(
+                                    missing_pattern_modal(
                                         node,
                                         notification["pattern"],
                                         notification
@@ -1180,9 +1216,9 @@ def show_federated_sim():
             else:
                 st.session_state.page = None
 
-            if "changed" in node.state and node.state["changed"]:
+            if "logger" in node.state and node.state["logger"].dataset_version > 1:
                 st.button(
-                    "Reset Dataset",
+                    "Rolback Dataset",
                     on_click=lambda n=node: reset_dataset(state=n.state),
                     width="stretch",
                     type="secondary"
@@ -1264,10 +1300,10 @@ def show_federated_sim():
             show_notifications(node)
 
     else:
-        log.info("[UI] Displaying Simulated Federated Learning interface.")
+        log.info("[UI] Displaying Simulated Distributed Learning interface.")
 
         st.markdown(
-            "<h1 style='text-align:center;'>Simulated Federated Learning</h1>",
+            "<h1 style='text-align:center;'>Simulated Distributed Learning</h1>",
             unsafe_allow_html=True
         )
         st.markdown(
@@ -1281,6 +1317,10 @@ def show_federated_sim():
 
         st.divider()
 
+        with st.sidebar:
+            if st.button("Reset Environment", type="primary", width="stretch"):
+                reset_state()
+
         if "setup_done" not in st.session_state or not st.session_state.setup_done:
             setup_simulated_federated()
         else:
@@ -1288,7 +1328,7 @@ def show_federated_sim():
                 ["General", "Notifications", "Characteristics", "Patterns", "Structure", "Report"]
             )
             with tab_gen:
-                col1, divider , col2 = st.columns([10.9,0.2,10.9])
+                col1, divider , col2 = st.columns([4.9,0.2,16.9])
 
                 with col1:
                     st.header("General Overview")
@@ -1316,8 +1356,8 @@ def show_federated_sim():
                         width="stretch",
                         hide_index=True,
                         column_config={
-                                "Metric": st.column_config.Column(label=" "),
-                                "Value": st.column_config.Column(label=" "),
+                                "Metric": st.column_config.Column(label="general_metric_column"),
+                                "Value": st.column_config.Column(label="general_value_column"),
                             }
                     )
 
@@ -1336,35 +1376,93 @@ def show_federated_sim():
                     )
 
                 with col2:
-                    st.header("Regional Overview")
+                    st.header("Statistics Overview")
 
-                    region = st.selectbox(
-                        "Select a regional node",
-                        options=[
-                            reg_node.name
-                            for reg_node in st.session_state.central_node.get_regional_nodes()
-                        ]
+                    stats = st.session_state.central_node.get_stats_for_nodes()
+
+                    feature = st.selectbox(
+                        "Select a feature to view its statistics",
+                        options=[s["name"] for s in st.session_state.central_node.state["columns"]],
+                        key="selected_feature"
                     )
 
-                    region_node = next(
-                        (reg_node for reg_node in st.session_state.central_node.get_regional_nodes()
-                          if reg_node.name == region),
-                        None
+                    feature_info = next(
+                        (s for s in st.session_state.central_node.state["columns"] if s["name"] == feature),
+                        None,
                     )
 
-                    data_region = {
-                        "Nodes": [node.name for node in region_node.get_local_nodes()],
-                        "Status": [
-                            "✅ Set up" if node.state.get("is_setup", False) else "❌ Not set up"
-                            for node in region_node.get_local_nodes()
-                        ]
-                    }
+                    # Guard against missing feature info
+                    if not feature_info:
+                        st.warning(f"Feature info for '{feature}' not found.")
 
-                    st.dataframe(
-                        data_region,
-                        width="stretch",
-                        hide_index=True
-                    )
+                    elif feature_info.get("type") in ["Categorical", "Binary"]:
+                        rows = []
+                        for regional_node, local_nodes in stats.items():
+                            for local_node, local_stats in local_nodes.items():
+                                feature_stats = local_stats["variables"].get(feature, {})
+                                vc = feature_stats.get("value_counts_index_sorted", None)
+                                if vc is None:
+                                    continue
+
+                                node_label = f"{regional_node} / {local_node}"
+                                for category, count in vc.items():
+                                    rows.append({"node": node_label, "category": category, "count": count})
+
+                        if rows:
+                            df = pd.DataFrame(rows)
+
+                            fig = px.bar(
+                                df,
+                                x="category",
+                                y="count",
+                                color="node",
+                                barmode="overlay",
+                                opacity=0.6,
+                                title=f"Distribution of {feature} by node"
+                            )
+                            fig.update_layout(legend_title_text="Node (click to toggle)")
+                            st.plotly_chart(fig, width='stretch',key="categorical_feature_plot")
+                        else:
+                            st.warning(f"No data found for '{feature}'.")
+
+                    else:
+                        rows = []
+                        for regional_node, local_nodes in stats.items():
+                            for local_node, local_stats in local_nodes.items():
+                                feature_stats = local_stats["variables"].get(feature, {})
+                                hist = feature_stats.get("histogram")
+                                if hist is None:
+                                    continue
+
+                                counts, bin_edges = hist
+                                bin_centers = [(bin_edges[i] + bin_edges[i + 1]) / 2 for i in range(len(bin_edges) - 1)]
+
+                                node_label = f"{regional_node} / {local_node}"
+                                for center, count in zip(bin_centers, counts):
+                                    rows.append({"node": node_label, "bin_center": center, "count": count})
+
+                        if rows:
+                            df = pd.DataFrame(rows)
+
+                            fig = px.bar(
+                                df,
+                                x="bin_center",
+                                y="count",
+                                color="node",
+                                barmode="overlay",
+                                opacity=0.6,
+                                title=f"Distribution of {feature} by node",
+                            )
+                            fig.update_layout(
+                                xaxis_title=feature,
+                                yaxis_title="count",
+                                bargap=0.02,
+                                legend_title_text="Node (click to toggle)",
+                            )
+                            st.plotly_chart(fig, width='stretch', key="numerical_feature_plot")
+                        else:
+                            st.warning(f"No data found for '{feature}'.")
+
 
                 st.header("Pattern Occurrence over time:")
 
@@ -1541,11 +1639,19 @@ def show_federated_sim():
                     columns = st.session_state.central_node.state.get("columns", []).copy()
                     for col in columns:
                         with st.expander(f"Feature: {col['name']}", expanded=False):
-                            col["name"] = st.text_input(
-                                "Feature Name",
-                                value=col["name"],
-                                key=f"feature_name_{col['id']}"
-                            )
+                            col1, col2 = st.columns([0.7, 0.3])
+                            with col1:
+                                col["name"] = st.text_input(
+                                    "Feature Name",
+                                    value=col["name"],
+                                    key=f"feature_name_{col['id']}"
+                                )
+                            with col2:
+                                st.write("")
+                                st.write("")
+                                if st.button("Remove Feature", type='secondary', width="stretch", key=f"remove_feature_{col['id']}"):
+                                    st.session_state.central_node.state["columns"].remove(col)
+                                    st.rerun()
                             col["type"] = st.selectbox(
                                 "Feature Type",
                                 ["Categorical", "Binary", "Continuous Real", "Continuous Integer"],
@@ -1569,6 +1675,17 @@ def show_federated_sim():
                                                 "category1-description1, category2-...",
                                     key=f"feature_cats_{col['id']}"
                                 )
+                    if st.button("Add Feature", type='secondary', width="stretch"):
+                        st.session_state.central_node.state["columns"].append(
+                            {
+                                "name": f"Feature {max([col["id"] for col in st.session_state.central_node.state["columns"]]+[-1]) + 1}",
+                                "type": "Categorical",
+                                "description": "",
+                                "categories": "",
+                                "id": max([col["id"] for col in st.session_state.central_node.state["columns"]]+[-1]) + 1
+                            }
+                        )
+                        st.rerun()
 
                 if st.button("Save Changes", type="primary", width="stretch"):
                     st.session_state.central_node.state["dataset_name"] = dataset_name_temp
@@ -1643,9 +1760,16 @@ def show_federated_sim():
 
                 llm_col, divider , clustering_col = st.columns([10.9,0.2,10.9])
                 with llm_col:
-                    st.markdown(
+                    col1, col2 = st.columns([0.7, 0.3])
+                    col1.markdown(
                         "#### Pattern Generated with LLM"
                     )
+                    if col2.button(
+                        "Generate extra patterns with LLM",
+                        type="secondary",
+                        width="stretch"
+                    ):
+                        generate_extra_patterns()
                     with st.container(border=True, height=400):
                         if "llm_patterns" not in st.session_state.central_node.state or \
                             len(st.session_state.central_node.state["llm_patterns"]["patterns"]) == 0:
@@ -1686,12 +1810,6 @@ def show_federated_sim():
                                             width="stretch"
                                         ):
                                             _show_pattern_sending_interface(st.session_state, pattern)
-                    if st.button(
-                        "Generate extra patterns with LLM",
-                        type="secondary",
-                        width="stretch"
-                    ):
-                        generate_extra_patterns()
                 with divider:
                     st.html(
                         '''
@@ -1813,6 +1931,22 @@ def show_federated_sim():
                     report = st.session_state.final_report if \
                         "final_report" in st.session_state else None
                     st.write("")
+                    # uploaded_file = st.file_uploader(
+                    #     "Upload a report file",
+                    #     type=["html"],
+                    #     key="report_file_uploader"
+                    # )
+                    # if uploaded_file is not None and st.session_state.final_report is None:
+                    #     report_content = uploaded_file.read().decode("utf-8")
+                    #     st.session_state.final_report = report_content
+                    #     print(st.session_state.final_report)
+                    #     st.session_state.pending_toast.append(
+                    #         {
+                    #             "text": "Report imported successfully.",
+                    #             "icon": "✅"
+                    #         }
+                    #     )
+                    #     st.rerun()
                     if report is not None:
                         st.download_button(
                             label="Download Report",
@@ -1821,12 +1955,10 @@ def show_federated_sim():
                             mime="text/html"
                         )
 
-                with st.spinner("Generating report..."):
+                if st.button("Generate Agent Report", type="primary", width="stretch"):
                     report = st.session_state.central_node.get_patterns_report()
                     pretty_report = _prettify_report(report)
-                    # st.markdown(pretty_report, unsafe_allow_html=True)
 
-                if st.button("Generate Agent Report", type="primary", width="stretch"):
                     st.session_state.pending_toast.append(
                         {
                             "text": "Agent report generation started. This may take a few moments.",

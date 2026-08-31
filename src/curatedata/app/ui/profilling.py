@@ -18,7 +18,7 @@ from src.curatedata.llm.prompt_problems import get_data_problems
 from src.curatedata.utils.helpers import (get_numeric_features, load_config,
                                           sort_patterns_by_occurrence)
 from src.curatedata.plotting.patterns import plot_pattern_ranges
-from src.curatedata.app.helpers import handle_dataset_change
+from src.curatedata.app.helpers import handle_dataset_change, missing_pattern_modal
 from src.curatedata.llm.prompt_context import get_context_patterns
 
 log = logging.getLogger("streamlit_app")
@@ -164,7 +164,7 @@ def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
     if "edit_pattern" not in st.session_state \
         or p_id != st.session_state.edit_pattern.get("id", -1):
         actual_pattern = next(
-            (p for p in st.session_state["patterns"]["patterns"] \
+            (p for p in state["patterns"]["patterns"] \
              if p["description"] == pattern["description"]),
             None
         )
@@ -178,7 +178,7 @@ def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
     st.session_state.edit_pattern["occurrence"] = st.selectbox(
         "Pattern Occurrence",
         ["FREQUENT", "INFREQUENT"],
-        index=["FREQUENT", "INFREQUENT"].index(state.edit_pattern["occurrence"]),
+        index=["FREQUENT", "INFREQUENT"].index(st.session_state.edit_pattern["occurrence"]),
         key="pattern_occurrence"
     )
 
@@ -469,6 +469,18 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                                 state.context_report,
                                 pattern
                             )
+                    else:
+                        if st.button(
+                            "👁 Ignore",
+                            key=f"ignore_context_{counter}",
+                            help="Ignore this pattern",
+                            width="stretch"
+                        ):
+                            _ignore_pattern(
+                                node.state,
+                                node.state["context_report"],
+                                pattern
+                            )
                 with btn_col2:
                     if st.button(
                         "✖ Remove",
@@ -488,15 +500,25 @@ def _format_context_checking(state, context_checking_results: list[dict], node =
                         help="Synthetically create samples for this pattern",
                         width="stretch"
                     ):
-                        create_samples_modal(pattern=pattern, state=state, node=node)
+                        if node is None:
+                            create_samples_modal(pattern=pattern, state=state, node=node)
+                        else:
+                            missing_pattern_modal(node=node, pattern=pattern, notification=None)
+
                 with btn_col4:
-                    if node is None:
-                        if st.button(
-                            "✏️ Edit",
-                            key=f"edit_context_{counter}",
-                            help="Edit this pattern",
-                            width="stretch"
-                        ):
+                    if st.button(
+                        "✏️ Edit",
+                        key=f"edit_context_{counter}",
+                        help="Edit this pattern",
+                        width="stretch"
+                    ):
+                        if node is None:
+                            _edit_pattern_modal(
+                                state=state,
+                                pattern=pattern,
+                                p_id=pattern.get("id", -1)
+                            )
+                        else:
                             _edit_pattern_modal(
                                 state=state,
                                 pattern=pattern,
@@ -556,7 +578,10 @@ def _render_undetected_pattern_card(state, pattern: dict, i: int, j: int, node =
                 help="Synthetically create samples for this pattern",
                 width="stretch"
             ):
-                create_samples_modal(pattern=pattern, state=state, node=node)
+                if node is None:
+                    create_samples_modal(pattern=pattern, state=state, node=node)
+                else:
+                    missing_pattern_modal(node=node, pattern=pattern, notification=None)
         with check_col:
             selected = st.checkbox(
                 " ",
@@ -1133,8 +1158,8 @@ def render_overview(state):
             width="stretch",
             hide_index=True,
             column_config={
-                    "Metric": st.column_config.Column(label=" "),
-                    "Value": st.column_config.Column(label=" "),
+                    "Metric": st.column_config.Column(label="overview_metric_column"),
+                    "Value": st.column_config.Column(label="overview_value_column"),
                 }
         )
 
@@ -1145,8 +1170,8 @@ def render_overview(state):
             width="stretch",
             hide_index=True,
             column_config={
-                    "Metric": st.column_config.Column(label=" "),
-                    "Value": st.column_config.Column(label=" "),
+                    "Metric": st.column_config.Column(label="variable_metric_column"),
+                    "Value": st.column_config.Column(label="variable_value_column"),
                 }
         )
 

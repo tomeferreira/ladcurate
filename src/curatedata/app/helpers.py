@@ -58,8 +58,22 @@ def handle_dataset_rollback(version_num: int, state = st.session_state):
         }
     )
     state["report"] = report.get_description()
+    sensitive_report, state["sensitive_report_str"] = get_ydataprofiling_report_summary(
+        state["dataset"],
+        schema = {
+            key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                else "unsupported"
+            for key, col in state["columns"].items()
+        },
+        sensitive=True
+    )
+    state["sensitive_report"] = sensitive_report.get_description()
     #####
-    state["problems_report"] = state["logger"].load_problems_report_version(version_num)
+    try:
+        state["problems_report"] = state["logger"].load_problems_report_version(version_num)
+    except Exception as e:
+        log.warning("[Dataset Rollback] Could not load problems report for version %d: %s", version_num, str(e))
     auto_fill_card_json(state)
     log.info("[Dataset Rollback] Rolled back to previous dataset version. State updated.")
     st.rerun()
@@ -83,6 +97,8 @@ def handle_dataset_change(
     if reset_report:
         state.pop("report", None)
         state.pop("report_str", None)
+        state.pop("sensitive_report", None)
+        state.pop("sensitive_report_str", None)
         report, state["report_str"] = get_ydataprofiling_report_summary(
             state["dataset"],
             schema = {
@@ -93,11 +109,24 @@ def handle_dataset_change(
             }
         )
         state["report"] = report.get_description()
+        sensitive_report, state["sensitive_report_str"] = get_ydataprofiling_report_summary(
+            state["dataset"],
+            schema = {
+                key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                    else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                    else "unsupported"
+                for key, col in state["columns"].items()
+            },
+            sensitive=True
+        )
+        state["sensitive_report"] = sensitive_report.get_description()
         state["logger"].log_step_json_report(
             step = "reports",
             report = {
                 "report": state["report"].__dict__,
-                "report_str": state["report_str"]
+                "report_str": state["report_str"],
+                "sensitive_report": state["sensitive_report"].__dict__,
+                "sensitive_report_str": state["sensitive_report_str"]
             }
         )
     auto_fill_card_json(state)
@@ -139,8 +168,8 @@ def reset_dataset(state = st.session_state):
             operation = "Dataset Reset",
             reason = "User Triggered"
         )
-    # Por agora fica sempre para o 1º, depois posso alterar
-    handle_dataset_rollback(1,state)
+    state["logger"].dataset_version -= 1
+    handle_dataset_rollback(state["logger"].dataset_version,state)
 
 @typechecked
 def upload_dataset(
@@ -180,6 +209,17 @@ def upload_dataset(
                 }
             )
             local_node["report"] = report.get_description()
+            sensitive_report, local_node["sensitive_report_str"] = get_ydataprofiling_report_summary(
+                local_node["dataset"],
+                schema = {
+                    key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                        else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                        else "unsupported"
+                    for key, col in local_node["columns"].items()
+                },
+                sensitive=True
+            )
+            local_node["sensitive_report"] = sensitive_report.get_description()
             local_node["logger"].set_active_dataset(uploaded.getvalue(), Path(uploaded.name).stem)
             local_node["logger"].save_dataset_version(
                 df = local_node["dataset"],
@@ -386,4 +426,109 @@ def upload_extra_data(state = st.session_state):
         elif col2.button("Cancel", type="secondary", width="stretch"):
             st.session_state.pop("new_df", None)
             st.session_state.pop("new_context_report", None)
+            st.rerun()
+
+@st.dialog("Missing Pattern Generation", width="medium")
+def missing_pattern_modal(node, pattern, notification):
+    if "gen_phase" not in st.session_state:
+        if notification is not None:
+            n_samples = notification["num_samples"]
+        else:
+            n_samples = st.number_input("Number of samples to create", min_value=1)
+        st.session_state.sample_list = None
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button(
+                "Use samples from neighbouring nodes (if available)",
+                width="stretch",
+                type="primary"
+            ):
+                st.session_state.sample_list = node.get_samples_from_neighbouring_nodes(
+                    pattern,
+                    n_samples
+                )
+                if len(st.session_state.sample_list) < n_samples:
+                    st.warning(
+                        f"Only {len(st.session_state.sample_list)} samples found from neighbouring nodes, " +
+                        f"which is less than the {n_samples} samples requested. " +
+                        "The remaining samples will be generated with the LLM."
+                    )
+                    n_samples_to_generate = n_samples - len(st.session_state.sample_list)
+                    if n_samples_to_generate > 0:
+                        # Since LLMs have a limit on context, we generate in batches
+                        while len(st.session_state.sample_list) < n_samples:
+                            with st.spinner(
+                                f"Generating remaining samples with LLM... ({n_samples_to_generate} left)"
+                            ):
+                                gen_samples_n = min(n_samples_to_generate, 100)
+                                generated_samples = node.generate_samples(pattern, gen_samples_n)
+                                n_samples_to_generate -= len(generated_samples)
+                                st.session_state.sample_list = pd.concat(
+                                    [st.session_state.sample_list, generated_samples],
+                                    ignore_index=True
+                                )
+                                st.session_state.gen_phase = "generated"
+                else:
+                    st.session_state.gen_phase = "generated"
+        with col2:
+            if st.button(
+                "Generate samples with LLM",
+                width="stretch",
+                type="secondary"
+            ):
+                with st.spinner("Generating samples with LLM..."):
+                    st.session_state.sample_list = node.generate_samples(pattern, n_samples)
+                    st.session_state.gen_phase = "generated"
+    if "gen_phase" in st.session_state and st.session_state["gen_phase"] == "generated":
+        if st.session_state.sample_list is not None and len(st.session_state.sample_list) > 0:
+            st.success(f"Successfully generated {len(st.session_state.sample_list)} samples for pattern '{pattern['description']}'.")
+            st.dataframe(st.session_state.sample_list, hide_index=True, width='stretch')
+            if st.button(
+                "Add generated samples to dataset",
+                width="stretch",
+                type="primary"
+            ):
+                if notification is not None:
+                    node.state["notifications"].remove(notification)
+                node.state["dataset"] = pd.concat([node.state["dataset"], st.session_state.sample_list], ignore_index=True)
+                st.session_state.pop("gen_phase", None)
+                st.session_state.pop("sample_list", None)
+                handle_dataset_change(node.state, True, True)
+            if st.button(
+                "Discard generated samples",
+                width="stretch",
+                type="secondary"
+            ):
+                st.session_state.pop("gen_phase", None)
+
+@st.dialog("Delete Session Information", width="medium")
+def reset_state():
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button(
+            "Yes, delete information",
+            type="primary",
+            width="stretch"
+        ):
+            logging.shutdown()
+            st.session_state.central_node.state["general_logger"].delete_run()
+            for node in st.session_state.central_node.get_regional_nodes():
+                for local_node in node.get_local_nodes():
+                    local_node.state["logger"].delete_run()
+            st.session_state.central_node.state["logger"].delete_session()
+            st.session_state.clear()
+            st.session_state.pending_toast = []
+            st.session_state.pending_toast.append(
+                {
+                    "text": "State reset successfully.",
+                    "icon": "✅"
+                }
+            )
+            st.rerun()
+    with col2:
+        if st.button(
+            "No, cancel",
+            type="secondary",
+            width="stretch"
+        ):
             st.rerun()

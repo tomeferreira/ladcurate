@@ -28,7 +28,7 @@ def impute_missing_values(
         features_to_impute: list[str],
         imputation_method: str,
         params: dict | None = None
-    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+    ) -> pd.DataFrame:
 
     if params is None:
         params = {}
@@ -49,11 +49,18 @@ def impute_missing_values(
     if imputation_method != "Simple":
         df_to_impute, encoded_columns, encoder = one_hot_encode(df_to_impute, categorical_features)
         dtypes_to_cast = {
-            col: (str(df[col].dtype) if col not in encoded_columns else "Int64")
+            col: (("Int64" if state["columns"][col]["type"] == "Continuous Integer" else "Float64") if col not in encoded_columns else "Int64")
             for col in features_to_impute
         }
     else:
-        dtypes_to_cast = {col: str(df[col].dtype) for col in features_to_impute}
+        dtypes_to_cast = {
+            col: (
+                ("Int64" if state["columns"][col]["type"] in ["Continuous Integer", "Binary", "Categorical"] else "Float64")
+                if pd.api.types.is_float_dtype(df[col]) or pd.api.types.is_integer_dtype(df[col]) or pd.api.types.is_bool_dtype(df[col]) or pd.api.types.is_numeric_dtype(df[col])
+                else str(df[col].dtype)
+            )
+            for col in features_to_impute
+        }
 
     if imputation_method == "MICE":
         method = IterativeImputer()
@@ -88,13 +95,20 @@ def impute_missing_values(
     else:
         raise ValueError(f"Imputation method '{imputation_method}' not supported.")
 
+    if imputation_method == "Simple":
+        remainder_cols = [c for c in df_to_impute.columns
+                        if c not in numeric_fetaures and c not in categorical_features]
+        transformed_order = numeric_fetaures + categorical_features + remainder_cols
+    else:
+        transformed_order = df_to_impute.columns
+
     imputed_array = method.fit_transform(df_to_impute)
 
     imputed_df_aux = pd.DataFrame(
         imputed_array,
-        columns=df_to_impute.columns,
+        columns=transformed_order,
         index=df_to_impute.index
-    )
+    )[df_to_impute.columns]
 
     if imputation_method != "Simple":
         imputed_df_aux = reverse_one_hot_encode(imputed_df_aux, encoder, categorical_features)

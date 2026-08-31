@@ -1,9 +1,11 @@
 *.pyc
 *.log
+*.json
 .env
 save_datasets.py
 .coverage
 coverage.xml
+temp_clean_env.py
 
 /prompts/*
 */*/logs/*
@@ -20,4 +22,9 @@ sim_fed_case_study_2018/*
 sim_fed_datasets_diabetes/*
 pattern_validation/*
 generation_validation/*
+new_generation_validation/*
 pattern_validation_old/*
+generation_validation_tese/*
+generation_validation_tese_backup_1/*
+generation_validation_updated_tese/*
+validations/*

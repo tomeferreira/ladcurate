@@ -5,7 +5,7 @@ import pandas as pd
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "src"))
 
-from curatedata.llm.search_patterns import search_patterns_in_dataset
+from curatedata.llm.search_patterns import search_patterns_in_dataset, get_not_detected_patterns
 
 ###############################
 #    Search Patterns tests    #
@@ -13,7 +13,6 @@ from curatedata.llm.search_patterns import search_patterns_in_dataset
 
 @pytest.fixture(scope="module")
 def sample_dataset() -> pd.DataFrame:
-    # columns order matters: last column is assumed to be the label
     data = {
         "age": [25, 30, 40, 35, 60, 55],
         "color": ["red", "blue", "green", "red", "blue", "green"],
@@ -35,8 +34,7 @@ def test_search_exact_match(sample_dataset):
 
     info = search_patterns_in_dataset(patterns, sample_dataset)
 
-    assert "red_users" in info
-    entry = info["red_users"]
+    entry = info[0]
     assert entry["count"] == 1
     assert entry["percentage"] == pytest.approx(1 / len(sample_dataset) * 100)
     assert entry["features"] == {"color": "red", "label": 0}
@@ -54,7 +52,7 @@ def test_search_range_feature(sample_dataset):
     ]
 
     info = search_patterns_in_dataset(patterns, sample_dataset)
-    entry = info["age_30_50_label1"]
+    entry = info[0]
     assert entry["count"] == 3
 
 
@@ -68,7 +66,7 @@ def test_search_list_feature(sample_dataset):
     ]
 
     info = search_patterns_in_dataset(patterns, sample_dataset)
-    entry = info["green_or_blue_label1"]
+    entry = info[0]
     assert entry["count"] == 3
 
 
@@ -82,7 +80,35 @@ def test_search_no_matches_returns_zero(sample_dataset):
     ]
 
     info = search_patterns_in_dataset(patterns, sample_dataset)
-    entry = info["no_age_matches"]
+    entry = info[0]
     assert entry["count"] == 0
     assert entry["percentage"] == 0
     assert entry["matching_rows"] == []
+
+
+######################################
+#  Get Not Detected Patterns tests   #
+######################################
+
+def test_get_not_detected_patterns():
+
+    dataset = pd.read_csv("datasets_validation_patterns/titanic.csv")
+
+    pattern = {
+            "description":"female_survived",
+			"features":{
+				"Survived":1,
+				"Sex":"female"
+			},
+			"occurrence":"FREQUENT"
+		}
+
+    not_detected_patterns = get_not_detected_patterns(pattern, dataset)
+
+    assert isinstance(not_detected_patterns, list)
+    assert len(not_detected_patterns) > 0
+
+    for entry in not_detected_patterns:
+        assert entry["count"] > 0
+        assert entry["percentage"] > 0
+        assert isinstance(entry["matching_rows"], list)

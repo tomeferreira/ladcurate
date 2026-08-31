@@ -19,10 +19,10 @@ paths:
     card_json: "src\\curatedata\\resources\\card_templates\\card_empty.json"
   logs: "src\\curatedata\\logs"
 llm_agents:
-  problems: "openai/gpt-oss-120b:free"
-  pattern: "openai/gpt-oss-120b:free"
-  generate_samples: "openrouter/owl-alpha"
-  card_filler: "openrouter/owl-alpha"
-  report: "openrouter/owl-alpha"
+  problems: "deepseek/deepseek-v4-pro"
+  pattern: "anthropic/claude-haiku-4.5"
+  generate_samples: "deepseek/deepseek-v4-pro"
+  card_filler: "deepseek/deepseek-v4-pro"
+  report: "deepseek/deepseek-v4-pro"
 imputation:
   n_jobs: 1

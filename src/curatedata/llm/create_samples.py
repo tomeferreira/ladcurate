@@ -23,7 +23,7 @@ def create_samples(
         columns: list[str],
         num_samples: int,
         logger: RunLogger,
-        temperature = 0,
+        temperature = 1,
         verbose: bool = False,
         max_retries: int = 5,
         fed_mode: bool = False,
@@ -98,11 +98,18 @@ def create_samples(
         new_data = pd.DataFrame(data_dict["data"], columns=data_dict["cols"])
         mask = search_pattern_helper(pattern, new_data)
         if mask.sum() != num_samples:
-            print(
-                f"Only {mask.sum()} valid samples found in response, expected {num_samples}. Trying again..."
-            )
-            attempt += 1
-            continue
+            if mask.sum() > num_samples:
+                print(
+                    f"More than {num_samples} valid samples found in response, expected {num_samples}. "
+                    f"Using first {num_samples} valid samples."
+                )
+                new_data = new_data[mask].head(num_samples)
+            else:
+                print(
+                    f"Only {mask.sum()} valid samples found in response, expected {num_samples}. Trying again..."
+                )
+                attempt += 1
+                continue
         valid = True
 
     usage = response.response_metadata.get("token_usage", {})

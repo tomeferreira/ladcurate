@@ -1,7 +1,7 @@
 **Dataset Context:**
 {{ context }}
 
-**Features (Last feature is target):**
+**Features:**
 {{ features }}
 
 **Dataset Report:**
