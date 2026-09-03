@@ -1094,11 +1094,11 @@ def render_patterns(state, node = None):
 
 def render_problems(state):
     """Placeholder for problem detection and visualization."""
-    st.markdown("### Data Problems")
+    st.markdown("### Data Quality Issues")
 
-    st.markdown("#### Automatically Detected Problems")
+    st.markdown("#### Automatically Detected Issues")
 
-    log.info("[Data Profiling] Starting automatic problem display.")
+    log.info("[Data Profiling] Starting automatic data quality issues display.")
 
     data = get_automatic_problems(state)
 
@@ -1115,11 +1115,11 @@ def render_problems(state):
 
     log.info("[Data Profiling] Automatic problem display completed.")
 
-    st.markdown("#### LLM-based Problem Detection")
+    st.markdown("#### LLM-based Data Quality Issues Detection")
 
     if "problems_report" not in state:
-        with st.spinner("Detecting data problems..."):
-            log.info("[Data Profiling] Starting LLM-based problem detection.")
+        with st.spinner("Detecting data quality issues..."):
+            log.info("[Data Profiling] Starting LLM-based data quality issues detection.")
             state["problems_report"] = get_data_problems(
                 llm_model=config["llm_agents"]["problems"],
                 dataset_name=state["card_json"]["summary"]["dataset_name"],
@@ -1130,7 +1130,7 @@ def render_problems(state):
                 logger=state["logger"],
                 report=state["report_str"]
             )
-            log.info("[Data Profiling] LLM-based problem detection completed.")
+            log.info("[Data Profiling] LLM-based problem data quality issues completed.")
 
     for data_issue in state["problems_report"]["data_issues"]:
         st.markdown(f"- **{data_issue["data_issue"]}**: {data_issue["reasoning"]}")
@@ -1138,7 +1138,7 @@ def render_problems(state):
     # Devia dar opção de deixar um comentário ou algo do genero do porquê do rerun,
     # para a LLM ter isso em conta
     if st.button("Re-run LLM-based problem detection", width="stretch"):
-        log.info("[Data Profiling] User triggered re-run of LLM-based problem detection.")
+        log.info("[Data Profiling] User triggered re-run of LLM-based data quality issues detection.")
         st.session_state.pop("problems_report", None)
         st.rerun()
 

@@ -38,7 +38,6 @@ def setup_environment():
 
                 for local_node in reg_node.get_local_nodes():
                     node_id = f"reg_{reg_node.id}_local_{local_node.id}"
-                    node_log = local_node.state["logger"].log
                     with st.expander(f"{local_node.name}", expanded=False):
                         col1, col2 = st.columns([0.8,0.2])
                         with col1:
