@@ -2,6 +2,8 @@
 
 ![](figures/Diagrama_geral.png)
 
+![](figures/DiagramaWorkflow.png)
+
 
 ## How to run the platform
 
