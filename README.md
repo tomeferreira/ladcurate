@@ -1,4 +1,4 @@
-# Data Curation Platform
+# LADCurate
 
 ![](figures/Diagrama_geral.png)
 
