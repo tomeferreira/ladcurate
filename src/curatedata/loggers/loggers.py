@@ -71,7 +71,7 @@ class RunLogger:
     def __init__(
         self,
         run_id: str | None = None,
-        base_log_dir: str = "src\\curatedata\\logs",
+        base_log_dir: str = "src/curatedata/logs",
         node_id: str | None = None
     ):
         self.run_id = self._generate_run_id() if run_id is None else run_id
@@ -533,7 +533,7 @@ class FederatedSession:
     Owns the shared run_id and writes a top-level session summary.
     """
     @typechecked
-    def __init__(self, base_log_dir: str = "src\\curatedata\\logs"):
+    def __init__(self, base_log_dir: str = "src/curatedata/logs"):
         self.run_id = "run_" + datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         self.n_nodes = 0
         self.base_log_dir = base_log_dir

@@ -2234,7 +2234,7 @@ class DataCard():
             ],
             cwd=Path("src/curatedata/documentation/card-builder"),
             check=True,
-            shell=True
+            # shell=True
         )
 
         dist = Path("src/curatedata/documentation/card-builder") / "dist"
