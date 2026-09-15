@@ -2,6 +2,7 @@
 *.log
 *.json
 .env
+secrets.toml
 save_datasets.py
 .coverage
 coverage.xml

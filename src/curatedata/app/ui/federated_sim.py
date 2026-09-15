@@ -1158,7 +1158,7 @@ def show_federated_sim():
         local_name = st.session_state.selected_node.split(" - ")[1]
         reg_node = next(
             (reg_node for reg_node in st.session_state.central_node.get_regional_nodes()
-             if reg_node.name == reg_name),
+             if reg_node.get_name() == reg_name),
             None
         )
         if reg_node is None:
@@ -1167,7 +1167,7 @@ def show_federated_sim():
 
         node = next(
             (local_node for local_node in reg_node.get_local_nodes()
-             if local_node.name == local_name),
+             if local_node.get_name() == local_name),
             None
         )
         if node is None:
@@ -1197,7 +1197,7 @@ def show_federated_sim():
 """, unsafe_allow_html=True)
 
         if "dataset" not in node.state or node.state["dataset"] is None:
-            upload_dataset(node.state, f"reg_{reg_node.id}_local_{node.id}")
+            upload_dataset(node.state, f"reg_{reg_node.get_id()}_local_{node.get_id()}")
             if "dataset" in node.state and node.state["dataset"] is not None:
                 st.rerun()
 
@@ -1335,19 +1335,13 @@ def show_federated_sim():
 
                     general_data = {
                         "Metric": [
-                            "Nº of Regional Nodes", "Nº of Local Nodes", "Nº of Empty Local Nodes"
+                            "Nº of Regional Nodes", "Nº of Local Nodes"
                         ],
                         "Value": [
                             len(st.session_state.central_node.regional_nodes),
                             sum(
                                 len(reg_node.get_local_nodes())
                                 for reg_node in st.session_state.central_node.get_regional_nodes()
-                            ),
-                            sum(
-                                1
-                                for reg_node in st.session_state.central_node.get_regional_nodes()
-                                for local_node in reg_node.get_local_nodes()
-                                if not local_node.state.get("is_setup", False)
                             )
                         ]
                     }
@@ -1720,7 +1714,7 @@ def show_federated_sim():
                     selected_node = st.selectbox(
                         "Select a node to go to its interface",
                         options=[
-                            f"{reg_node.name} - {local_node.name}"
+                            f"{reg_node.get_name()} - {local_node.get_name()}"
                             for reg_node in st.session_state.central_node.get_regional_nodes()
                             for local_node in reg_node.get_local_nodes()
                         ]

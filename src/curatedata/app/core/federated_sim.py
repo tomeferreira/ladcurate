@@ -174,6 +174,19 @@ class LocalNode:
         self.state["patterns"]["patterns"] = []
         self.parent = parent
 
+    ### Methods to check on node
+
+    def is_setup(self):
+        return self.state.get("is_setup", False)
+
+    ### Methods to get values from object
+
+    def get_name(self):
+        return self.name
+
+    def get_id(self):
+        return self.id
+
     ### Methods to update values in object
 
     @typechecked
@@ -250,6 +263,17 @@ class LocalNode:
 
         return df_occurrence
 
+    ### Information gathering methods
+
+    def get_stats(self):
+        return {
+            "variables": self.state.get("sensitive_report", None).variables,
+            "correlations": self.state.get("sensitive_report", None).correlations
+        }
+
+    def get_sensitive_report(self):
+        return self.state.get("sensitive_report_str", None)
+
     ### Methods to export / import
 
     def to_dict(self):
@@ -297,14 +321,22 @@ class RegionalNode:
     def get_environment_structure(self):
         structure = ""
         for local_node in self.local_nodes:
-            structure += f" - {local_node.name}\n"
+            structure += f" - {local_node.get_name()}\n"
         return structure
 
     def get_environment_structure_dict(self):
         structure = []
         for local_node in self.local_nodes:
-            structure.append(local_node.name)
+            structure.append(local_node.get_name())
         return structure
+
+    ### Methods to get values from object
+
+    def get_name(self):
+        return self.name
+
+    def get_id(self):
+        return self.id
 
     ### Methods to update values in object
 
@@ -318,7 +350,7 @@ class RegionalNode:
 
     def add_notification(self, node_name: str, notification: dict):
         for local_node in self.local_nodes:
-            if local_node.name == node_name:
+            if local_node.get_name() == node_name:
                 local_node.add_notification(notification)
                 break
 
@@ -349,8 +381,8 @@ class RegionalNode:
     def get_patterns_report(self):
         patterns = {}
         for local_node in self.local_nodes:
-            if local_node.state.get("is_setup", False):
-                patterns[local_node.name] = local_node.get_patterns_report()
+            if local_node.is_setup():
+                patterns[local_node.get_name()] = local_node.get_patterns_report()
         return patterns
 
     def get_undetected_patterns(self):
@@ -400,22 +432,21 @@ class RegionalNode:
     def get_samples_from_neighbouring_nodes(self, pattern: dict, num_samples: int, caller_node):
         samples = pd.DataFrame()
         for local_node in self.local_nodes:
-            if local_node.name != caller_node.name:
-                if "context_report" not in local_node.state:
-                    local_node.get_patterns_report()
-                if local_node.state.get("context_report") is None:
+            if local_node.get_name() != caller_node.name:
+                report = local_node.get_patterns_report()
+                if report is None:
                     continue
                 pattern_info = next(
                     (
                         p
-                        for p in local_node.state["context_report"]
+                        for p in report
                         if p["description"] == pattern["description"]
                     ),
                     None
                 )
                 if pattern_info and pattern_info["count"] > 0:
                     self.parent.state["general_logger"].log.info(
-                        f"Found samples in {local_node.name}. "
+                        f"Found samples in {local_node.get_name()}. "
                         f"Adding to generation pool for {caller_node.name} in {self.name}."
                     )
                     samples = pd.concat(
@@ -505,15 +536,13 @@ class RegionalNode:
     def get_stats_for_nodes(self):
         stats_report = {}
         for local_node in self.local_nodes:
-            stats_report[local_node.name] = {}
-            stats_report[local_node.name]["variables"] = local_node.state.get("sensitive_report", None).variables
-            stats_report[local_node.name]["correlations"] = local_node.state.get("sensitive_report", None).correlations
+            stats_report[local_node.get_name()] = local_node.get_stats()
         return stats_report
 
     def get_stats_for_node(self, local_name: str):
         for local_node in self.local_nodes:
-            if local_node.name == local_name:
-                return local_node.state.get("sensitive_report_str", None)
+            if local_node.get_name() == local_name:
+                return local_node.get_sensitive_report()
 
     ### Methods to export / import
 
@@ -636,7 +665,7 @@ class CentralNode:
 
     def send_notification_to_node(self, regional_name: str, local_name: str, notification: dict):
         for regional_node in self.regional_nodes:
-            if regional_node.name == regional_name:
+            if regional_node.get_name() == regional_name:
                 regional_node.add_notification(local_name, notification)
                 break
 
@@ -645,14 +674,14 @@ class CentralNode:
     def get_environment_structure(self):
         structure = ""
         for regional_node in self.regional_nodes:
-            structure += f"{regional_node.name}:\n"
+            structure += f"{regional_node.get_name()}:\n"
             structure += regional_node.get_environment_structure()
         return structure
 
     def get_environment_structure_dict(self):
         structure = {}
         for regional_node in self.regional_nodes:
-            structure[regional_node.name] = regional_node.get_environment_structure_dict()
+            structure[regional_node.get_name()] = regional_node.get_environment_structure_dict()
         return structure
 
     ### Methods to manage regional nodes
@@ -693,7 +722,7 @@ class CentralNode:
     def get_patterns_report(self):
         patterns_report = {}
         for regional_node in self.regional_nodes:
-            patterns_report[regional_node.name] = regional_node.get_patterns_report()
+            patterns_report[regional_node.get_name()] = regional_node.get_patterns_report()
         self.report = self._reformat_patterns_report(patterns_report)
         return self.report
 
@@ -780,7 +809,7 @@ class CentralNode:
         samples = []
         stats_list = []
         for reg_node in self.regional_nodes:
-            if reg_node.name != regional_node.name:
+            if reg_node.get_name() != regional_node.get_name():
                 stats = reg_node.get_sample_stats_for_pattern(pattern)
                 if stats:
                     stats_list.append(stats)
@@ -870,12 +899,12 @@ class CentralNode:
     def get_stats_for_nodes(self):
         stats_report = {}
         for regional_node in self.regional_nodes:
-            stats_report[regional_node.name] = regional_node.get_stats_for_nodes()
+            stats_report[regional_node.get_name()] = regional_node.get_stats_for_nodes()
         return stats_report
 
     def get_stats_for_node(self, regional_name: str, local_name: str):
         for regional_node in self.regional_nodes:
-            if regional_node.name == regional_name:
+            if regional_node.get_name() == regional_name:
                 return regional_node.get_stats_for_node(local_name)
 
     ### Methods to export / import
