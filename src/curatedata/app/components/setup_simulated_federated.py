@@ -17,50 +17,52 @@ def setup_environment():
 
     with st.expander("Regional Nodes", expanded=True):
         for reg_node in st.session_state.central_node.get_regional_nodes():
-            with st.expander(f"{reg_node.name}", expanded=False):
+            with st.expander(f"{reg_node.get_name()}", expanded=False):
                 col1, col2 = st.columns([0.8,0.2])
                 with col1:
-                    reg_node.name = st.text_input(
+                    name = st.text_input(
                         "Regional Node Name",
-                        value=reg_node.name,
-                        key=f"reg_name_{reg_node.id}"
+                        value=reg_node.get_name(),
+                        key=f"reg_name_{reg_node.get_id()}"
                     )
+                    reg_node.set_name(name)
                 with col2:
                     st.write("")
                     if st.button(
-                        f"Remove {reg_node.name}",
+                        f"Remove {reg_node.get_name()}",
                         type='secondary',
                         width="stretch"
                     ):
-                        st.session_state.central_node.remove_regional_node(reg_node.id)
+                        st.session_state.central_node.remove_regional_node(reg_node.get_id())
                         st.rerun()
                 st.divider()
 
                 for local_node in reg_node.get_local_nodes():
-                    node_id = f"reg_{reg_node.id}_local_{local_node.id}"
-                    with st.expander(f"{local_node.name}", expanded=False):
+                    node_id = f"reg_{reg_node.get_id()}_local_{local_node.get_id()}"
+                    with st.expander(f"{local_node.get_name()}", expanded=False):
                         col1, col2 = st.columns([0.8,0.2])
                         with col1:
-                            local_node.name = st.text_input(
+                            local_name = st.text_input(
                                 "Local Node Name",
-                                value=local_node.name,
-                                key=f"local_name_{reg_node.id}_{local_node.id}"
+                                value=local_node.get_name(),
+                                key=f"local_name_{reg_node.get_id()}_{local_node.get_id()}"
                             )
+                            local_node.set_name(local_name)
                         with col2:
                             st.write("")
                             if st.button(
-                                f"Remove {local_node.name}",
-                                key=f"remove_local_{reg_node.id}_{local_node.id}",
+                                f"Remove {local_node.get_name()}",
+                                key=f"remove_local_{reg_node.get_id()}_{local_node.get_id()}",
                                 type='secondary',
                                 width="stretch"
                             ):
-                                reg_node.remove_local_node(local_node.id)
+                                reg_node.remove_local_node(local_node.get_id())
                                 st.rerun()
 
                         upload_dataset(local_node.state, node_id)
 
                 if st.button(
-                    f"Add Local Node to {reg_node.name}",
+                    f"Add Local Node to {reg_node.get_name()}",
                     type='secondary',
                     width="stretch"
                 ):

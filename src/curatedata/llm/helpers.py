@@ -1,4 +1,4 @@
-import os
+import streamlit as st
 import pandas as pd
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage, HumanMessage
@@ -61,7 +61,7 @@ def static_llm_call(
         model=llm_model,
         cache=False,
         base_url="https://openrouter.ai/api/v1",
-        api_key=os.getenv("OPEN_ROUTER_KEY"),
+        api_key=st.secrets["OPEN_ROUTER_KEY"],
         temperature=temperature,
         extra_body={
             "reasoning": {"enabled": True},
