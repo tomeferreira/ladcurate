@@ -13,7 +13,7 @@ from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.utils.helpers import load_config, sort_patterns_by_occurrence
 from src.curatedata.documentation.data_card import DataCard
-from src.curatedata.app.core.data_card_editor import get_dataset_snapshot, get_description_statistics, get_data_fields
+from src.curatedata.app.core.local_node.data_card_editor import get_dataset_snapshot, get_description_statistics, get_data_fields
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 
 log = logging.getLogger("streamlit_app")

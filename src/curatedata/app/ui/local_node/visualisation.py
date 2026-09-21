@@ -1,7 +1,7 @@
 import streamlit as st
 import logging
 
-from core.visualisation import (
+from src.curatedata.app.core.local_node.visualisation import (
     create_scatter,
     create_histogram,
     create_box,

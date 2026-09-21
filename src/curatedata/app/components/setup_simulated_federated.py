@@ -5,7 +5,8 @@ import streamlit as st
 
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.loggers.loggers import FederatedSession
-from src.curatedata.app.core.federated_sim import CentralNode, import_env
+from src.curatedata.app.core.central_node.central_node import CentralNode
+from src.curatedata.app.core.helpers import import_env
 from src.curatedata.app.helpers import upload_dataset
 
 config = load_config()
@@ -171,9 +172,7 @@ def setup_simulated_federated():
 
     col1, col2 = st.columns([0.6, 0.4])
 
-    st.header("Simulated Distibuted Learning Environment Setup")
-
-    st.info("This is the initial setup. You can update it at any time.")
+    st.header("LADCurate Environment Setup")
 
     setup_environment()
 

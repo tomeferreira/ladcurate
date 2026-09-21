@@ -9,7 +9,7 @@ log = logging.getLogger("streamlit_app")
 config = load_config()
 
 st.set_page_config(
-    page_title="Curate Data",
+    page_title="LADCurate",
     layout="wide",
     initial_sidebar_state="expanded"
 )

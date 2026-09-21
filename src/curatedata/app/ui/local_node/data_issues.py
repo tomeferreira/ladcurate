@@ -5,7 +5,7 @@ import logging
 from pyampute.exploration.mcar_statistical_tests import MCARTest
 
 from src.curatedata.app.helpers import handle_dataset_change
-from src.curatedata.app.core.data_issues import impute_missing_values, oversample_data, fill_transformation_for_card
+from src.curatedata.app.core.local_node.data_issues import impute_missing_values, oversample_data, fill_transformation_for_card
 from src.curatedata.utils.helpers import get_categorical_features
 
 log = logging.getLogger("streamlit_app")

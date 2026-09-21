@@ -4,7 +4,7 @@ import pandas as pd
 
 from components.caption_notes import show_caption, show_notes
 from helpers import make_dictionary_for_custom_transformation
-from src.curatedata.app.core.data_card_editor import card_filler_agent_dialog
+from src.curatedata.app.core.local_node.data_card_editor import card_filler_agent_dialog
 
 log = logging.getLogger("streamlit_app")
 

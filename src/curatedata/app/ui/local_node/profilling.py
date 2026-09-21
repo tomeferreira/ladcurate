@@ -6,7 +6,7 @@ import copy
 import pandas as pd
 from typeguard import typechecked
 
-from core.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns,
+from src.curatedata.app.core.local_node.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns,
                             find_undetected_patterns, get_numeric_feature_stats,
                             get_categorical_feature_stats, create_feature_histogram,
                             create_interactions_plot, generate_missing_data_figure,
