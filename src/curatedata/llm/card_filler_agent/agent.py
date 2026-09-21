@@ -2,7 +2,7 @@
 agent.py - Data Card Filler Agent
 """
 
-import os
+import streamlit as st
 import json
 from pathlib import Path
 from dotenv import load_dotenv
@@ -208,7 +208,7 @@ def make_agent(
     print(f"System Prompt: {system_prompt}")
 
     agent = build_agent(
-        api_key=os.environ.get("OPEN_ROUTER_KEY"),
+        api_key=st.secrets["OPEN_ROUTER_KEY"],
         model=DEFAULT_MODEL,
         system_prompt=system_prompt,
         callbacks=[callback],

@@ -19,10 +19,10 @@ paths:
     card_json: "src/curatedata/resources/card_templates/card_empty.json"
   logs: "src/curatedata/logs"
 llm_agents:
-  problems: "nvidia/nemotron-3-ultra-550b-a55b:free"
-  pattern: "nvidia/nemotron-3-ultra-550b-a55b:free"
-  generate_samples: "nvidia/nemotron-3-ultra-550b-a55b:free"
-  card_filler: "nvidia/nemotron-3-ultra-550b-a55b:free"
-  report: "nvidia/nemotron-3-ultra-550b-a55b:free"
+  problems: "nvidia/nemotron-3.5-lightning:free"
+  pattern: "nvidia/nemotron-3.5-lightning:free"
+  generate_samples: "nvidia/nemotron-3.5-lightning:free"
+  card_filler: "nvidia/nemotron-3.5-lightning:free"
+  report: "nvidia/nemotron-3.5-lightning:free"
 imputation:
   n_jobs: 1
