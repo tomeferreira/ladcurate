@@ -207,7 +207,8 @@ class RegionalNode:
                             "std": samples[feature].std(),
                             "q25": samples[feature].quantile(0.25),
                             "q75": samples[feature].quantile(0.75),
-                            "skew": float(samples[feature].skew()) if not pd.isna(samples[feature].skew()) else None,
+                            "skew": float(samples[feature].skew()) if not \
+                                pd.isna(samples[feature].skew()) else None,
                             "null_count": samples[feature].isna().sum()
                         }
                     else:
@@ -218,7 +219,8 @@ class RegionalNode:
                             for k, v in non_null.value_counts().to_dict().items()
                         }
                         stats[feature] = {
-                            "categories": [x.item() if hasattr(x, 'item') else x for x in col.unique().tolist()],
+                            "categories": [x.item() if hasattr(x, 'item') \
+                                           else x for x in col.unique().tolist()],
                             "value_counts_pct": v_counts_pct,
                             "null_count": int(col.isna().sum())
                         }
@@ -293,7 +295,9 @@ class RegionalNode:
                     node.state["dataset"],
                     schema = {
                         key: "categorical" if col["type"] in ["Categorical", "Binary"]
-                            else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                            else "numeric" if col["type"] in [
+                                "Continuous Integer", "Continuous Real"
+                            ]
                             else "unsupported"
                         for key, col in node.state["columns"].items()
                     }
@@ -303,7 +307,9 @@ class RegionalNode:
                     node.state["dataset"],
                     schema = {
                         key: "categorical" if col["type"] in ["Categorical", "Binary"]
-                            else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                            else "numeric" if col["type"] in [
+                                "Continuous Integer", "Continuous Real"
+                            ]
                             else "unsupported"
                         for key, col in node.state["columns"].items()
                     },

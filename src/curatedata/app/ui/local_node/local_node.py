@@ -23,7 +23,7 @@ def show_local_node_interface(node, reg_node_id: int, log):
                 f"<h1 style='text-align:center;'>Interface for {st.session_state.selected_node}</h1>",
                 unsafe_allow_html=True
             )
-    
+
     st.markdown("""
 <style>
 [data-testid="stSidebar"] { background-color: #111; }

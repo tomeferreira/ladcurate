@@ -58,10 +58,9 @@ def calculate_fidelity_metrics(
     columns = {name_map[col]: col_type for col, col_type in columns.items()}
 
     numerical_cols = [
-        col for col, col_type in columns.items() if col_type["type"] not in ["Categorical", "Binary"]
+        col for col, col_type in columns.items() \
+            if col_type["type"] not in ["Categorical", "Binary"]
     ]
-
-    columns_list = list(columns.keys())
 
     # KS
     metrics["ks"] = {}
@@ -89,7 +88,9 @@ def calculate_fidelity_metrics(
             metrics["correlation_similarity"][f"{col1}_{col2}"] = CorrelationSimilarity.compute(
                 df_train[[col1, col2]], df_generated[[col1, col2]]
             )
-    metrics["correlation_similarity"]["mean"] = np.mean(list(metrics["correlation_similarity"].values()))
+    metrics["correlation_similarity"]["mean"] = np.mean(
+        list(metrics["correlation_similarity"].values())
+    )
 
     # ContingencySimilarity
     metrics["contingency_similarity"] = {}
@@ -100,7 +101,9 @@ def calculate_fidelity_metrics(
             metrics["contingency_similarity"][f"{col1}_{col2}"] = ContingencySimilarity.compute(
                 df_train[[col1, col2]], df_generated[[col1, col2]]
             )
-    metrics["contingency_similarity"]["mean"] = np.mean(list(metrics["contingency_similarity"].values()))
+    metrics["contingency_similarity"]["mean"] = np.mean(
+        list(metrics["contingency_similarity"].values())
+    )
 
     # Range Coverage
     metrics["range_coverage"] = {}
@@ -116,7 +119,9 @@ def calculate_fidelity_metrics(
         metrics["statistic_similarity"][f"{col}"] = StatisticSimilarity.compute(
             df_train[col], df_generated[col]
         )
-    metrics["statistic_similarity"]["mean"] = np.mean(list(metrics["statistic_similarity"].values()))
+    metrics["statistic_similarity"]["mean"] = np.mean(
+        list(metrics["statistic_similarity"].values())
+    )
 
     return metrics
 
@@ -137,20 +142,27 @@ def calculate_privacy_metrics(
     df_generated = _renamed_copy(df_generated, name_map)
     df_test = _renamed_copy(df_test, name_map)
     columns = {name_map[col]: col_type for col, col_type in columns.items()}
-    categorical_cols = [name_map[c] for c in columns if columns[c]["type"] in ["Categorical", "Binary"]]
+    categorical_cols = [
+        name_map[c] for c in columns if columns[c]["type"] in ["Categorical", "Binary"]
+    ]
 
     metadata = _get_metadata(columns)
 
     # Novelty Score
     metrics["novelty_score"] = NewRowSynthesis.compute(df_train, df_generated, metadata)
 
-    SE = SynthEval(df_train, holdout_dataframe=df_test, cat_cols=categorical_cols, verbose=False, enable_plots=False, console='off')
+    syntheval_results = SynthEval(
+        df_train,
+        holdout_dataframe=df_test,
+        cat_cols=categorical_cols,
+        verbose=False,
+        enable_plots=False,
+        console='off'
+    )
 
-    results = SE.evaluate(df_generated, presets_file="metrics.json")
+    results = syntheval_results.evaluate(df_generated, presets_file="metrics.json")
 
     res_dict = results.set_index("metric").to_dict("index")
-
-    print("Privacy metrics results:", res_dict)
 
     metrics["nndr"] = res_dict["avg_nndr"]["n_val"]
     metrics["priv_loss_nndr"] = res_dict["priv_loss_nndr"]["n_val"]
@@ -160,10 +172,6 @@ def calculate_privacy_metrics(
     metrics["priv_loss_eps"] = res_dict["priv_loss_eps"]["n_val"]
     metrics["mia_recall"] = res_dict["mia_recall"]["val"]
     metrics["mia_precision"] = res_dict["mia_precision"]["val"]
-    if metrics["mia_precision"] + metrics["mia_recall"] > 0:
-        metrics["mia_f1"] = 2 * (metrics["mia_precision"] * metrics["mia_recall"]) / (metrics["mia_precision"] + metrics["mia_recall"])
-    else:
-        metrics["mia_f1"] = 0.0
 
     return metrics
 

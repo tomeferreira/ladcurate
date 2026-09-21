@@ -62,12 +62,12 @@ def build_agent(
         system_prompt=SystemMessage(content=system_prompt),
     )
     # Wrap invoke to always attach callbacks
-    _callbacks = callbacks or []
+    callbacks_to_save = callbacks or []
     original_invoke = agent.invoke
-    def invoke_with_callbacks(input, config=None, **kwargs):
+    def invoke_with_callbacks(input_to_save, config=None, **kwargs):
         config = config or {}
-        config.setdefault("callbacks", []).extend(_callbacks)
-        return original_invoke(input, config=config, **kwargs)
+        config.setdefault("callbacks", []).extend(callbacks_to_save)
+        return original_invoke(input_to_save, config=config, **kwargs)
     agent.invoke = invoke_with_callbacks
     return agent
 

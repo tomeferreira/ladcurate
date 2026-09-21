@@ -86,7 +86,7 @@ def _set_by_path(doc: dict, path: str, value) -> None:
     if last_index is not None:
         node[last_key][last_index] = value
     else:
-        node[last_key] = value 
+        node[last_key] = value
 
 # ── Tools ────────────────────────────────────────────────────────────────────
 

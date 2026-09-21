@@ -1673,7 +1673,10 @@ def show_authorship_tab(state):
                 state["card_json"]["authorship"]["publishers"]["industry_types"][option] = (
                     st.text_input(
                         f"Details for: {option}",
-                        value=state["card_json"]["authorship"]["publishers"]["industry_types"][option],
+                        value=(
+                            state["card_json"]["authorship"]["publishers"]
+                            ["industry_types"][option]
+                        ),
                         key=f"spec_{option}"
                     )
                 )
@@ -1764,7 +1767,10 @@ def show_authorship_tab(state):
                 key="data_editor_owners_input"
             )
 
-            state["card_json"]["authorship"]["dataset_owners"]["contact_details"]["dataset_owners"] = (
+            (
+                state["card_json"]["authorship"]["dataset_owners"]
+                ["contact_details"]["dataset_owners"]
+            ) = (
                 owners.replace(" ","").split(";") if owners else []
             )
 
@@ -2476,7 +2482,10 @@ def show_example_of_data_points_tab(state):
 
             st.dataframe(df.loc[[typical_idx]], width='stretch', hide_index=True)
 
-        state["card_json"]["example_of_data_points"]["typical_data_point"]["summary"] = st.text_area(
+        (
+            state["card_json"]["example_of_data_points"]
+            ["typical_data_point"]["summary"]
+        ) = st.text_area(
             "Describe what makes the point typical.",
             value=state["card_json"]["example_of_data_points"]["typical_data_point"]["summary"],
             key="data_editor_typical_data_point_summary_input"
@@ -2519,7 +2528,10 @@ def show_example_of_data_points_tab(state):
 
             st.dataframe(df.loc[[atypical_idx]], width='stretch', hide_index=True)
 
-        state["card_json"]["example_of_data_points"]["atypical_data_point"]["summary"] = st.text_area(
+        (
+            state["card_json"]["example_of_data_points"]
+            ["atypical_data_point"]["summary"]
+        ) = st.text_area(
             "Describe what makes the point atypical.",
             value=state["card_json"]["example_of_data_points"]["atypical_data_point"]["summary"],
             key="data_editor_atypical_data_point_summary_input"

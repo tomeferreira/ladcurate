@@ -33,19 +33,19 @@ def show_notifications(node, is_central=False):
                         ]
                         continue
                 if notification["type"] in ["PATTERN_EDIT", "PATTERN_REMOVED"]:
-                        pattern = next(
-                            (
-                                p for p in node.state["patterns"]["patterns"]
-                                if p["id"] == notification["pattern"]["id"]
-                            ),
-                            None
-                        )
-                        if pattern is None:
-                            node.state["notifications"] = [
-                                n for n in node.state["notifications"]
-                                if n["id"] != notification["id"]
-                            ]
-                            continue
+                    pattern = next(
+                        (
+                            p for p in node.state["patterns"]["patterns"]
+                            if p["id"] == notification["pattern"]["id"]
+                        ),
+                        None
+                    )
+                    if pattern is None:
+                        node.state["notifications"] = [
+                            n for n in node.state["notifications"]
+                            if n["id"] != notification["id"]
+                        ]
+                        continue
                 with st.container(border=True):
                     icon_col, text_col = st.columns([0.05, 0.95])
 

@@ -472,7 +472,11 @@ def show_pattern_interface(node):
                                 type="secondary",
                                 width="stretch"
                             ):
-                                _ignore_pattern_modal(node, pattern, pattern_mode="llm_patterns")
+                                _ignore_pattern_modal(
+                                    node,
+                                    pattern,
+                                    pattern_mode="llm_patterns"
+                                )
                         with edit_col:
                             if st.button(
                                 "✏️",
@@ -480,7 +484,12 @@ def show_pattern_interface(node):
                                 type="secondary",
                                 width="stretch"
                             ):
-                                _edit_pattern_modal(node, pattern, pattern["id"], pattern_mode="llm_patterns")
+                                _edit_pattern_modal(
+                                    node,
+                                    pattern,
+                                    pattern["id"],
+                                    pattern_mode="llm_patterns"
+                                )
                         with send_col:
                             if st.button(
                                 "➤",
@@ -488,7 +497,11 @@ def show_pattern_interface(node):
                                 type="secondary",
                                 width="stretch"
                             ):
-                                _show_pattern_sending_interface(node, st.session_state, pattern)
+                                _show_pattern_sending_interface(
+                                    node,
+                                    st.session_state,
+                                    pattern
+                                )
     with divider:
         st.html(
             '''
@@ -522,10 +535,12 @@ def show_pattern_interface(node):
                 for regional_node, local_nodes in st.session_state.undetected_pattern_dict.items():
                     for local_node, parent_patterns in local_nodes.items():
                         with st.expander(f"{regional_node} - {local_node}", expanded=False):
-                            for i, (parent_pattern, patterns) in enumerate(parent_patterns.items()):
+                            for i, (_, patterns) in enumerate(parent_patterns.items()):
                                 for j, pattern in enumerate(patterns):
                                     with st.container(border=True):
-                                        html_col, frequency_col, ignore_col, send_col = st.columns([0.4, 0.4, 0.1, 0.1])
+                                        (
+                                            html_col, frequency_col,ignore_col, send_col
+                                        ) = st.columns([0.4, 0.4, 0.1, 0.1])
                                         with html_col:
                                             st.markdown(
                                                 _format_undecteted_pattern(pattern),
@@ -553,7 +568,11 @@ def show_pattern_interface(node):
                                                 type="secondary",
                                                 width="stretch"
                                             ):
-                                                _show_pattern_sending_interface(node, st.session_state, pattern)
+                                                _show_pattern_sending_interface(
+                                                    node,
+                                                    st.session_state,
+                                                    pattern
+                                                )
     st.divider()
     st.markdown(
         "#### Other Patterns"
@@ -565,37 +584,37 @@ def show_pattern_interface(node):
         else:
             for pattern in node.state.get("patterns", {}).get("patterns", []):
                 with st.container(border=True):
-                        html_col, ignore_col, edit_col, send_col = st.columns([0.70, 0.1, 0.1, 0.1])
-                        with html_col:
-                            st.markdown(
-                                get_patterns_html(pattern, after_search=False),
-                                unsafe_allow_html=True
-                            )
-                        with ignore_col:
-                            if st.button(
-                                "❌",
-                                key=f"ignore_pattern_{pattern["id"]}",
-                                type="secondary",
-                                width="stretch"
-                            ):
-                                _ignore_pattern_modal(node, pattern)
-                        with edit_col:
-                            if st.button(
-                                "✏️",
-                                key=f"edit_pattern_{pattern["id"]}",
-                                type="secondary",
-                                width="stretch"
-                            ):
-                                _edit_pattern_modal(node, pattern, pattern["id"])
-                        with send_col:
-                            if st.button(
-                                "➤",
-                                key=f"send_pattern_{pattern["id"]}",
-                                type="secondary",
-                                width="stretch"
-                            ):
-                                _show_pattern_sending_interface(node, st.session_state, pattern)
-    
+                    html_col, ignore_col, edit_col, send_col = st.columns([0.70, 0.1, 0.1, 0.1])
+                    with html_col:
+                        st.markdown(
+                            get_patterns_html(pattern, after_search=False),
+                            unsafe_allow_html=True
+                        )
+                    with ignore_col:
+                        if st.button(
+                            "❌",
+                            key=f"ignore_pattern_{pattern["id"]}",
+                            type="secondary",
+                            width="stretch"
+                        ):
+                            _ignore_pattern_modal(node, pattern)
+                    with edit_col:
+                        if st.button(
+                            "✏️",
+                            key=f"edit_pattern_{pattern["id"]}",
+                            type="secondary",
+                            width="stretch"
+                        ):
+                            _edit_pattern_modal(node, pattern, pattern["id"])
+                    with send_col:
+                        if st.button(
+                            "➤",
+                            key=f"send_pattern_{pattern["id"]}",
+                            type="secondary",
+                            width="stretch"
+                        ):
+                            _show_pattern_sending_interface(node, st.session_state, pattern)
+
     if st.button("Add Pattern", type="primary", width="stretch"):
         if "patterns" not in node.state:
             node.state["patterns"] = {"patterns": []}

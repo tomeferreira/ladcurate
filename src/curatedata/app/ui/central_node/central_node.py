@@ -64,7 +64,12 @@ def show_central_node_interface(node, log):
                     with col2:
                         st.write("")
                         st.write("")
-                        if st.button("Remove Feature", type='secondary', width="stretch", key=f"remove_feature_{col['id']}"):
+                        if st.button(
+                            "Remove Feature",
+                            type='secondary',
+                            width="stretch",
+                            key=f"remove_feature_{col['id']}"
+                        ):
                             node.state["columns"].remove(col)
                             st.rerun()
                     col["type"] = st.selectbox(

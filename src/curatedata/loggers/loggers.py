@@ -267,7 +267,9 @@ class RunLogger:
 
     @typechecked
     def load_report_version(self, version_num: int):
-        path = self.run_dir / "datasets" / self.active_dataset_id / "reports" / f"{version_num}_report.json"
+        path = (
+            self.run_dir / "datasets" / self.active_dataset_id / "reports" / f"{version_num}_report.json"
+        )
         with open(
             path,
             "r",
@@ -277,7 +279,9 @@ class RunLogger:
 
     @typechecked
     def load_problems_report_version(self, version_num: int):
-        path = self.run_dir / "datasets" / self.active_dataset_id / "problems" / f"{version_num}_problem_report.json"
+        path = (
+            self.run_dir / "datasets" / self.active_dataset_id / "problems" / f"{version_num}_problem_report.json"
+        )
         with open(
             path,
             "r",
@@ -384,7 +388,7 @@ class AgentLoggerCallback(BaseCallbackHandler):
     def on_tool_start(
         self,
         serialized: dict,
-        inputs_str: str,
+        input_str: str,
         *,
         run_id,
         **kwargs
@@ -393,13 +397,13 @@ class AgentLoggerCallback(BaseCallbackHandler):
         self._pending_tool_calls[str(run_id)] = {
             "name": serialized.get("name", "unknown"),
             "start_time": time.perf_counter(),
-            "args": inputs_str
+            "args": input_str
         }
         self.log.info(
             "[%03d] TOOL CALL  ▶  %s", self._call_index, serialized.get("name", "unknown")
         )
         if self.verbose:
-            self.log.debug("[%03d] TOOL INPUT  │  %s", self._call_index, inputs_str)
+            self.log.debug("[%03d] TOOL INPUT  │  %s", self._call_index, input_str)
 
     def on_tool_end(
         self,

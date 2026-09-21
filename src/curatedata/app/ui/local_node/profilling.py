@@ -6,13 +6,14 @@ import copy
 import pandas as pd
 from typeguard import typechecked
 
-from src.curatedata.app.core.local_node.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns,
+from src.curatedata.app.core.local_node.profiling import (
+                            get_overview, create_correlation_heatmap, generate_context_patterns,
                             find_undetected_patterns, get_numeric_feature_stats,
                             get_categorical_feature_stats, create_feature_histogram,
                             create_interactions_plot, generate_missing_data_figure,
                             get_automatic_problems)
-from components.create_samples_modal import create_samples_modal
-from components.patterns import get_patterns_html
+from src.curatedata.app.components.create_samples_modal import create_samples_modal
+from src.curatedata.app.components.patterns import get_patterns_html
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 from src.curatedata.llm.prompt_problems import get_data_problems
 from src.curatedata.utils.helpers import (get_numeric_features, load_config,
@@ -119,14 +120,16 @@ def _create_pattern_modal(state, patterns:list):
                 with subcol1:
                     min_val = st.number_input(
                         "Minimum",
-                        step= 1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        step= 1 if state["columns"][feature_name]["type"] == "Continuous Integer" \
+                            else None,
                         value= 0 if feature_val is None else feature_val.get("min", 0.0),
                         key=f"{i}_min"
                     )
                 with subcol2:
                     max_val = st.number_input(
                         "Maximum",
-                        step=1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        step=1 if state["columns"][feature_name]["type"] == "Continuous Integer" \
+                            else None,
                         value= 0 if feature_val is None else feature_val.get("max", 1.0),
                         key=f"{i}_max"
                     )
@@ -242,14 +245,16 @@ def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
                 with subcol1:
                     min_val = st.number_input(
                         "Minimum",
-                        step= 1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        step= 1 if state["columns"][feature_name]["type"] == "Continuous Integer" \
+                            else None,
                         value= 0 if feature_val is None else feature_val.get("min", 0.0),
                         key=f"{i}_min"
                     )
                 with subcol2:
                     max_val = st.number_input(
                         "Maximum",
-                        step=1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        step=1 if state["columns"][feature_name]["type"] == "Continuous Integer" \
+                            else None,
                         value= 0 if feature_val is None else feature_val.get("max", 1.0),
                         key=f"{i}_max"
                     )
@@ -1046,7 +1051,9 @@ def render_patterns(state, node = None):
             st.markdown("**Possibly undetected patterns** - select any that might be a pattern:")
             selected = []
             for j, pattern in enumerate(undetected_patterns):
-                pattern["description"] = f"LLM-undetected pattern with features: {pattern["features"]}"
+                pattern["description"] = (
+                    f"LLM-undetected pattern with features: {pattern["features"]}"
+                )
                 checked = _render_undetected_pattern_card(state, pattern, i, j, node)
                 if checked:
                     selected.append(pattern)
@@ -1138,7 +1145,9 @@ def render_problems(state):
     # Devia dar opção de deixar um comentário ou algo do genero do porquê do rerun,
     # para a LLM ter isso em conta
     if st.button("Re-run LLM-based problem detection", width="stretch"):
-        log.info("[Data Profiling] User triggered re-run of LLM-based data quality issues detection.")
+        log.info(
+            "[Data Profiling] User triggered re-run of LLM-based data quality issues detection."
+        )
         st.session_state.pop("problems_report", None)
         st.rerun()
 

@@ -19,8 +19,14 @@ def show_visualisation(state = st.session_state):
     st.title("Visualisation")
     st.markdown("### Custom Visualisation")
 
-    numeric_cols = get_numeric_features(state["dataset"], dtype=state["columns"])
-    categorical_cols = get_categorical_features(state["dataset"], dtype=state["columns"])
+    numeric_cols = get_numeric_features(
+        state["dataset"],
+        dtype=state["columns"]
+    )
+    categorical_cols = get_categorical_features(
+        state["dataset"],
+        dtype=state["columns"]
+    )
 
     plot_type = st.selectbox(
         "Plot Type",

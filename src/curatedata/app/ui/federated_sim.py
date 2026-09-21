@@ -60,7 +60,9 @@ def show_federated_sim():
                 st.error(f"Local node '{local_name}' not found in regional node '{reg_name}'.")
                 return
 
-            log.info("[UI] Displaying interface for selected node: %s.", st.session_state.selected_node)
+            log.info(
+                "[UI] Displaying interface for selected node: %s.", st.session_state.selected_node
+            )
             show_local_node_interface(node, reg_node.get_id(), log)
 
         # Central Node

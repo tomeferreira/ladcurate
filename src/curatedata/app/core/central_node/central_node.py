@@ -66,7 +66,10 @@ class CentralNode:
                             None
                         )
                         result = {k: result[k] for k in keys} if result else None
-                        reformatted_report[pattern["description"]]["nodes"][regional_node][local_node] = result
+                        (
+                            reformatted_report[pattern["description"]]
+                            ["nodes"][regional_node][local_node]
+                        ) = result
         return reformatted_report
 
     ###

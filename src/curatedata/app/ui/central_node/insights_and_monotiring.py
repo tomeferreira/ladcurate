@@ -1,10 +1,10 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import math
 import datetime as dt
 import pandas as pd
 import plotly.express as px
 import plotly.io as pio
-import streamlit.components.v1 as components
 from typeguard import typechecked
 
 @typechecked
@@ -52,9 +52,9 @@ def _get_change_color(current, previous):
         return f"rgb(255,{red_green},{red_green})"
 
 
-def _show_pattern_report(final_report: dict, regions: dict):
+def _show_pattern_report(node, final_report: dict, regions: dict):
     col1, divider , col2 = st.columns([4.9,0.2,16.9])
-    
+
     with col1:
         st.header("General Overview")
 
@@ -63,10 +63,10 @@ def _show_pattern_report(final_report: dict, regions: dict):
                 "Nº of Regional Nodes", "Nº of Local Nodes"
             ],
             "Value": [
-                len(st.session_state.central_node.regional_nodes),
+                len(node.regional_nodes),
                 sum(
                     len(reg_node.get_local_nodes())
-                    for reg_node in st.session_state.central_node.get_regional_nodes()
+                    for reg_node in node.get_regional_nodes()
                 )
             ]
         }
@@ -97,16 +97,16 @@ def _show_pattern_report(final_report: dict, regions: dict):
     with col2:
         st.header("Statistics Overview")
 
-        stats = st.session_state.central_node.get_stats_for_nodes()
+        stats = node.get_stats_for_nodes()
 
         feature = st.selectbox(
             "Select a feature to view its statistics",
-            options=[s["name"] for s in st.session_state.central_node.state["columns"]],
+            options=[s["name"] for s in node.state["columns"]],
             key="selected_feature"
         )
 
         feature_info = next(
-            (s for s in st.session_state.central_node.state["columns"] if s["name"] == feature),
+            (s for s in node.state["columns"] if s["name"] == feature),
             None,
         )
 
@@ -154,7 +154,9 @@ def _show_pattern_report(final_report: dict, regions: dict):
                         continue
 
                     counts, bin_edges = hist
-                    bin_centers = [(bin_edges[i] + bin_edges[i + 1]) / 2 for i in range(len(bin_edges) - 1)]
+                    bin_centers = [
+                        (bin_edges[i] + bin_edges[i + 1]) / 2 for i in range(len(bin_edges) - 1)
+                    ]
 
                     node_label = f"{regional_node} / {local_node}"
                     for center, count in zip(bin_centers, counts):
@@ -300,7 +302,9 @@ def _show_pattern_report(final_report: dict, regions: dict):
                             pct_text = f"{pct_value:.2f}"
 
                             if prev_ts is not None:
-                                previous_pct = final_report[prev_ts].get(f"{region} - {node_key}", {}).get(pk, {}).get("percentage", 0.0)
+                                previous_pct = final_report[prev_ts].get(
+                                    f"{region} - {node_key}", {}
+                                ).get(pk, {}).get("percentage", 0.0)
                                 if previous_pct == "-" or isinstance(previous_pct, str):
                                     previous_pct = None
                             else:
@@ -433,7 +437,12 @@ def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict):
             )
             st.plotly_chart(fig, width='stretch', key=f"pattern_graph_{pk}")
 
-def _render_scrollable_pies(figs: list, chart_size: int = 320, row_height: int = 420, bottom_gap: int = 24):
+def _render_scrollable_pies(
+        figs: list,
+        chart_size: int = 320,
+        row_height: int = 420,
+        bottom_gap: int = 24
+    ):
     """Render a list of Plotly figures as a horizontally scrollable row
     with a fixed minimum size per chart."""
     charts_html = ""
@@ -561,8 +570,10 @@ def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, uniqu
                                     data.append({
                                         "Timestamp": ts,
                                         "Pattern": pattern_number_map[pk],
-                                        "Count": entry["count"] if isinstance(entry["count"], int) else None,
-                                        "Percentage": entry["percentage"] if isinstance(entry["count"], int) else None
+                                        "Count": entry["count"] if isinstance(entry["count"], int) \
+                                            else None,
+                                        "Percentage": entry["percentage"] if \
+                                            isinstance(entry["count"], int) else None
                                     })
                                 else:
                                     data.append({
@@ -588,34 +599,34 @@ def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, uniqu
                 _render_scrollable_pies(figs, chart_size=500, row_height=500)
 
 
-def show_insights_and_monitoring(node, log):
+def show_insights_and_monitoring(node):
     st.header("Pattern Occurrence over time:")
-    
-    if "report_over_time" not in st.session_state.central_node.state:
-        st.session_state.central_node.state["report_over_time"] = []
+
+    if "report_over_time" not in node.state:
+        node.state["report_over_time"] = []
 
     if st.button(
         "Add current report to history",
         type="secondary",
         width="stretch"
     ):
-        current_report = st.session_state.central_node.get_patterns_report()
+        current_report = node.get_patterns_report()
         record = {
             "timestamp": str(
                 str(dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
             ),
             "report": current_report
         }
-        st.session_state.central_node.state["report_over_time"].append(record)
+        node.state["report_over_time"].append(record)
         st.rerun()
 
-    if len(st.session_state.central_node.state["report_over_time"])>0:
+    if len(node.state["report_over_time"])>0:
         col1, col2 = st.columns([0.8,0.2])
         with col1:
             st.selectbox(
                 "Select a report to remove from history",
                 options=[
-                    record['timestamp'] for record in st.session_state.central_node.state["report_over_time"]
+                    record['timestamp'] for record in node.state["report_over_time"]
                 ],
                 key="report_to_remove"
             )
@@ -624,19 +635,19 @@ def show_insights_and_monitoring(node, log):
                 "Remove selected report",
                 type="secondary",
                 width="stretch",
-                disabled=len(st.session_state.central_node.state["report_over_time"]) == 0
+                disabled=len(node.state["report_over_time"]) == 0
             ):
-                st.session_state.central_node.state["report_over_time"] = [
-                    record for record in st.session_state.central_node.state["report_over_time"]
+                node.state["report_over_time"] = [
+                    record for record in node.state["report_over_time"]
                     if record["timestamp"] != st.session_state.report_to_remove
                 ]
                 st.rerun()
 
-    if len(st.session_state.central_node.state["report_over_time"]) != 0:
+    if len(node.state["report_over_time"]) != 0:
         unique_nodes = []
         final_report = {}
         regions = {}
-        for record in st.session_state.central_node.state["report_over_time"]:
+        for record in node.state["report_over_time"]:
             timestamp = record["timestamp"]
             final_report[timestamp] = {}
             for description, pattern_info in record["report"].items():
@@ -649,19 +660,26 @@ def show_insights_and_monitoring(node, log):
                             final_report[timestamp][f"{regional_node} - {local_node}"] = {
                                 description: {
                                     "occurrence": pattern_info["occurrence"],
-                                    "count": '-' if local_nodes[local_node] is None else local_nodes[local_node]["count"],
-                                    "percentage": '-' if local_nodes[local_node] is None else local_nodes[local_node]["percentage"]
+                                    "count": '-' if local_nodes[local_node] is None \
+                                        else local_nodes[local_node]["count"],
+                                    "percentage": '-' if local_nodes[local_node] is None \
+                                        else local_nodes[local_node]["percentage"]
                                 }
                             }
                         else:
-                            final_report[timestamp][f"{regional_node} - {local_node}"][description] = {
+                            (
+                                final_report[timestamp][f"{regional_node} - {local_node}"]
+                                [description]
+                            ) = {
                                 "occurrence": pattern_info["occurrence"],
-                                "count": '-' if local_nodes[local_node] is None else local_nodes[local_node]["count"],
-                                "percentage": '-' if local_nodes[local_node] is None else local_nodes[local_node]["percentage"]
+                                "count": '-' if local_nodes[local_node] is None \
+                                    else local_nodes[local_node]["count"],
+                                "percentage": '-' if local_nodes[local_node] is None \
+                                    else local_nodes[local_node]["percentage"]
                             }
         # ── Derive structure ──────────────────────────────────────────────────────
 
-        _show_pattern_report(final_report, regions)
+        _show_pattern_report(node, final_report, regions)
 
         _show_pattern_report_graph_per_pattern(final_report, regions)
 
@@ -671,9 +689,9 @@ def show_insights_and_monitoring(node, log):
             "Notify local nodes about missing patterns",
             type="secondary",
             width="stretch",
-            disabled= len(st.session_state.central_node.state.get("report_over_time", [])) == 0
+            disabled= len(node.state.get("report_over_time", [])) == 0
         ):
-            pattern_data = st.session_state.central_node.state["report_over_time"][-1]["report"]
+            pattern_data = node.state["report_over_time"][-1]["report"]
             notifications_sent = 0
             for pattern, pattern_info in pattern_data.items():
                 skip_notification = False
@@ -704,14 +722,14 @@ def show_insights_and_monitoring(node, log):
                                             dt.timezone.utc
                                         ).strftime("%Y-%m-%d %H:%M:%S")
                                     ),
-                                    "id": st.session_state.central_node.notification_count
+                                    "id": node.notification_count
                                 }
-                                st.session_state.central_node.send_notification_to_node(
+                                node.send_notification_to_node(
                                     regional_name=regional_node,
                                     local_name=local_node,
                                     notification=notification
                                 )
-                                st.session_state.central_node.notification_count += 1
+                                node.notification_count += 1
                                 notifications_sent += 1
                             else:
                                 st.session_state.pending_toast.append(

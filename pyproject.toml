@@ -1,7 +1,7 @@
 [tool.pylint.main]
-ignore = ["src/curatedata/data_issues/imputation/custom_techniques/gain.py",
-          "src/curatedata/data_issues/imputation/custom_techniques/gain_wrapper.py",
-          "src/curatedata/data_issues/imputation/custom_techniques/base_wrapper.py"]
+ignore-paths = [
+    "^src/curatedata/data_issues/imputation/custom_techniques/(gain|gain_wrapper|base_wrapper)\\.py$",
+]
 
 [tool.pytest.ini_options]
 filterwarnings = [

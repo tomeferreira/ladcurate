@@ -19,17 +19,26 @@ from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 log = logging.getLogger("streamlit_app")
 config = load_config()
 
-def init_card_json(state = st.session_state):
+def init_card_json(state):
     if "card_json" not in state:
         with open(config["paths"]["templates"]["card_json"], "r", encoding="utf-8") as f:
             state["card_json"] = json.load(f)
 
-def auto_fill_card_json(state = st.session_state):
-    state["card_json"]["dataset_overview"]["dataset_snapshot"] = get_dataset_snapshot(state)
-    state["card_json"]["dataset_overview"]["description_statistics"]["features"] = get_description_statistics(state)
-    state["card_json"]["example_of_data_points"]["data_fields"]["fields"] = get_data_fields(state)
+def auto_fill_card_json(state):
+    (
+        state["card_json"]["dataset_overview"]
+        ["dataset_snapshot"]
+    ) = get_dataset_snapshot(state)
+    (
+        state["card_json"]["dataset_overview"]
+        ["description_statistics"]["features"]
+    ) = get_description_statistics(state)
+    (
+        state["card_json"]["example_of_data_points"]
+        ["data_fields"]["fields"]
+    ) = get_data_fields(state)
 
-def handle_card_json_upload(state = st.session_state):
+def handle_card_json_upload(state):
     log.info("[Data Card JSON Upload] Handling uploaded JSON for data card.")
     try:
         auto_fill_card_json(state)
@@ -41,7 +50,7 @@ def handle_card_json_upload(state = st.session_state):
                  "is in the correct format and try again.")
 
 @typechecked
-def handle_dataset_rollback(version_num: int, state = st.session_state):
+def handle_dataset_rollback(version_num: int, state):
     log.info("[Dataset Rollback] Rolling back to previous dataset version.")
     state.pop("undetected_patterns", None)
     state.pop("context_report", None)
@@ -73,14 +82,17 @@ def handle_dataset_rollback(version_num: int, state = st.session_state):
     try:
         state["problems_report"] = state["logger"].load_problems_report_version(version_num)
     except Exception as e:
-        log.warning("[Dataset Rollback] Could not load problems report for version %d: %s", version_num, str(e))
+        log.warning(
+            "[Dataset Rollback] Could not load problems report for version %d: %s", \
+            version_num, str(e)
+        )
     auto_fill_card_json(state)
     log.info("[Dataset Rollback] Rolled back to previous dataset version. State updated.")
     st.rerun()
 
 @typechecked
 def handle_dataset_change(
-    state = st.session_state,
+    state,
     reset_report: bool = True,
     dataset_changed: bool = True
 ):
@@ -161,7 +173,7 @@ def make_dictionary_for_custom_transformation():
         "additional_considerations": ""
     }
 
-def reset_dataset(state = st.session_state):
+def reset_dataset(state):
     state["dataset"] = state["logger"].load_dataset_version(1)
     state["changed"] = False
     state["logger"].log_transformation(
@@ -209,7 +221,7 @@ def upload_dataset(
                 }
             )
             local_node["report"] = report.get_description()
-            sensitive_report, local_node["sensitive_report_str"] = get_ydataprofiling_report_summary(
+            sensitive_report, local_node["sensitive_report_str"]=get_ydataprofiling_report_summary(
                 local_node["dataset"],
                 schema = {
                     key: "categorical" if col["type"] in ["Categorical", "Binary"]
@@ -344,14 +356,14 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
             counter+=1
 
 @st.dialog("📂 Upload Additional Data", width="large")
-def upload_extra_data(state = st.session_state):
+def upload_extra_data(state):
     st.markdown("#### Upload Additional Dataset")
 
     uploaded = st.file_uploader(
         "Upload Data",
         type=["csv", "json", "jsonl", "dta", "tsv", "xlsx", "xls",
         "parquet", "hdf", "h5", "sas7bdat", "xpt", "pkl", "pickle"],
-        key=f"data_uploader",
+        key="data_uploader",
     )
 
     if uploaded:
@@ -449,7 +461,8 @@ def missing_pattern_modal(node, pattern, notification):
                 )
                 if len(st.session_state.sample_list) < n_samples:
                     st.warning(
-                        f"Only {len(st.session_state.sample_list)} samples found from neighbouring nodes, " +
+                        f"Only {len(st.session_state.sample_list)} samples " +
+                        "found from neighbouring nodes, " +
                         f"which is less than the {n_samples} samples requested. " +
                         "The remaining samples will be generated with the LLM."
                     )
@@ -458,7 +471,8 @@ def missing_pattern_modal(node, pattern, notification):
                         # Since LLMs have a limit on context, we generate in batches
                         while len(st.session_state.sample_list) < n_samples:
                             with st.spinner(
-                                f"Generating remaining samples with LLM... ({n_samples_to_generate} left)"
+                                ("Generating remaining samples " +
+                                f"with LLM... ({n_samples_to_generate} left)")
                             ):
                                 gen_samples_n = min(n_samples_to_generate, 100)
                                 generated_samples = node.generate_samples(pattern, gen_samples_n)
@@ -481,7 +495,10 @@ def missing_pattern_modal(node, pattern, notification):
                     st.session_state.gen_phase = "generated"
     if "gen_phase" in st.session_state and st.session_state["gen_phase"] == "generated":
         if st.session_state.sample_list is not None and len(st.session_state.sample_list) > 0:
-            st.success(f"Successfully generated {len(st.session_state.sample_list)} samples for pattern '{pattern['description']}'.")
+            st.success(
+                (f"Successfully generated {len(st.session_state.sample_list)} " +
+                 f"samples for pattern '{pattern['description']}'.")
+            )
             st.dataframe(st.session_state.sample_list, hide_index=True, width='stretch')
             if st.button(
                 "Add generated samples to dataset",
@@ -490,7 +507,10 @@ def missing_pattern_modal(node, pattern, notification):
             ):
                 if notification is not None:
                     node.state["notifications"].remove(notification)
-                node.state["dataset"] = pd.concat([node.state["dataset"], st.session_state.sample_list], ignore_index=True)
+                node.state["dataset"] = pd.concat(
+                    [node.state["dataset"], st.session_state.sample_list],
+                    ignore_index=True
+                )
                 st.session_state.pop("gen_phase", None)
                 st.session_state.pop("sample_list", None)
                 handle_dataset_change(node.state, True, True)

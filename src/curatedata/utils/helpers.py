@@ -35,7 +35,11 @@ def get_categorical_features(
     return categorical
 
 @typechecked
-def get_numeric_features(df: pd.DataFrame, max_unique: int = 5, dtype: dict | None = None) -> list[str]:
+def get_numeric_features(
+    df: pd.DataFrame,
+    max_unique: int = 5,
+    dtype: dict | None = None
+) -> list[str]:
     categorical = set(get_categorical_features(df, max_unique=max_unique, dtype=dtype))
     numeric = df.select_dtypes(include=["number"]).columns
     return [col for col in numeric if col not in categorical]

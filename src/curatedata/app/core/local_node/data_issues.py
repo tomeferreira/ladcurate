@@ -49,14 +49,20 @@ def impute_missing_values(
     if imputation_method != "Simple":
         df_to_impute, encoded_columns, encoder = one_hot_encode(df_to_impute, categorical_features)
         dtypes_to_cast = {
-            col: (("Int64" if state["columns"][col]["type"] == "Continuous Integer" else "Float64") if col not in encoded_columns else "Int64")
+            col: (
+                ("Int64" if state["columns"][col]["type"] == "Continuous Integer" else "Float64") \
+                if col not in encoded_columns else "Int64"
+                )
             for col in features_to_impute
         }
     else:
         dtypes_to_cast = {
             col: (
-                ("Int64" if state["columns"][col]["type"] in ["Continuous Integer", "Binary", "Categorical"] else "Float64")
-                if pd.api.types.is_float_dtype(df[col]) or pd.api.types.is_integer_dtype(df[col]) or pd.api.types.is_bool_dtype(df[col]) or pd.api.types.is_numeric_dtype(df[col])
+                ("Int64" if state["columns"][col]["type"] in \
+                 ["Continuous Integer", "Binary", "Categorical"] \
+                 else "Float64")
+                if pd.api.types.is_float_dtype(df[col]) or pd.api.types.is_integer_dtype(df[col]) \
+                    or pd.api.types.is_bool_dtype(df[col]) or pd.api.types.is_numeric_dtype(df[col])
                 else str(df[col].dtype)
             )
             for col in features_to_impute
@@ -284,7 +290,10 @@ def fill_transformation_for_card(
         if "custom_transformations" not in state:
             state["custom_transformations"] = []
         state["custom_transformations"].append(transformation_key)
-        state["card_json"]["transformations"]["breakdown"][transformation_key] = make_dictionary_for_custom_transformation()
+        (
+            state["card_json"]["transformations"]
+            ["breakdown"][transformation_key]
+        ) = make_dictionary_for_custom_transformation()
 
     if fields_transformed is not None:
         for field in fields_transformed:
@@ -292,7 +301,10 @@ def fill_transformation_for_card(
                 {"name": field, "count":""}
             )
     if method_used is not None:
-        state["card_json"]["transformations"]["breakdown"][transformation_key]["methods"]["platforms"].append(
+        (
+            state["card_json"]["transformations"]["breakdown"]
+            [transformation_key]["methods"]["platforms"]
+        ).append(
             {"name": method_used, "description":""}
         )
 

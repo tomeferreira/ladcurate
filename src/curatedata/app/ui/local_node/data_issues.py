@@ -453,7 +453,7 @@ def _render_oversampled_result(state):
                     method_used=st.session_state.imb_method,
                     state=state
                 )
-                handle_dataset_change(state=state)
+                handle_dataset_change(state)
     with col2:
         if st.button("Reject Oversampled Data", width="stretch"):
             state.pop("oversampled_df", None)
@@ -568,7 +568,7 @@ def show_missing_data(state):
                     method_used=method,
                     state=state
                 )
-                handle_dataset_change(state=state)
+                handle_dataset_change(state)
         with col2:
             if st.button("Reject Imputed Data", width="stretch"):
                 state.pop("imputed_df", None)

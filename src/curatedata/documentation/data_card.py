@@ -1486,7 +1486,7 @@ class DataCard():
         parts.append(f"**Reviewer:** {usage_guidelines['reviewer']}\n\n")
         if usage_guidelines['notes'] != "":
             parts.append(f"**Additional Notes:** {usage_guidelines['notes']}\n\n")
-        
+
         parts.append("#### Distribution(s)\n")
         parts.append("<!-- scope: periscope -->\n")
         parts.append("Set | Number of data points\n--- | ---\n")

@@ -91,7 +91,8 @@ def plot_pattern_ranges(patterns: list[dict], labels: list[str] | None = None) -
             else:
                 label = f"Pattern {i + 1}"
             pattern_rows = {
-                r["feature"]: r["values"].split(", ") for r in categorical_rows if r["pattern"] == label
+                r["feature"]: r["values"].split(", ") \
+                    for r in categorical_rows if r["pattern"] == label
             }
 
             for feature in cat_features:

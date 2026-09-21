@@ -132,7 +132,12 @@ def setup_simulated_federated():
                 with col2:
                     st.write("")
                     st.write("")
-                    if st.button("Remove Feature", type='secondary', width="stretch", key=f"remove_feature_{col['id']}"):
+                    if st.button(
+                        "Remove Feature",
+                        type='secondary',
+                        width="stretch",
+                        key=f"remove_feature_{col['id']}"
+                    ):
                         st.session_state.central_node.state["columns"].remove(col)
                         st.rerun()
                 col["type"] = st.selectbox(
@@ -165,7 +170,9 @@ def setup_simulated_federated():
                     "type": "Categorical",
                     "description": "",
                     "categories": "",
-                    "id": max([col["id"] for col in st.session_state.central_node.state["columns"]]+[-1]) + 1
+                    "id": max(
+                        [col["id"] for col in st.session_state.central_node.state["columns"]]+[-1]
+                    ) + 1
                 }
             )
             st.rerun()

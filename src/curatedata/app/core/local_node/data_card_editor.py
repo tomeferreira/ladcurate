@@ -60,7 +60,8 @@ def get_description_statistics(state):
                 "max":
                     str(round(stats["max"], 3)) if stats["type"].lower() == "numeric" else "N/A",
                 "mode": 
-                    str(stats["value_counts_without_nan"].idxmax()) if stats["type"].lower() in ["categorical", "binary"] \
+                    str(stats["value_counts_without_nan"].idxmax()) \
+                    if stats["type"].lower() in ["categorical", "binary"] \
                     else "N/A",
             }
             for feature, stats in variables_desc.items()
@@ -153,8 +154,8 @@ def card_filler_agent_dialog(state):
         help=(
             "**Strict mode**: The agent will only fill in fields for which it has high confidence "
             "based on the current card content. It will leave other fields blank.\n\n"
-            "**Liberty mode**: The agent will attempt to fill in more missing fields, even if it has "
-            "low confidence. It will make its best guess based on the current card content."
+            "**Liberty mode**: The agent will attempt to fill in more missing fields, even if it "
+            "has low confidence. It will make its best guess based on the current card content."
         ),
         key="card_filler_mode",
         on_change=_recreate_card_filler_agent,
