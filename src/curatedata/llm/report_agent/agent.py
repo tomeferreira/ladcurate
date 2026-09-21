@@ -2,7 +2,7 @@
 agent.py - Report Agent
 """
 
-import os
+import streamlit as st
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -115,7 +115,7 @@ def make_agent(
     system_prompt = Path(config["paths"]["prompts"]["report_role"]).read_text(encoding="utf-8")
 
     agent = build_agent(
-        api_key=os.environ.get("OPEN_ROUTER_KEY"),
+        api_key=st.secrets["OPEN_ROUTER_KEY"],
         model=DEFAULT_MODEL,
         system_prompt=system_prompt,
         callbacks=[callback]

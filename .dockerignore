@@ -3,7 +3,6 @@ __pycache__/
 *.pyc
 .venv/
 venv/
-.streamlit/secrets.toml
 .env
 src/curatedata/documentation/card-builder/node_modules
 src/curatedata/documentation/card-builder/build
