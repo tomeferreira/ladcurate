@@ -1,3 +1,6 @@
+"""
+Module for visualisation of the dataset in the local node.
+"""
 import streamlit as st
 import logging
 
@@ -15,7 +18,13 @@ from src.curatedata.utils.helpers import get_numeric_features, get_categorical_f
 
 log = logging.getLogger("streamlit_app")
 
-def show_visualisation(state = st.session_state):
+def show_visualisation(state):
+    """
+    Displays the visualisation interface for the dataset in the local node.
+
+    Args:
+        state: The current state of the local node.
+    """
     st.title("Visualisation")
     st.markdown("### Custom Visualisation")
 

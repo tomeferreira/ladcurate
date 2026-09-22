@@ -1,6 +1,10 @@
+"""
+Module for the "Create Samples" modal dialog in the Streamlit application.
+"""
 import streamlit as st
 import pandas as pd
 import logging
+from typeguard import typechecked
 
 from src.curatedata.llm.create_samples import create_samples
 from src.curatedata.utils.helpers import load_config
@@ -9,7 +13,16 @@ from src.curatedata.app.helpers import handle_dataset_change
 config = load_config()
 log = logging.getLogger("streamlit_app")
 
-def format_feature_value(value):
+@typechecked
+def format_feature_value(value) -> str:
+    """
+    Helpers function to format feature values for display in the modal dialog.
+
+    Args:
+        value: The feature value to format, which can be of various types.
+    Returns:
+        str: A string representation of the feature value, formatted for display.
+    """
     if value is None:
         return "N/A"
     if isinstance(value, list):
@@ -20,7 +33,24 @@ def format_feature_value(value):
 
 @st.dialog("Create samples", width="large")
 def create_samples_modal(state, pattern: dict, node=None):
+    """
+    Creates a modal dialog for generating samples based on a given pattern.
+    The modal allows users to specify the number of samples to create, and if a node is provided, \
+        it will first attempt to retrieve samples from neighboring nodes before generating new \
+        samples using an LLM.
+    These samples will only be used if the user whiches to use them, otherwise new samples will \
+        be generated using the LLM.
+    For the full generation explanation, see the thesis referenced in the global README.md file.
 
+    Args:
+        state (dict): The current state of the application, containing dataset \
+                      and other relevant information.
+        pattern (dict): A dictionary representing the pattern for which samples \
+                        are to be generated.
+        node (optional): An optional node object that can be used to retrieve \
+                         samples from neighboring nodes (this is what is used in the\
+                         platform, other mode left as it was the original version).
+    """
     ss = st.session_state
     if "modal_stage" not in ss:
         ss.modal_stage = "idle"

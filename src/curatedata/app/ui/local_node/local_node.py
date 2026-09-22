@@ -1,3 +1,6 @@
+"""
+Module for the local node interface in the Streamlit application.
+"""
 import streamlit as st
 import json
 from jsonschema import validate, ValidationError
@@ -18,7 +21,14 @@ config = load_config()
 
 @typechecked
 def show_local_node_interface(node, reg_node_id: int, log):
+    """
+    Main function to display the interface for a local node in the Streamlit application.
 
+    Args:
+        node: The local node object.
+        reg_node_id (int): The ID of the regional node associated with this local node.
+        log: Logger object for logging information and errors.
+    """
     st.markdown(
                 f"<h1 style='text-align:center;'>Interface for {st.session_state.selected_node}</h1>",
                 unsafe_allow_html=True

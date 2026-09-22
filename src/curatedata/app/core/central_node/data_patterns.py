@@ -1,3 +1,6 @@
+"""
+Module for identifying extra patterns using an LLM.
+"""
 import streamlit as st
 
 from src.curatedata.app.components.patterns import get_patterns_html
@@ -5,6 +8,11 @@ from src.curatedata.app.core.helpers import get_patterns
 
 @st.dialog(title="Generate extra patterns with LLM", width="large")
 def generate_extra_patterns():
+    """
+    Generates extra patterns using a large language model (LLM) and displays them in a dialog.
+    The user can choose to ignore individual patterns, add all remaining 
+    patterns to the environment, or discard all remaining patterns.
+    """
     if "new_patterns" not in st.session_state:
         with st.spinner("Generating extra patterns with LLM..."):
             st.session_state.new_patterns = get_patterns(

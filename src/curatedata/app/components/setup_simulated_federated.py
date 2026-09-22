@@ -13,9 +13,10 @@ config = load_config()
 
 def setup_environment():
     """
-    Function responsible for the initial setup of the simulated federated environment.
-    """
+    Function responsible for the setup of the simulated federated environment.
 
+    This is only accessed at the beginning of the application and in the central node.
+    """
     with st.expander("Regional Nodes", expanded=True):
         for reg_node in st.session_state.central_node.get_regional_nodes():
             with st.expander(f"{reg_node.get_name()}", expanded=False):
@@ -80,6 +81,8 @@ def setup_environment():
 def setup_simulated_federated():
     """
     Function responsible for the initial setup of the simulated federated learning environment.
+
+    This is only accessed at the beggining of the application.
     """
 
     if "central_node" not in st.session_state:

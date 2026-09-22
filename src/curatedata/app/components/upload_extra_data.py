@@ -1,3 +1,6 @@
+"""
+Module for handling the upload of additional data to a local node.
+"""
 import streamlit as st
 import pandas as pd
 from typeguard import typechecked
@@ -6,7 +9,7 @@ from src.curatedata.utils.load_data import load_dataset
 from src.curatedata.utils.helpers import sort_patterns_by_occurrence
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 
-from helpers import handle_dataset_change
+from helpers import handle_dataset_change, find_samples_in_patterns
 from components.patterns import get_patterns_html
 
 @typechecked
@@ -86,36 +89,16 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
                         st.session_state.pop(f"remove_{counter}", None)
             counter+=1
 
-@typechecked
-def find_samples_in_patterns(patterns: list[dict], df: pd.DataFrame) -> tuple[int, int]:
-    samples_in_patterns = 0
-    samples_not_in_patterns = len(df)
-
-    for pattern in patterns:
-        mask = pd.Series(True, index=df.index)
-        eps = 1e-6
-
-        for feature_name, feature_values in pattern["features"].items():
-            if feature_values is None:
-                mask &= df[feature_name].isna()
-            elif isinstance(feature_values, list):
-                mask &= df[feature_name].astype(str).isin([str(v) for v in feature_values])
-            elif isinstance(feature_values, dict) \
-                and "min" in feature_values and "max" in feature_values:
-                mask = mask & (
-                        (df[feature_name] >= feature_values["min"] - eps) &
-                        (df[feature_name] <= feature_values["max"] + eps)
-                    )
-            else:
-                mask &= df[feature_name].astype(str) == str(feature_values)
-            mask &= mask.fillna(False)
-        samples_in_pattern = mask.sum()
-        samples_in_patterns += samples_in_pattern
-        samples_not_in_patterns -= samples_in_pattern
-    return int(samples_in_patterns), int(samples_not_in_patterns)
-
 @st.dialog("📂 Upload Additional Data", width="large")
 def upload_extra_data(reg_node_id, node, log):
+    """
+    Dialog box to upload additional data to a local node.
+
+    Args:
+        reg_node_id (object): The ID of the regional node.
+        node (object): The local node object to which the data will be uploaded.
+        log (object): Logger object for logging information.
+    """
     st.markdown("#### Upload Additional Dataset")
 
     uploaded = st.file_uploader(

@@ -1,3 +1,6 @@
+"""
+Module for the Data Card Editor UI in the Streamlit app.
+"""
 import streamlit as st
 import logging
 import pandas as pd
@@ -4945,7 +4948,13 @@ def show_reflections_on_data_tab(state):
         reflections.append({"title": "", "notes": ""})
         st.rerun()
 
-def show_data_card_editor(state = st.session_state):
+def show_data_card_editor(state):
+    """
+    Displays the data card editor interface in the Streamlit app.
+
+    Args:
+        state (dict): The current node state.
+    """
     if st.session_state.pop("agent_dialog_just_closed", False):
         st.rerun()
     col1, col2 = st.columns([0.8,0.2])

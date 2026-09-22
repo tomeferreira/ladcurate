@@ -1,3 +1,6 @@
+"""
+Module containing the function to display the data card in the Streamlit app.
+"""
 import streamlit as st
 import streamlit.components.v1 as components
 import logging
@@ -5,9 +8,15 @@ import json
 
 log = logging.getLogger("streamlit_app")
 
-def show_data_card(state=st.session_state):
+def show_data_card(state):
     """
-    Will get redone from 0
+    Displays the data card in the Streamlit app.
+    This function updates the data card with the current JSON, renders it, 
+    and provides options to export the card in HTML, Markdown, and JSON formats.
+    It also includes a custom style for the iframe displaying the card.
+
+    Args:
+        state (dict): The current node state.
     """
     st.title("Data Card")
     ### UPDATES ###

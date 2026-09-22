@@ -1,3 +1,6 @@
+"""
+Module for displaying insights and monitoring information in the central node's UI.
+"""
 import streamlit as st
 import streamlit.components.v1 as components
 import math

@@ -1,3 +1,6 @@
+"""
+Module containing helper functions for the core of the application.
+"""
 import streamlit as st
 import json
 
@@ -12,6 +15,12 @@ def get_patterns(
         ):
     """
     Function to get patterns from the LLM based on the dataset name and context.
+
+    Args:
+        dataset_name (str): The name of the dataset for which to get patterns.
+        context (dict): A dictionary containing context information for the LLM.
+    Returns:
+        dict: A dictionary containing the patterns retrieved from the LLM.
     """
     return get_context_patterns(
         llm_model=config["llm_agents"]["pattern"],

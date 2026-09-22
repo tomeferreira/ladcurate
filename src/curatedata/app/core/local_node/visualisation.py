@@ -1,10 +1,27 @@
+"""
+Module for creating various visualizations.
+"""
+import pandas as pd
 import plotly.express as px
 import plotly.figure_factory as ff
 from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
 from sklearn.preprocessing import LabelEncoder
+from typeguard import typechecked
 
-def create_scatter(df, x, y, color=None):
+@typechecked
+def create_scatter(df: pd.DataFrame, x: str, y: str, color: str | None =None) -> px.scatter:
+    """
+    Returns a scatter plot of the given DataFrame using Plotly Express.
+
+    Args:
+        df (pd.DataFrame): The DataFrame containing the data to plot.
+        x (str): The column name for the x-axis.
+        y (str): The column name for the y-axis.
+        color (str, optional): The column name for coloring the points. Defaults to None.
+    Returns:
+        px.scatter: A Plotly Express scatter plot object.
+    """
     return px.scatter(
         df,
         x=x,
@@ -13,7 +30,18 @@ def create_scatter(df, x, y, color=None):
         opacity=0.6
     )
 
-def create_histogram(df, col, color=None):
+@typechecked
+def create_histogram(df: pd.DataFrame, col: str, color: str | None =None) -> px.histogram:
+    """
+    Returns a histogram of the given DataFrame using Plotly Express.
+
+    Args:
+        df (pd.DataFrame): The DataFrame containing the data to plot.
+        col (str): The column name for the histogram.
+        color (str, optional): The column name for coloring the bars. Defaults to None.
+    Returns:
+        px.histogram: A Plotly Express histogram object.
+    """
     return px.histogram(
         df,
         x=col,
@@ -22,20 +50,52 @@ def create_histogram(df, col, color=None):
         barmode="overlay"
     )
 
-def create_box(df, col, group=None):
+@typechecked
+def create_box(df: pd.DataFrame, col: str, group: str | None =None) -> px.box:
+    """
+    Returns a box plot of the given DataFrame using Plotly Express.
+
+    Args:
+        df (pd.DataFrame): The DataFrame containing the data to plot.
+        col (str): The column name for the box plot.
+        group (str, optional): The column name for grouping the data. Defaults to None.
+    Returns:
+        px.box: A Plotly Express box plot object.
+    """
     return px.box(
         df,
         y=col,
         x=group
     )
 
-def create_bar(df, col):
+@typechecked
+def create_bar(df: pd.DataFrame, col: str) -> px.bar:
+    """
+    Returns a bar plot of the value counts of the given column
+    in the DataFrame using Plotly Express.
+
+    Args:
+        df (pd.DataFrame): The DataFrame containing the data to plot.
+    Returns:
+        px.bar: A Plotly Express bar plot object.
+    """
     counts = df[col].value_counts().reset_index()
     counts.columns = [col, "Count"]
     return px.bar(counts, x=col, y="Count")
 
+@typechecked
+def create_violin(df: pd.DataFrame, x: str, y: str, color: str | None=None) -> px.violin:
+    """
+    Returns a violin plot of the given DataFrame using Plotly Express.
 
-def create_violin(df, x, y, color=None):
+    Args:
+        df (pd.DataFrame): The DataFrame containing the data to plot.
+        x (str): The column name for the x-axis.
+        y (str): The column name for the y-axis.
+        color (str, optional): The column name for coloring the violins. Defaults to None.
+    Returns:
+        px.violin: A Plotly Express violin plot object.
+    """
     return px.violin(
         df,
         x=x,
@@ -45,13 +105,40 @@ def create_violin(df, x, y, color=None):
         points="all"
     )
 
-def create_kde(df, col):
+@typechecked
+def create_kde(df: pd.DataFrame, col: str) -> ff.create_distplot:
+    """
+    Returns a kernel density estimate (KDE) plot of the given column
+    in the DataFrame using Plotly Figure Factory.
+
+    Args:
+        df (pd.DataFrame): The DataFrame containing the data to plot.
+        col (str): The column name for the KDE plot.
+    Returns:
+        ff.create_distplot: A Plotly Figure Factory KDE plot object.
+    """
     return ff.create_distplot(
         [df[col].dropna()],
         group_labels=[col]
     )
 
-def create_lower_dimension_plot(df, mode='PCA', color_col=None):
+@typechecked
+def create_lower_dimension_plot(
+    df: pd.DataFrame,
+    mode: str='PCA',
+    color_col: str | None=None
+) -> px.scatter:
+    """
+    Returns a scatter plot of the given DataFrame after reducing its dimensions
+    using PCA or t-SNE.
+
+    Args:
+        df (pd.DataFrame): The DataFrame containing the data to plot.
+        mode (str, optional): The dimensionality reduction technique to use ('PCA' or 't-SNE'). Defaults to 'PCA'.
+        color_col (str, optional): The column name for coloring the points. Defaults to None.
+    Returns:
+        px.scatter: A Plotly Express scatter plot object.
+    """
     numeric_cols = df.select_dtypes(include='number').columns.tolist()
     valid_df = df.dropna(subset=numeric_cols).reset_index(drop=True)
 

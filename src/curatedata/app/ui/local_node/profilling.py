@@ -1,3 +1,6 @@
+"""
+Module for the visualisation of the profiling component.
+"""
 import streamlit as st
 import re
 import matplotlib.pyplot as plt
@@ -24,15 +27,6 @@ from src.curatedata.llm.prompt_context import get_context_patterns
 
 log = logging.getLogger("streamlit_app")
 config = load_config()
-
-def format_feature(name, value):
-    if value is None:
-        return f"{name}: N/A"
-    if isinstance(value, list):
-        return f"{name}: {', '.join(str(v) for v in value)}"
-    if isinstance(value, dict):
-        return f"{name}: [{value['min']}, {value['max']}]"
-    return f"{name}: {value}"
 
 @typechecked
 def _send_patterns_to_central_node(state, node):
@@ -933,6 +927,13 @@ def _generate_extra_patterns(state):
     return
 
 def render_patterns(state, node = None):
+    """
+    Function to render the patterns section in the Streamlit app.
+
+    Args:
+        state (dict): The current state of the application.
+        node (optional): The overall node object.
+    """
     col1, col2 = st.columns([0.8, 0.2])
     with col1:
         st.markdown("## Data Patterns")
@@ -1100,7 +1101,12 @@ def render_patterns(state, node = None):
         _create_pattern_modal(state, state["patterns"]["patterns"])
 
 def render_problems(state):
-    """Placeholder for problem detection and visualization."""
+    """
+    Function to render the data quality issues in the Streamlit interface.
+
+    Args:
+        state (dict): The current node state.
+    """
     st.markdown("### Data Quality Issues")
 
     st.markdown("#### Automatically Detected Issues")
@@ -1152,7 +1158,12 @@ def render_problems(state):
         st.rerun()
 
 def render_overview(state):
+    """
+    Function to render the dataset overview in the Streamlit interface.
 
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering dataset overview.")
 
     desc = state["report"].table
@@ -1187,7 +1198,12 @@ def render_overview(state):
     log.info("[Data Profiling] Dataset overview rendered.")
 
 def render_features(state):
+    """
+    Function to render the feature statistics in the Streamlit interface.
 
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering feature statistics.")
 
     st.markdown("### Feature Statistics")
@@ -1214,6 +1230,12 @@ def render_features(state):
     log.info("[Data Profiling] Feature statistics rendered.")
 
 def render_interactions(state):
+    """
+    Function to render the feature interactions in the Streamlit interface.
+
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering feature interactions.")
 
     st.markdown("### Feature Interactions")
@@ -1233,6 +1255,12 @@ def render_interactions(state):
     log.info("[Data Profiling] Feature interactions rendered.")
 
 def render_correlations(state):
+    """
+    Function to render the correlation heatmap in the Streamlit interface.
+
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering correlations.")
 
     st.markdown("### Correlations")
@@ -1243,6 +1271,12 @@ def render_correlations(state):
     log.info("[Data Profiling] Correlations rendered.")
 
 def render_missing_data(state):
+    """
+    Function to render the missing data analysis in the Streamlit interface.
+
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering missing data analysis.")
 
     st.markdown("### Missing Data Analysis")
@@ -1274,6 +1308,12 @@ def render_missing_data(state):
     log.info("[Data Profiling] Missing data analysis rendered.")
 
 def render_duplicate_rows(state):
+    """
+    Function to render the duplicate rows analysis in the Streamlit interface.
+
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering duplicate rows analysis.")
 
     st.markdown("### Duplicate Rows Analysis")
@@ -1288,6 +1328,12 @@ def render_duplicate_rows(state):
     log.info("[Data Profiling] Duplicate rows analysis rendered.")
 
 def render_sample_data(state):
+    """
+    Function to render a sample of the dataset in the Streamlit interface.
+
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering sample data.")
 
     st.markdown("### Sample Data")
@@ -1296,6 +1342,13 @@ def render_sample_data(state):
     log.info("[Data Profiling] Sample data rendered.")
 
 def show_profiling(state = st.session_state, node = None):
+    """
+    Main function to render the data profiling interface in Streamlit.
+
+    Args:
+        state (dict): The current node state.
+        node (optional): The overall node object.
+    """
     st.title("Data Profiling")
 
     (overview_tab, problems_tab, patterns_tab, feature_tab,

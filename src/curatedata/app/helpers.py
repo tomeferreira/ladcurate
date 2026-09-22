@@ -22,12 +22,22 @@ config = load_config()
 def init_card_json(state):
     """
     Initializes the JSON card in the state if it doesn't already exist.
+
+    Args:
+        state (dict): The current state of the application.
     """
     if "card_json" not in state:
         with open(config["paths"]["templates"]["card_json"], "r", encoding="utf-8") as f:
             state["card_json"] = json.load(f)
 
 def auto_fill_card_json(state):
+    """
+    Fills JSON card fields that can be automatically generated based on the dataset
+    and its profiling report.
+
+    Args:
+        state (dict): The current state of the application.
+    """
     (
         state["card_json"]["dataset_overview"]
         ["dataset_snapshot"]
@@ -42,6 +52,12 @@ def auto_fill_card_json(state):
     ) = get_data_fields(state)
 
 def handle_card_json_upload(state):
+    """
+    Handles the uploaded JSON for the data card, updating the state and rerunning the app.
+
+    Args:
+        state (dict): The current state of the application.
+    """
     log.info("[Data Card JSON Upload] Handling uploaded JSON for data card.")
     try:
         auto_fill_card_json(state)
@@ -54,6 +70,14 @@ def handle_card_json_upload(state):
 
 @typechecked
 def handle_dataset_rollback(version_num: int, state):
+    """
+    Handles the rollback of the dataset to a previous version,
+    updating the state and rerunning the app.
+
+    Args:
+        version_num (int): The version number to rollback to.
+        state (dict): The current state of the application.
+    """
     log.info("[Dataset Rollback] Rolling back to previous dataset version.")
     state.pop("undetected_patterns", None)
     state.pop("context_report", None)
@@ -99,6 +123,15 @@ def handle_dataset_change(
     reset_report: bool = True,
     dataset_changed: bool = True
 ):
+    """
+    Handles changes to the dataset, resetting relevant state variables 
+    and regenerating reports if necessary.
+
+    Args:
+        state (dict): The current state of the application.
+        reset_report (bool): Whether to reset and regenerate the report. Defaults to True.
+        dataset_changed (bool): Whether the dataset has changed. Defaults to True.
+    """
     log.info("[Dataset Change] Dataset change detected. Resetting state and regenerating report.")
     state["changed"] = dataset_changed
     state.pop("undetected_patterns", None)
@@ -149,6 +182,10 @@ def handle_dataset_change(
     st.rerun()
 
 def make_dictionary_for_custom_transformation():
+    """
+    Returns for a dictionary for custom transformations.
+    Includes the fields from Data Card Playbook template.
+    """
     return {
         "summary": "",
         "fields": [],
@@ -177,13 +214,19 @@ def make_dictionary_for_custom_transformation():
     }
 
 def reset_dataset(state):
-    state["dataset"] = state["logger"].load_dataset_version(1)
+    """
+    Resets the dataset to its previous version, updating the state and logging the transformation.
+
+    Args:
+        state (dict): The current state of the application.
+    """
+    state["logger"].dataset_version -= 1
+    state["dataset"] = state["logger"].load_dataset_version(state["logger"].dataset_version)
     state["changed"] = False
     state["logger"].log_transformation(
-            operation = "Dataset Reset",
+            operation = "Dataset Rollback",
             reason = "User Triggered"
         )
-    state["logger"].dataset_version -= 1
     handle_dataset_rollback(state["logger"].dataset_version,state)
 
 @typechecked
@@ -191,6 +234,14 @@ def upload_dataset(
         local_node: dict,
         node_id: str
     ):
+    """
+    Handles the dataset upload process, including file selection, loading,
+    and updating the local node state.
+
+    Args:
+        local_node (dict): The local node's state dictionary.
+        node_id (str): The unique identifier for the node.
+    """
     col1, col2 = st.columns([0.8,0.2])
 
     with col1:
@@ -254,9 +305,18 @@ def upload_dataset(
 
 @typechecked
 def find_samples_in_patterns(patterns: list[dict], df: pd.DataFrame) -> tuple[int, int]:
-    samples_in_patterns = 0
-    samples_not_in_patterns = len(df)
+    """
+    Function to find the number of samples in a dataset that match the given patterns, as well as
+    the number of samples not matching any pattern.
 
+    Args:
+        patterns (list[dict]): A list of patterns to match against the dataset.
+        df (pd.DataFrame): The dataset in which to search for matching samples.
+    Returns:
+        tuple[int, int]: A tuple containing the number of samples matching the patterns and the \
+                         number of samples not matching any pattern.
+    """
+    overall_mask = pd.Series(False, index=df.index)
     for pattern in patterns:
         mask = pd.Series(True, index=df.index)
         eps = 1e-6
@@ -275,11 +335,10 @@ def find_samples_in_patterns(patterns: list[dict], df: pd.DataFrame) -> tuple[in
             else:
                 mask &= df[feature_name].astype(str) == str(feature_values)
             mask &= mask.fillna(False)
-        samples_in_pattern = mask.sum()
-        samples_in_patterns += samples_in_pattern
-        samples_not_in_patterns -= samples_in_pattern
-    return int(samples_in_patterns), int(samples_not_in_patterns)
-
+        overall_mask |= mask
+    samples_in_a_pattern = overall_mask.sum()
+    samples_not_in_patterns = len(df) - samples_in_a_pattern
+    return int(samples_in_a_pattern), int(samples_not_in_patterns)
 
 @typechecked
 def _format_context_checking(context_checking_results: list[dict]) -> None:
@@ -360,6 +419,14 @@ def _format_context_checking(context_checking_results: list[dict]) -> None:
 
 @st.dialog("📂 Upload Additional Data", width="large")
 def upload_extra_data(state):
+    """
+    Dialog for uploading additional data to a local node.
+    It allows the user to upload a dataset, view an overview of the data, 
+    and see its pattern distribution before deciding whether the data should or not be added.
+
+    Args:
+        state (dict): The current state of the application.
+    """
     st.markdown("#### Upload Additional Dataset")
 
     uploaded = st.file_uploader(
@@ -444,7 +511,16 @@ def upload_extra_data(state):
             st.rerun()
 
 @st.dialog("Missing Pattern Generation", width="medium")
-def missing_pattern_modal(node, pattern, notification):
+def missing_pattern_modal(node, pattern: dict, notification: dict = None):
+    """
+    Dialog for generating samples following the restrictions of a pattern.
+
+    Args:
+        node (object): The node object where the samples are needed.
+        pattern (dict): The pattern dictionary containing the restrictions for sample generation.
+        notification (dict | None): The notification dictionary containing information about the\
+                                     missing pattern.
+    """
     if "gen_phase" not in st.session_state:
         if notification is not None:
             n_samples = notification["num_samples"]
@@ -477,14 +553,14 @@ def missing_pattern_modal(node, pattern, notification):
                                 ("Generating remaining samples " +
                                 f"with LLM... ({n_samples_to_generate} left)")
                             ):
-                                gen_samples_n = min(n_samples_to_generate, 100)
+                                gen_samples_n = min(n_samples_to_generate, 50)
                                 generated_samples = node.generate_samples(pattern, gen_samples_n)
                                 n_samples_to_generate -= len(generated_samples)
                                 st.session_state.sample_list = pd.concat(
                                     [st.session_state.sample_list, generated_samples],
                                     ignore_index=True
                                 )
-                                st.session_state.gen_phase = "generated"
+                        st.session_state.gen_phase = "generated"
                 else:
                     st.session_state.gen_phase = "generated"
         with col2:
@@ -493,9 +569,21 @@ def missing_pattern_modal(node, pattern, notification):
                 width="stretch",
                 type="secondary"
             ):
-                with st.spinner("Generating samples with LLM..."):
-                    st.session_state.sample_list = node.generate_samples(pattern, n_samples)
-                    st.session_state.gen_phase = "generated"
+                st.session_state.sample_list = pd.DataFrame()
+                n_samples_to_generate = n_samples
+                while len(st.session_state.sample_list) < n_samples:
+                    with st.spinner(
+                        ("Generating samples " +
+                        f"with LLM... ({n_samples_to_generate} left)")
+                    ):
+                        gen_samples_n = min(n_samples_to_generate, 50)
+                        generated_samples = node.generate_samples(pattern, gen_samples_n)
+                        n_samples_to_generate -= len(generated_samples)
+                        st.session_state.sample_list = pd.concat(
+                            [st.session_state.sample_list, generated_samples],
+                            ignore_index=True
+                        )
+                st.session_state.gen_phase = "generated"
     if "gen_phase" in st.session_state and st.session_state["gen_phase"] == "generated":
         if st.session_state.sample_list is not None and len(st.session_state.sample_list) > 0:
             st.success(

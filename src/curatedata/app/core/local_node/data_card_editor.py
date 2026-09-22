@@ -1,3 +1,6 @@
+"""
+Module containing function for the Data Card Editor page in the Streamlit app.
+"""
 import json
 import logging
 import streamlit as st
@@ -20,6 +23,14 @@ def _reset_card_widget_keys():
         st.session_state.pop(k, None)
 
 def get_dataset_snapshot(state):
+    """
+    Gets a snapshot of the dataset overview from the report.
+
+    Args:
+        state (dict): The state dictionary containing the report and card JSON.
+    Returns:
+        dict: A dictionary containing the dataset snapshot information.
+    """
     desc = state["report"].table
     variables_desc = state["report"].variables
     return {
@@ -39,6 +50,12 @@ def get_dataset_snapshot(state):
     }
 
 def get_description_statistics(state):
+    """
+    Gets the description statistics for each feature in the dataset from the report.
+
+    Returns:
+        dict: A dictionary containing the description statistics for each feature.
+    """
     desc = state["report"].table
     variables_desc = state["report"].variables
     return {
@@ -68,6 +85,12 @@ def get_description_statistics(state):
     }
 
 def get_data_fields(state):
+    """
+    Gets the data fields information.
+
+    Returns:
+        list: A list of dictionaries containing the data fields information.
+    """
     return [
         {
             "field_name": feature,
@@ -91,6 +114,13 @@ def _recreate_card_filler_agent(state):
 
 @st.dialog("Card Filler Agent", width='large', on_dismiss=_on_dialog_dismiss)
 def card_filler_agent_dialog(state):
+    """
+    Dialog for the Card Filler Agent.
+    This allows the user to interact with the agent to fill the documentation.
+
+    Args:
+        state (dict): The state dictionary containing the report and card JSON.
+    """
 
     # --- Load JSON Card Schema ---
     with open(

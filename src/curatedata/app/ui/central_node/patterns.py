@@ -1,3 +1,6 @@
+"""
+Module forthe visualisation of data patterns in the central node of the application.
+"""
 import streamlit as st
 import copy
 import datetime as dt
@@ -426,6 +429,9 @@ def show_pattern_interface(node):
     - Displaying patterns generated with LLM (Large Language Model).
     - Displaying patterns obtained through clustering from local nodes.
     - Displaying other patterns that have been manually added.
+
+    Args:
+        node: The central node object.
     """
     st.header("Data patterns")
     if "context_features" not in node.state:

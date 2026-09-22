@@ -1,3 +1,6 @@
+"""
+Module for the report agent UI component.
+"""
 import streamlit as st
 
 from src.curatedata.llm.report_agent.agent import make_agent, run_session
@@ -91,7 +94,12 @@ def _prettify_report(report):
     return html
 
 def show_report_agent(node):
+    """
+    Function to show the report agent interface in the central node UI.
 
+    Args:
+        node: The central node object.
+    """
     col1, col2 = st.columns([0.9, 0.1])
     col1.header("Report")
     with col2:

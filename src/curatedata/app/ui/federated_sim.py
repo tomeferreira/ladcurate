@@ -1,5 +1,6 @@
 """
-Functions related to the visualisation of the simulated federated environment.
+Module containing the functions related to the visualisation of 
+the simulated federated environment.
 """
 import streamlit as st
 import logging
