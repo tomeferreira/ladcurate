@@ -1,3 +1,7 @@
+"""
+Main entry point for the Streamlit application.
+Sets up the page configuration and displays the federated simulation interface.
+"""
 import streamlit as st
 
 from ui.federated_sim import show_federated_sim

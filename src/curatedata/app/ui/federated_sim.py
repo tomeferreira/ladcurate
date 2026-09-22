@@ -1,6 +1,5 @@
 """
-Functions related to the visualisation of the simulated federated learning
-component of the application.
+Functions related to the visualisation of the simulated federated environment.
 """
 import streamlit as st
 import logging

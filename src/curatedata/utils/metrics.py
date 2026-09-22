@@ -1,3 +1,8 @@
+"""
+Module for calculating fidelity and privacy metrics for synthetic data evaluation.
+Not directly used by the user, used for evaluation of the synthetic data.
+"""
+
 import re
 import pandas as pd
 import numpy as np
@@ -9,7 +14,6 @@ from syntheval import SynthEval
 def _sanitize_column_name(name: str) -> str:
     """Replace characters that break dict/metadata handling (like '.') with '_'."""
     return re.sub(r"[.\s]", "_", str(name))
-
 
 def _build_column_name_map(columns: dict) -> dict:
     """Map original column names -> sanitized column names."""
@@ -46,6 +50,14 @@ def calculate_fidelity_metrics(
 
     Column names with problematic characters (e.g. '.') are sanitized internally;
     the input dataframes are never mutated.
+
+    Args:
+        df_train (pd.DataFrame): The original training dataset.
+        df_generated (pd.DataFrame): The generated synthetic dataset.
+        categorical_cols (list): List of categorical column names.
+        columns (dict): Dictionary mapping column names to their types.
+    Returns:
+        dict: A dictionary containing the calculated fidelity metrics.
     """
     metrics = {}
 
@@ -133,6 +145,14 @@ def calculate_privacy_metrics(
     ) -> dict:
     """
     Calculate privacy metrics to compare the original and generated datasets.
+
+    Args:
+        df_train (pd.DataFrame): The original training dataset.
+        df_test (pd.DataFrame): The original test dataset.
+        df_generated (pd.DataFrame): The generated synthetic dataset.
+        columns (dict): Dictionary mapping column names to their types.
+    Returns:
+        dict: A dictionary containing the calculated privacy metrics.
     """
 
     metrics = {}
@@ -174,4 +194,3 @@ def calculate_privacy_metrics(
     metrics["mia_precision"] = res_dict["mia_precision"]["val"]
 
     return metrics
-

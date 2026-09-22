@@ -1,10 +1,11 @@
 """
-agent.py - Report Agent
+Module containing the code for the Report Agent
 """
 
 import streamlit as st
 from pathlib import Path
 from dotenv import load_dotenv
+from typeguard import typechecked
 
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage, HumanMessage, ToolMessage
@@ -39,7 +40,19 @@ def handle_tool_errors(request, handler):
 
 # ── Agent factory ─────────────────────────────────────────────────────────────
 
+@typechecked
 def build_agent(api_key: str, model: str, system_prompt: str, callbacks: list = None):
+    """
+    Builds a report agent with the specified configuration.
+
+    Args:
+        api_key (str): The API key for OpenAI.
+        model (str): The model name to use for the agent.
+        system_prompt (str): The system prompt to initialize the agent.
+        callbacks (list, optional): A list of callback functions to attach to the agent.
+    Returns:
+        An instance of the report agent.
+    """
     llm = ChatOpenAI(
         model=model,
         openai_api_key=api_key,
@@ -67,6 +80,14 @@ def build_agent(api_key: str, model: str, system_prompt: str, callbacks: list = 
 # ── Session runner ────────────────────────────────────────────────────────────
 
 def run_session(agent) -> str:
+    """
+    Given an agent, runs a session to generate a report.
+
+    Args:
+        agent: The report agent to run the session with.
+    Returns:
+        str: The generated report as a string.
+    """
     messages = [HumanMessage(content="Generate a report")]
     n_try = 0
 
@@ -99,6 +120,18 @@ def make_agent(
         logger: RunLogger,
         verbose: bool = True
     ):
+    """
+    Initilizes the tools, logging and builds the report agent.
+
+    Args:
+        central_node: The central node for the agent's operations.
+        pattern_report (str | None): The pattern report to be used by the agent.
+        environment_structure (str | None): The environment structure for the agent.
+        logger (RunLogger): The logger instance for logging agent activities.
+        verbose (bool, optional): Whether to enable verbose logging. Defaults to True.
+    Returns:
+        An instance of the report agent.
+    """
 
     t.init_tools(
         central_node=central_node,

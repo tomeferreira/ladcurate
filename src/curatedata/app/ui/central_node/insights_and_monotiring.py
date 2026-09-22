@@ -8,10 +8,15 @@ import plotly.io as pio
 from typeguard import typechecked
 
 @typechecked
-def _get_average_samples_for_pattern(pattern_report: dict):
+def _get_average_samples_for_pattern(pattern_report: dict) -> int:
     """
     Receives a report with the pattern occurence amongst all nodes.
     Calculates the average number of samples that local nodes have for that pattern.
+
+    Args:
+        pattern_report (dict): A dictionary containing the pattern report for all nodes.
+    Returns:
+        int: The average number of samples for the pattern across all local nodes.
     """
 
     avg_samples = 0
@@ -25,9 +30,16 @@ def _get_average_samples_for_pattern(pattern_report: dict):
 
     return math.ceil(avg_samples)
 
-def _get_change_color(current, previous):
+@typechecked
+def _get_change_color(current: int | float, previous: int | float | None) -> str:
     """
     Returns CSS background color based on percentage change.
+
+    Args:
+        current (int | float): Current percentage value.
+        previous (int | float | None): Previous percentage value.
+    Returns:
+        str: CSS color code representing the change.
     """
 
     if previous is None:
@@ -51,138 +63,19 @@ def _get_change_color(current, previous):
         red_green = int(230 - intensity * 80)
         return f"rgb(255,{red_green},{red_green})"
 
-
-def _show_pattern_report(node, final_report: dict, regions: dict):
-    col1, divider , col2 = st.columns([4.9,0.2,16.9])
-
-    with col1:
-        st.header("General Overview")
-
-        general_data = {
-            "Metric": [
-                "Nº of Regional Nodes", "Nº of Local Nodes"
-            ],
-            "Value": [
-                len(node.regional_nodes),
-                sum(
-                    len(reg_node.get_local_nodes())
-                    for reg_node in node.get_regional_nodes()
-                )
-            ]
-        }
-        st.dataframe(
-            general_data,
-            width="stretch",
-            hide_index=True,
-            column_config={
-                    "Metric": st.column_config.Column(label="general_metric_column"),
-                    "Value": st.column_config.Column(label="general_value_column"),
-                }
-        )
-
-    with divider:
-        st.html(
-            '''
-                <div class="divider-vertical-line"></div>
-                <style>
-                    .divider-vertical-line {
-                        border-left: 2px solid rgba(49, 51, 63, 0.2);
-                        height: 400px;
-                        margin: auto;
-                    }
-                </style>
-            '''
-        )
-
-    with col2:
-        st.header("Statistics Overview")
-
-        stats = node.get_stats_for_nodes()
-
-        feature = st.selectbox(
-            "Select a feature to view its statistics",
-            options=[s["name"] for s in node.state["columns"]],
-            key="selected_feature"
-        )
-
-        feature_info = next(
-            (s for s in node.state["columns"] if s["name"] == feature),
-            None,
-        )
-
-        # Guard against missing feature info
-        if not feature_info:
-            st.warning(f"Feature info for '{feature}' not found.")
-
-        elif feature_info.get("type") in ["Categorical", "Binary"]:
-            rows = []
-            for regional_node, local_nodes in stats.items():
-                for local_node, local_stats in local_nodes.items():
-                    feature_stats = local_stats["variables"].get(feature, {})
-                    vc = feature_stats.get("value_counts_index_sorted", None)
-                    if vc is None:
-                        continue
-
-                    node_label = f"{regional_node} / {local_node}"
-                    for category, count in vc.items():
-                        rows.append({"node": node_label, "category": category, "count": count})
-
-            if rows:
-                df = pd.DataFrame(rows)
-
-                fig = px.bar(
-                    df,
-                    x="category",
-                    y="count",
-                    color="node",
-                    barmode="overlay",
-                    opacity=0.6,
-                    title=f"Distribution of {feature} by node"
-                )
-                fig.update_layout(legend_title_text="Node (click to toggle)")
-                st.plotly_chart(fig, width='stretch',key="categorical_feature_plot")
-            else:
-                st.warning(f"No data found for '{feature}'.")
-
-        else:
-            rows = []
-            for regional_node, local_nodes in stats.items():
-                for local_node, local_stats in local_nodes.items():
-                    feature_stats = local_stats["variables"].get(feature, {})
-                    hist = feature_stats.get("histogram")
-                    if hist is None:
-                        continue
-
-                    counts, bin_edges = hist
-                    bin_centers = [
-                        (bin_edges[i] + bin_edges[i + 1]) / 2 for i in range(len(bin_edges) - 1)
-                    ]
-
-                    node_label = f"{regional_node} / {local_node}"
-                    for center, count in zip(bin_centers, counts):
-                        rows.append({"node": node_label, "bin_center": center, "count": count})
-
-            if rows:
-                df = pd.DataFrame(rows)
-
-                fig = px.bar(
-                    df,
-                    x="bin_center",
-                    y="count",
-                    color="node",
-                    barmode="overlay",
-                    opacity=0.6,
-                    title=f"Distribution of {feature} by node",
-                )
-                fig.update_layout(
-                    xaxis_title=feature,
-                    yaxis_title="count",
-                    bargap=0.02,
-                    legend_title_text="Node (click to toggle)",
-                )
-                st.plotly_chart(fig, width='stretch', key="numerical_feature_plot")
-            else:
-                st.warning(f"No data found for '{feature}'.")
+@typechecked
+def _show_pattern_report(node, final_report: dict, regions: dict) -> None:
+    """
+    Displays a table showing the occurrence of patterns over time for each local node.
+    The table is structured with timestamps as columns and local nodes as rows.
+    Differences between timestamps are highlighted with color coding to indicate
+     increases or decreases in pattern occurrence.
+    
+    Args:
+        node: The central node object.
+        final_report (dict): A dictionary containing the pattern report over time.
+        regions (dict): A dictionary with regional nodes as keys and their local nodes as values.
+    """
 
     timestamps = list(final_report.keys())
 
@@ -358,7 +251,157 @@ def _show_pattern_report(node, final_report: dict, regions: dict):
             st.markdown(f"{label}: {pk}")
     st.components.v1.html(html, height=400, scrolling=True)
 
-def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict):
+@typechecked
+def _show_statistics(node) -> None:
+    """
+    Display general statistics about the central node.
+    Also allows the users to compare feature distributions across nodes.
+
+    Args:
+        node: The central node object.
+    """
+
+    col1, divider , col2 = st.columns([4.9,0.2,16.9])
+
+    with col1:
+        st.header("General Overview")
+
+        general_data = {
+            "Metric": [
+                "Nº of Regional Nodes", "Nº of Local Nodes"
+            ],
+            "Value": [
+                len(node.regional_nodes),
+                sum(
+                    len(reg_node.get_local_nodes())
+                    for reg_node in node.get_regional_nodes()
+                )
+            ]
+        }
+        st.dataframe(
+            general_data,
+            width="stretch",
+            hide_index=True,
+            column_config={
+                    "Metric": st.column_config.Column(label="general_metric_column"),
+                    "Value": st.column_config.Column(label="general_value_column"),
+                }
+        )
+
+    with divider:
+        st.html(
+            '''
+                <div class="divider-vertical-line"></div>
+                <style>
+                    .divider-vertical-line {
+                        border-left: 2px solid rgba(49, 51, 63, 0.2);
+                        height: 400px;
+                        margin: auto;
+                    }
+                </style>
+            '''
+        )
+
+    with col2:
+        st.header("Statistics Overview")
+
+        stats = node.get_stats_for_nodes()
+
+        feature = st.selectbox(
+            "Select a feature to view its statistics",
+            options=[s["name"] for s in node.state["columns"]],
+            key="selected_feature"
+        )
+
+        feature_info = next(
+            (s for s in node.state["columns"] if s["name"] == feature),
+            None,
+        )
+
+        # Guard against missing feature info
+        if not feature_info:
+            st.warning(f"Feature info for '{feature}' not found.")
+
+        elif feature_info.get("type") in ["Categorical", "Binary"]:
+            rows = []
+            for regional_node, local_nodes in stats.items():
+                for local_node, local_stats in local_nodes.items():
+                    feature_stats = local_stats["variables"].get(feature, {})
+                    vc = feature_stats.get("value_counts_index_sorted", None)
+                    if vc is None:
+                        continue
+
+                    node_label = f"{regional_node} / {local_node}"
+                    for category, count in vc.items():
+                        rows.append({"node": node_label, "category": category, "count": count})
+
+            if rows:
+                df = pd.DataFrame(rows)
+
+                fig = px.bar(
+                    df,
+                    x="category",
+                    y="count",
+                    color="node",
+                    barmode="overlay",
+                    opacity=0.6,
+                    title=f"Distribution of {feature} by node"
+                )
+                fig.update_layout(legend_title_text="Node (click to toggle)")
+                st.plotly_chart(fig, width='stretch',key="categorical_feature_plot")
+            else:
+                st.warning(f"No data found for '{feature}'.")
+
+        else:
+            rows = []
+            for regional_node, local_nodes in stats.items():
+                for local_node, local_stats in local_nodes.items():
+                    feature_stats = local_stats["variables"].get(feature, {})
+                    hist = feature_stats.get("histogram")
+                    if hist is None:
+                        continue
+
+                    counts, bin_edges = hist
+                    bin_centers = [
+                        (bin_edges[i] + bin_edges[i + 1]) / 2 for i in range(len(bin_edges) - 1)
+                    ]
+
+                    node_label = f"{regional_node} / {local_node}"
+                    for center, count in zip(bin_centers, counts):
+                        rows.append({"node": node_label, "bin_center": center, "count": count})
+
+            if rows:
+                df = pd.DataFrame(rows)
+
+                fig = px.bar(
+                    df,
+                    x="bin_center",
+                    y="count",
+                    color="node",
+                    barmode="overlay",
+                    opacity=0.6,
+                    title=f"Distribution of {feature} by node",
+                )
+                fig.update_layout(
+                    xaxis_title=feature,
+                    yaxis_title="count",
+                    bargap=0.02,
+                    legend_title_text="Node (click to toggle)",
+                )
+                st.plotly_chart(fig, width='stretch', key="numerical_feature_plot")
+            else:
+                st.warning(f"No data found for '{feature}'.")
+
+@typechecked
+def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict) -> None:
+    """
+    Displays line graphs (one per pattern) showing the percentage of samples with each 
+    pattern over time for all nodes.
+
+    Args:
+        final_report (dict): A dictionary containing the pattern report over time.
+        regions (dict): A dictionary with regional nodes as keys and their local nodes as values.
+    """
     st.markdown("### Analysis of patterns over time")
 
     timestamps = list(final_report.keys())
@@ -437,14 +480,23 @@ def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict):
             )
             st.plotly_chart(fig, width='stretch', key=f"pattern_graph_{pk}")
 
+@typechecked
 def _render_scrollable_pies(
         figs: list,
         chart_size: int = 320,
         row_height: int = 420,
         bottom_gap: int = 24
-    ):
-    """Render a list of Plotly figures as a horizontally scrollable row
-    with a fixed minimum size per chart."""
+    ) -> None:
+    """
+    Render a list of Plotly figures as a horizontally scrollable row
+    with a fixed minimum size per chart.
+
+    Args:
+        figs (list): List of Plotly figures to render.
+        chart_size (int): Width and height of each chart in pixels.
+        row_height (int): Height of the scrollable row in pixels.
+        bottom_gap (int): Additional space below the charts in pixels.
+    """
     charts_html = ""
     for fig in figs:
         fig.update_layout(
@@ -506,7 +558,16 @@ def _render_scrollable_pies(
     """
     components.html(html, height=row_height + bottom_gap + 10, scrolling=False)
 
-def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, unique_nodes: list):
+@typechecked
+def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, unique_nodes: list) -> None:
+    """
+    Displays pie charts for each local node, showing the distribution of patterns over time.
+
+    Args:
+        final_report (dict): A dictionary containing the pattern report over time.
+        regions (dict): A dictionary with regional nodes as keys and their local nodes as values.
+        unique_nodes (list): A list of unique local node identifiers in the format "RNX - LNY".
+    """
     st.markdown("### Analysis of patterns per node")
 
     st.markdown(
@@ -598,8 +659,14 @@ def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, uniqu
                     figs.append(fig)
                 _render_scrollable_pies(figs, chart_size=500, row_height=500)
 
+def show_insights_and_monitoring(node) -> None:
+    """
+    Display insights and monitoring information for the central node, 
+    including pattern reports and statistics.
 
-def show_insights_and_monitoring(node):
+    Args:
+        node: The central node object.
+    """
     st.header("Pattern Occurrence over time:")
 
     if "report_over_time" not in node.state:
@@ -678,6 +745,8 @@ def show_insights_and_monitoring(node):
                                     else local_nodes[local_node]["percentage"]
                             }
         # ── Derive structure ──────────────────────────────────────────────────────
+
+        _show_statistics(node)
 
         _show_pattern_report(node, final_report, regions)
 

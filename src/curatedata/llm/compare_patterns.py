@@ -64,7 +64,14 @@ def compare_patterns(pattern_1: dict, pattern_2: dict):
             If the values are lists, use Jaccard similarity;
             If they are numerical, compare ranges;
             If the values are single values, compare them directly (1 if equal, 0 otherwise).
-            The final similarity is the average of the similarities for each common feature.
+            The final similarity is the sum of the similarities divided by the number of \
+                features present in the union of both feature sets.
+    
+    Args:
+        pattern_1 (dict): The first pattern to compare.
+        pattern_2 (dict): The second pattern to compare.
+    Returns:
+        float: A similarity score between 0 and 1.
     """
 
     return _compare_feature_values(pattern_1["features"], pattern_2["features"])

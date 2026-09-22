@@ -1,11 +1,5 @@
 """
-tools.py - LangChain tools for the Data Card Agent.
-
-Design principles:
-- Reads are lazy: never load the full document; fetch by section or field path.
-- Writes are surgical: one field at a time, with automatic backup.
-- The documentation explanation tool is always available to the agent.
-- History/feedback is appended to the JSON itself.
+Module containing the LangChain tools for the Data Card Agent.
 """
 
 import re

@@ -1,14 +1,25 @@
+"""
+Module for pattern-related visualisations.
+"""
 import plotly.graph_objects as go
 import plotly.express as px
 from plotly.subplots import make_subplots
 from typeguard import typechecked
 
-####################
-# Public Functions #
-####################
-
 @typechecked
 def plot_pattern_ranges(patterns: list[dict], labels: list[str] | None = None) -> go.Figure:
+    """
+    Plots the ranges of continuous features and the values of categorical features 
+    for a list of patterns.
+
+    Args:
+        patterns (list[dict]): A list of patterns, where each pattern is a dictionary \
+            containing feature ranges and values.
+        labels (list[str] | None): Optional list of labels for the patterns. If not provided, \
+            default labels will be used.
+    Returns:
+        go.Figure: A Plotly figure object containing the visualisation of the patterns.
+    """
     colors = px.colors.qualitative.Plotly
 
     continuous_rows = []

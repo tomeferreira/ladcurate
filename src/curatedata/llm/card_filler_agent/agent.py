@@ -1,5 +1,5 @@
 """
-agent.py - Data Card Filler Agent
+Module containing the code for the Data Card Filler Agent
 """
 
 import streamlit as st
@@ -48,6 +48,18 @@ def build_agent(
         callbacks: list = None,
         temperature: float = 0
     ):
+    """
+        Builds a card filler agent agent with the specified configuration.
+    
+        Args:
+            api_key (str): The API key for OpenAI.
+            model (str): The model name to use for the agent.
+            system_prompt (str): The system prompt to initialize the agent.
+            callbacks (list, optional): A list of callback functions to attach to the agent.
+            temperature (float, optional): The temperature setting for the LLM. Defaults to 0.
+        Returns:
+            An instance of the card filler agent.
+    """
     llm = ChatOpenAI(
         model=model,
         openai_api_key=api_key,
@@ -79,6 +91,22 @@ def run_session_streamlit(
     messages: list,
     verbose: bool = True
 ) -> tuple[str, list]:
+    """
+    Given an agent, runs a session to generate a report.
+    This session may include multiple iterations between the user and the agent.
+    Card validation is performed after each agent invocation.
+    If the card is invalid, the agent is prompted to fix only the wrongly formatted fields.
+    
+    Args:
+        agent: The report agent to run the session with.
+        task (str): The task to be performed by the agent.
+        schema (dict): The JSON schema to validate the card against.
+        card_path (str): The path to the card JSON file.
+        messages (list): The list of messages to be used in the session.
+        verbose (bool, optional): Whether to enable verbose logging. Defaults to True.
+    Returns:
+        str: The generated report as a string.
+    """
 
     messages = messages + [HumanMessage(content=task)]
     n_try = 0
@@ -129,6 +157,20 @@ def run_session_streamlit(
                 print(f"Validation error, retrying... (attempt {n_try})\n{e}\n")
 
 def run_session(agent, task: str, schema: dict, card_path: str, verbose: bool = True) -> str:
+    """
+    Given an agent, runs a session to generate a report.
+    Card validation is performed after each agent invocation.
+    If the card is invalid, the agent is prompted to fix only the wrongly formatted fields.
+    
+    Args:
+        agent: The report agent to run the session with.
+        task (str): The task to be performed by the agent.
+        schema (dict): The JSON schema to validate the card against.
+        card_path (str): The path to the card JSON file.
+        verbose (bool, optional): Whether to enable verbose logging. Defaults to True.
+    Returns:
+        str: The generated report as a string.
+    """
     messages = [HumanMessage(content=task)]
     n_try = 0
 
@@ -190,6 +232,19 @@ def make_agent(
         mode: str = "strict", # or "liberty"
         verbose: bool = True
     ):
+    """
+    Initilizes the tools, logging and builds the card filler agent.
+    
+    Args:
+        card_path (str): The path to the card JSON file.
+        report (str): The report to be used by the agent.
+        logger (RunLogger): The logger instance for logging agent activities.
+        mode (str, optional): The mode of the agent, either "strict" or "liberty". \
+                              Defaults to "strict".
+        verbose (bool, optional): Whether to enable verbose logging. Defaults to True.
+    Returns:
+        An instance of the report agent.
+    """
 
     t.init_tools(str(Path(card_path)), report)
 
@@ -199,13 +254,9 @@ def make_agent(
             verbose=verbose
         )
 
-    print(f"Selected agent mode: {mode}")
-
     system_prompt = Path(
         config["paths"]["prompts"]["card_filler_role"][mode]
     ).read_text(encoding="utf-8")
-
-    print(f"System Prompt: {system_prompt}")
 
     agent = build_agent(
         api_key=st.secrets["OPEN_ROUTER_KEY"],

@@ -20,6 +20,9 @@ log = logging.getLogger("streamlit_app")
 config = load_config()
 
 def init_card_json(state):
+    """
+    Initializes the JSON card in the state if it doesn't already exist.
+    """
     if "card_json" not in state:
         with open(config["paths"]["templates"]["card_json"], "r", encoding="utf-8") as f:
             state["card_json"] = json.load(f)
@@ -523,6 +526,9 @@ def missing_pattern_modal(node, pattern, notification):
 
 @st.dialog("Delete Session Information", width="medium")
 def reset_state():
+    """
+    Resets the state of the application, including deleting all logs and datasets.
+    """
     col1, col2 = st.columns(2)
     with col1:
         if st.button(

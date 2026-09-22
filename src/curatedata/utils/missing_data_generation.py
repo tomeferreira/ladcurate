@@ -24,18 +24,16 @@ def multivariate_md_generation(
     Introduce missing values into data using the specified missingness mechanism
     and missing rate in multiple features.
     
-    :param x: DataFrame containing the data to be introduced with missing values
-    :type x: pd.DataFrame
-    :param y: Target variable corresponding to the data in x
-    :type y: pd.Series
-    :param method: Missingness mechanism to apply ("MCAR", "MAR", or "MNAR")
-    :type method: str
-    :param missing_rate: Percentage of missing values to introduce (between 0 and 100)
-    :type missing_rate: float
-    :param column_pairs: Optional list of tuples specifying (x_miss, x_obs) pairs for MAR mechanism
-    :type column_pairs: list | None
-    :return: X data with missing values
-    :rtype: pd.DataFrame
+    Args:
+        x (pd.DataFrame): DataFrame containing the data to be introduced with missing values.
+        y (pd.Series): Target variable corresponding to the data in x.
+        method (str): Missingness mechanism to apply ("MCAR", "MAR", or "MNAR").
+        missing_rate (float): Percentage of missing values to introduce (between 0 and 100).
+        column_pairs (list | None): Optional list of tuples specifying (x_miss, x_obs) pairs \
+            for MAR mechanism.
+    Returns:
+        tuple[pd.DataFrame, list | None]: A tuple containing the DataFrame with missing values \
+            and the actual column pairs used for MAR mechanism (if applicable).
     """
 
     if method not in ["MCAR", "MAR", "MNAR"]:

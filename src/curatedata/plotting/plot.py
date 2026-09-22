@@ -15,13 +15,14 @@ def performance_comparison(
     """
     Function to plot a performance comparison bar chart based on the provided scores.
     
-    :param scores: Dictionary of scores to plot,
-                   where keys are the categories and values are the corresponding scores.
-    :type scores: dict[str, float]
-    :param x_title: Name of categories (x-axis)
-    :type x_title: str
-    :param y_title: Scores (y-axis)
-    :type y_title: str
+    Args:
+        scores (dict[str, float]): Dictionary of scores to plot, where keys are the \
+                                   categories and values are the corresponding scores.
+        x_title (str): Name of categories (x-axis)
+        y_title (str): Scores (y-axis)
+    Returns:
+        go.Figure: A Plotly figure object containing the \
+                   visualisation of the performance comparison.
     """
 
     df = pd.DataFrame(
@@ -63,13 +64,13 @@ def pareto_curve(
     """
     Function to plot a Pareto curve based on the provided scores.
     
-    :param scores: Dictionary of scores to plot,
-                   where keys are the categories and values are the corresponding scores.
-    :type scores: dict[str, float]
-    :param x_title: Name of categories (x-axis)
-    :type x_title: str
-    :param y_title: Scores (y-axis)
-    :type y_title: str
+    Args:
+        scores (dict[str, float]): Dictionary of scores to plot, where keys are the \
+                                    categories and values are the corresponding scores.
+        x_title (str): Name of categories (x-axis)
+        y_title (str): Scores (y-axis)
+    Returns:
+        go.Figure: A Plotly figure object containing the visualisation of the Pareto curve.
     """
 
     df = pd.DataFrame(

@@ -1,7 +1,6 @@
 """
 Logging module with structured logging for pipeline runs.
 """
-
 import time
 import json
 import logging
@@ -14,7 +13,16 @@ from langchain_core.callbacks import BaseCallbackHandler
 from typeguard import typechecked
 
 @typechecked
-def setup_run_logger(run_dir, node_id: str | None = None):
+def setup_run_logger(run_dir, node_id: str | None = None) -> logging.Logger:
+    """
+    Sets up a logger that writes to both console and a file in the run directory.
+
+    Args:
+        run_dir (Path): The directory where the log file will be saved.
+        node_id (str | None): Optional identifier for the node, used in the logger name.
+    Returns:
+        logging.Logger: Configured logger instance.
+    """
     logger_name = f"streamlit_app_{node_id}" if node_id else "streamlit_app"
     logger = logging.getLogger(logger_name)
     logger.setLevel(logging.DEBUG)
@@ -62,9 +70,6 @@ def _elapsed(start: float | None) -> str:
 class RunLogger:
     """
     Logs all activity from a pipeline run into a structured folder.
-
-    Folder structure created:
-        
     """
 
     @typechecked

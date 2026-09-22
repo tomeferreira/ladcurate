@@ -4,6 +4,13 @@ import copy
 from src.curatedata.app.helpers import missing_pattern_modal
 
 def show_notifications(node, is_central=False):
+    """
+    Displays the notifications interface for the central node or local node.
+
+    Args:
+        node: The central node or local node object.
+        is_central: A boolean indicating whether the node is a central node (True) or a local node (False).
+    """
     st.markdown("## Notifications")
 
     st.markdown("""

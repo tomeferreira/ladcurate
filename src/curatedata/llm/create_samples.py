@@ -1,3 +1,6 @@
+"""
+Module for creating samples from datasets using LLMs based on specified patterns and context.
+"""
 import json5
 import re
 import time
@@ -28,6 +31,32 @@ def create_samples(
         max_retries: int = 5,
         fed_mode: bool = False,
     ) -> pd.DataFrame:
+    """
+    Prompts the LLM to generate new samples from a dataset based on 
+    a specified pattern and context.
+    The LLM is expected to return a JSON object containing the generated samples.
+
+    Args:
+        llm_model (str): The LLM model to use for generating samples.
+        dataset_name (str): The name of the dataset for which samples are being generated.
+        pattern (dict): A dictionary containing the features and their corresponding \
+                        values to generate according to.
+        context (dict): A dictionary containing the context and features of the dataset.
+        report (str): A string representing the report or description of the task.
+        columns (list[str]): A list of column names for the generated samples.
+        num_samples (int): The number of samples to generate.
+        logger (RunLogger): An instance of RunLogger for logging the process.
+        temperature (float, optional): The temperature setting for the LLM. Defaults to 1.
+        verbose (bool, optional): If True, prints detailed information about the process. \
+                                  Defaults to False.
+        max_retries (int, optional): The maximum number of retries if the LLM response \
+                                     is invalid. Defaults to 5.
+        fed_mode (bool, optional): If True, logs will be saved in a federated mode. \
+                                   Defaults to False.
+    Returns:
+        pd.DataFrame: A DataFrame containing the generated samples that match the \
+                      specified pattern.
+    """
 
     system_prompt_template_path = config["paths"]["prompts"]["create_samples_system"]
     user_prompt_template_path = config["paths"]["prompts"]["create_samples_user"]

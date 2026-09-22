@@ -421,6 +421,12 @@ def _show_pattern_sending_interface(node, state, pattern):
         st.rerun()
 
 def show_pattern_interface(node):
+    """
+    Displays the interface for managing data patterns in the central node. This includes:
+    - Displaying patterns generated with LLM (Large Language Model).
+    - Displaying patterns obtained through clustering from local nodes.
+    - Displaying other patterns that have been manually added.
+    """
     st.header("Data patterns")
     if "context_features" not in node.state:
         context_features = [

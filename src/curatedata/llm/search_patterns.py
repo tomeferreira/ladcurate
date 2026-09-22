@@ -24,6 +24,10 @@ def _preprocess_features(
     continuous_features: list,
     categorical_features: list
 ) -> tuple[pd.DataFrame, MinMaxScaler | None, OneHotEncoder | None, list]:
+    """
+    Preprocesses the features in the dataframe by normalizing continuous features 
+    and one-hot encoding categorical features.
+    """
     scaler = None
     encoder = None
     ohe_columns = []
@@ -45,6 +49,14 @@ def _format_cluster_rules(
     categorical_features: list,
     unique_cluster_ids: list
 ):
+    """
+    Formats the cluster rules into a list of dictionaries containing 
+    information about each cluster, including:
+        - features: the features of the cluster
+        - count: the number of samples in the cluster
+        - percentage: the percentage of samples in the cluster
+        - matching_rows: a sample of the rows that match the cluster
+    """
     patterns = []
     for cid in unique_cluster_ids:
         cluster_mask = raw_labels == (cid - 1)
@@ -81,6 +93,21 @@ def get_not_detected_patterns(
     detection_method = None,
     columns: dict | None = None
 ) -> list:
+    """
+    Find patterns in the dataset that are not detected by the given pattern.
+    To do this it uses a clustering algorithm to find clusters of data points \
+    that do not match the given pattern.
+
+    Args:
+        pattern (dict): The pattern to search for in the dataset.
+        dataset (pd.DataFrame): The dataset to search for patterns in.
+        mode (str): The mode of operation. Currently only "cluster" is supported.
+        detection_method: The clustering algorithm to use. If None, HDBSCAN is used by default.
+        columns (dict | None): A dictionary specifying the data types \
+                               of the columns in the dataset.
+    Returns:
+        list: A list of patterns that are not detected by the given pattern.
+    """
     if detection_method is None:
         if mode == "cluster":
             detection_method = HDBSCAN()
@@ -125,13 +152,19 @@ def get_not_detected_patterns(
             )
 
 @typechecked
-def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame):
+def search_patterns_in_dataset(patterns: list, dataset: pd.DataFrame) -> list:
     """
     Search for patterns in the dataset and return a dictionary with pattern information, including:
         - count: number of occurrences of the pattern
         - percentage: percentage of occurrences of the pattern
         - features: the features of the pattern
         - matching_rows: a sample of the rows that match the pattern
+    
+    Args:
+        patterns (list): A list of patterns to search for in the dataset.
+        dataset (pd.DataFrame): The dataset to search for patterns in.
+    Returns:
+        list: A list of dictionaries containing pattern information.
     """
 
     pattern_info = list()

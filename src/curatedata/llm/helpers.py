@@ -1,3 +1,6 @@
+"""
+Module containing helper functions for interacting with LLMs.
+"""
 import streamlit as st
 import pandas as pd
 from langchain_openai import ChatOpenAI
@@ -19,7 +22,19 @@ def _safe_str_variants(v):
         pass
     return variants
 
-def search_pattern_helper(pattern, dataset):
+@typechecked
+def search_pattern_helper(pattern: dict, dataset: pd.DataFrame) -> pd.Series:
+    """
+    Finds a pattern in a dataset based on the provided features and their values.
+
+    Args:
+        pattern (dict): A dictionary containing the features and their \
+                        corresponding values to search for.
+        dataset (pd.DataFrame): The dataset in which to search for the pattern.
+    Returns:
+        pd.Series: A boolean Series indicating which rows in the dataset match \
+                   the specified pattern.
+    """
     mask = pd.Series(True, index=dataset.index)
     eps = 1e-6
 
@@ -57,6 +72,17 @@ def static_llm_call(
             user_prompt: str,
             temperature: float = 0
         ):
+    """
+    Calls the LLM with the provided system and user prompts, returning the response.
+
+    Args:
+        llm_model (str): The LLM model to use.
+        system_prompt (str): The system prompt to provide to the LLM.
+        user_prompt (str): The user prompt to provide to the LLM.
+        temperature (float, optional): The temperature setting for the LLM. Defaults to 0.
+    Returns:
+        The response from the LLM.
+    """
     llm = ChatOpenAI(
         model=llm_model,
         cache=False,

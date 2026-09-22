@@ -20,19 +20,19 @@ def evaluate_classification(
     """
     Function to evaluate the performance of multiple classifiers on a given dataset.
 
-    :param classifiers: Dictionary of classifiers to evaluate,
-                        where keys are classifier names and values are classifier instances
-    :type classifiers: dict[str, BaseEstimator]
-    :param x_train: Training data
-    :type x_train: pd.DataFrame
-    :param x_test: Test data
-    :type x_test: pd.DataFrame
-    :param y_train: Training target
-    :type y_train: pd.Series
-    :param y_test: Test target
-    :type y_test: pd.Series
-    :return: Dictionary of classifier names and their corresponding scores
-    :rtype: dict[str, float]
+    Args:
+        classifiers (dict[str,BaseEstimator]): Dictionary of classifiers to evaluate, \
+                     where keys are classifier names and values are classifier instances
+        x_train (pd.DataFrame): Training data
+        x_test (pd.DataFrame): Test data
+        y_train (pd.Series): Training target
+        y_test (pd.Series): Test target
+    Returns:
+        dict[str,dict[str, float]]: Dictionary of classifier names and their corresponding scores \
+            for f1, g_mean, and accuracy metrics
+    Raises:
+        ValueError: If there are missing values in the input data or if \
+                    the training set has only one class
     """
 
     scores = {}
