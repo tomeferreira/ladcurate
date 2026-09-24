@@ -1486,7 +1486,7 @@ class DataCard():
         parts.append(f"**Reviewer:** {usage_guidelines['reviewer']}\n\n")
         if usage_guidelines['notes'] != "":
             parts.append(f"**Additional Notes:** {usage_guidelines['notes']}\n\n")
-        
+
         parts.append("#### Distribution(s)\n")
         parts.append("<!-- scope: periscope -->\n")
         parts.append("Set | Number of data points\n--- | ---\n")
@@ -2118,6 +2118,12 @@ class DataCard():
             self,
             card_json: dict
         ) -> None:
+        """
+        Saves the provided JSON representation of the data card to a file in the specified save path.
+
+        Args:
+            card_json (dict): The JSON representation of the data card.
+        """
         output_json = Path(self.save_path) / f"{self.dataset_name}.json"
         with output_json.open("w", encoding="utf-8") as f:
             json.dump(card_json, f, indent=4)
@@ -2126,6 +2132,13 @@ class DataCard():
             self,
             card_json: dict
         ) -> None:
+        """
+        Converts the provided JSON representation of the data card into markdown format and 
+        updates the DataCard instance.
+
+        Args:
+            card_json (dict): The JSON representation of the data card.
+        """
         self.save_json(card_json)
 
         card_json = self._sanitize_card_json(card_json)
@@ -2200,9 +2213,21 @@ class DataCard():
     ############################
 
     def get_markdown(self) -> dict:
+        """
+        Returns the markdown representation of the data card.
+
+        Returns:
+            dict: The markdown representation of the data card.
+        """
         return self.rendered
 
     def get_json_path(self) -> str:
+        """
+        Returns the path to the JSON file of the data card.
+
+        Returns:
+            str: The path to the JSON file of the data card.
+        """
         return str(Path(self.save_path) / f"{self.dataset_name}.json")
 
     ############################
@@ -2213,7 +2238,9 @@ class DataCard():
     def render(
         self
     ) -> None:
-
+        """
+        Renders the data card by concatenating all the markdown sections and writing it to a file.
+        """
         self.rendered = ""
         for _, value in self.markdown.items():
             if value != "":
@@ -2224,6 +2251,12 @@ class DataCard():
 
     @typechecked
     def compile_card(self) -> str:
+        """
+        Compiles the data card into an HTML file using the original Data Card Playbook compiler.
+
+        Returns:
+            str: The compiled HTML content of the data card.
+        """
         output_html = Path(self.save_path) / f"{self.dataset_name}.html"
         subprocess.run(
             [

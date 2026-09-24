@@ -1,6 +1,20 @@
+"""
+Module for generating HTML representations of patterns and their features.
+"""
 from typeguard import typechecked
 
-def format_feature(name, value):
+@typechecked
+def format_feature(name, value) -> str:
+    """
+    Formats a feature name and its value into a string representation.
+
+    Args:
+        name (str): The name of the feature.
+        value (Any): The value of the feature, which can be None, a list, \
+                     a dictionary, or a single values.
+    Returns:
+        str: A formatted string representing the feature and its value.
+    """
     if value is None:
         return f"{name}: N/A"
     if isinstance(value, list):
@@ -11,6 +25,16 @@ def format_feature(name, value):
 
 @typechecked
 def get_patterns_html(pattern: dict, after_search: bool = False) -> str:
+    """
+    Returns an HTML representation of a pattern, including 
+    its occurrence type, features, and optionally matching rows.
+
+    Args:
+        pattern (dict): A dictionary containing pattern information.
+        after_search (bool): A flag indicating whether to include matching rows in the HTML.
+    Returns:
+        str: An HTML string representing the pattern.
+    """
     if pattern["occurrence"] == "FREQUENT":
         color = "#2ca24c"
     elif pattern["occurrence"] == "INFREQUENT":

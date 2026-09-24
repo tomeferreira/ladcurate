@@ -1,7 +1,6 @@
 """
 Logging module with structured logging for pipeline runs.
 """
-
 import time
 import json
 import logging
@@ -14,7 +13,16 @@ from langchain_core.callbacks import BaseCallbackHandler
 from typeguard import typechecked
 
 @typechecked
-def setup_run_logger(run_dir, node_id: str | None = None):
+def setup_run_logger(run_dir, node_id: str | None = None) -> logging.Logger:
+    """
+    Sets up a logger that writes to both console and a file in the run directory.
+
+    Args:
+        run_dir (Path): The directory where the log file will be saved.
+        node_id (str | None): Optional identifier for the node, used in the logger name.
+    Returns:
+        logging.Logger: Configured logger instance.
+    """
     logger_name = f"streamlit_app_{node_id}" if node_id else "streamlit_app"
     logger = logging.getLogger(logger_name)
     logger.setLevel(logging.DEBUG)
@@ -62,9 +70,6 @@ def _elapsed(start: float | None) -> str:
 class RunLogger:
     """
     Logs all activity from a pipeline run into a structured folder.
-
-    Folder structure created:
-        
     """
 
     @typechecked
@@ -267,7 +272,9 @@ class RunLogger:
 
     @typechecked
     def load_report_version(self, version_num: int):
-        path = self.run_dir / "datasets" / self.active_dataset_id / "reports" / f"{version_num}_report.json"
+        path = (
+            self.run_dir / "datasets" / self.active_dataset_id / "reports" / f"{version_num}_report.json"
+        )
         with open(
             path,
             "r",
@@ -277,7 +284,9 @@ class RunLogger:
 
     @typechecked
     def load_problems_report_version(self, version_num: int):
-        path = self.run_dir / "datasets" / self.active_dataset_id / "problems" / f"{version_num}_problem_report.json"
+        path = (
+            self.run_dir / "datasets" / self.active_dataset_id / "problems" / f"{version_num}_problem_report.json"
+        )
         with open(
             path,
             "r",
@@ -384,7 +393,7 @@ class AgentLoggerCallback(BaseCallbackHandler):
     def on_tool_start(
         self,
         serialized: dict,
-        inputs_str: str,
+        input_str: str,
         *,
         run_id,
         **kwargs
@@ -393,13 +402,13 @@ class AgentLoggerCallback(BaseCallbackHandler):
         self._pending_tool_calls[str(run_id)] = {
             "name": serialized.get("name", "unknown"),
             "start_time": time.perf_counter(),
-            "args": inputs_str
+            "args": input_str
         }
         self.log.info(
             "[%03d] TOOL CALL  ▶  %s", self._call_index, serialized.get("name", "unknown")
         )
         if self.verbose:
-            self.log.debug("[%03d] TOOL INPUT  │  %s", self._call_index, inputs_str)
+            self.log.debug("[%03d] TOOL INPUT  │  %s", self._call_index, input_str)
 
     def on_tool_end(
         self,

@@ -1,6 +1,5 @@
 """
-Module for loading datasets and performing necessary preprocessing steps
-such as one-hot encoding and label encoding.
+Module for loading datasets.
 """
 
 import pandas as pd
@@ -12,6 +11,11 @@ def load_dataset(path) -> pd.DataFrame:
     """
     Load a dataset from the specified path or file-like object, supporting various file formats.
     The function infers the data types of the columns and casts them accordingly.
+
+    Args:
+        path (str or file-like object): The path to the dataset file or a file-like object.
+    Returns:
+        pd.DataFrame: A pandas DataFrame containing the loaded dataset with inferred data types.
     """
     if hasattr(path, "read"):
         name = path.name

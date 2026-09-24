@@ -1,7 +1,10 @@
+"""
+Module for visualisation of the dataset in the local node.
+"""
 import streamlit as st
 import logging
 
-from core.visualisation import (
+from src.curatedata.app.core.local_node.visualisation import (
     create_scatter,
     create_histogram,
     create_box,
@@ -15,12 +18,24 @@ from src.curatedata.utils.helpers import get_numeric_features, get_categorical_f
 
 log = logging.getLogger("streamlit_app")
 
-def show_visualisation(state = st.session_state):
+def show_visualisation(state):
+    """
+    Displays the visualisation interface for the dataset in the local node.
+
+    Args:
+        state: The current state of the local node.
+    """
     st.title("Visualisation")
     st.markdown("### Custom Visualisation")
 
-    numeric_cols = get_numeric_features(state["dataset"], dtype=state["columns"])
-    categorical_cols = get_categorical_features(state["dataset"], dtype=state["columns"])
+    numeric_cols = get_numeric_features(
+        state["dataset"],
+        dtype=state["columns"]
+    )
+    categorical_cols = get_categorical_features(
+        state["dataset"],
+        dtype=state["columns"]
+    )
 
     plot_type = st.selectbox(
         "Plot Type",

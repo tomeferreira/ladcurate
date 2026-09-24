@@ -1,3 +1,7 @@
+"""
+Module for handling data issues in a local node dataset,
+including missing value imputation and oversampling techniques.
+"""
 import streamlit as st
 import pandas as pd
 
@@ -29,6 +33,25 @@ def impute_missing_values(
         imputation_method: str,
         params: dict | None = None
     ) -> pd.DataFrame:
+    """
+    Function to impute missing values in a DataFrame using various imputation methods.
+    It normalizes and encodes the data as needed, applies the specified imputation method, 
+    and then reverses the transformations.
+
+    Args:
+        state: The current state of the application.
+        df (pd.DataFrame): The DataFrame containing missing values to be imputed.
+        features_to_impute (list[str]): List of feature names to be imputed.
+        imputation_method (str): The method to use for imputation. Options include:
+            - "MICE"
+            - "missForest"
+            - "KNN"
+            - "Simple"
+            - "GAIN"
+        params (dict, optional): Additional parameters for the chosen imputation method.
+    Returns:
+        pd.DataFrame: A new DataFrame with missing values imputed.
+    """
 
     if params is None:
         params = {}
@@ -49,14 +72,20 @@ def impute_missing_values(
     if imputation_method != "Simple":
         df_to_impute, encoded_columns, encoder = one_hot_encode(df_to_impute, categorical_features)
         dtypes_to_cast = {
-            col: (("Int64" if state["columns"][col]["type"] == "Continuous Integer" else "Float64") if col not in encoded_columns else "Int64")
+            col: (
+                ("Int64" if state["columns"][col]["type"] == "Continuous Integer" else "Float64") \
+                if col not in encoded_columns else "Int64"
+                )
             for col in features_to_impute
         }
     else:
         dtypes_to_cast = {
             col: (
-                ("Int64" if state["columns"][col]["type"] in ["Continuous Integer", "Binary", "Categorical"] else "Float64")
-                if pd.api.types.is_float_dtype(df[col]) or pd.api.types.is_integer_dtype(df[col]) or pd.api.types.is_bool_dtype(df[col]) or pd.api.types.is_numeric_dtype(df[col])
+                ("Int64" if state["columns"][col]["type"] in \
+                 ["Continuous Integer", "Binary", "Categorical"] \
+                 else "Float64")
+                if pd.api.types.is_float_dtype(df[col]) or pd.api.types.is_integer_dtype(df[col]) \
+                    or pd.api.types.is_bool_dtype(df[col]) or pd.api.types.is_numeric_dtype(df[col])
                 else str(df[col].dtype)
             )
             for col in features_to_impute
@@ -168,6 +197,25 @@ def oversample_data(
         oversampling_method: str = "SMOTE",
         params: dict | None = None
     ) -> pd.DataFrame:
+    """
+        Function to oversample the data in a DataFrame using various oversampling methods.
+        It normalizes and encodes the data as needed, applies the specified method, 
+        and then reverses the transformations.
+    
+        Args:
+            state: The current state of the application.
+            df (pd.DataFrame): The DataFrame to be oversampled.
+            target_column (str): The name of the target column for oversampling.
+            oversampling_method (str): The method to use for oversampling. Options include:
+                - "SMOTE"
+                - "RandomOverSampler"
+                - "SMOTE-ENN"
+                - "SMOTE-Tomek"
+                - "SVM-SMOTE"
+            params (dict, optional): Additional parameters for the chosen oversampling method.
+        Returns:
+            pd.DataFrame: A new DataFrame with the data oversampled.
+        """
 
     if params is None:
         params = {}
@@ -269,6 +317,17 @@ def fill_transformation_for_card(
         method_used: str | None = None,
         state = st.session_state
     ):
+    """
+    Function to fill the transformation information in the card 
+    JSON structure for the given transformation.
+
+    Args:
+        transformation_name (str): The name of the transformation.
+        transformation_key (str): The key for the transformation in the card.
+        fields_transformed (list[str], optional): List of fields that were transformed.
+        method_used (str, optional): The method used for the transformation.
+        state: The current state of the application.
+    """
     if transformation_name not in state["card_json"]["transformations"]["synopsis"]["types_applied"]:
         state["card_json"]["transformations"]["synopsis"]["types_applied"].append(
             transformation_name
@@ -284,7 +343,10 @@ def fill_transformation_for_card(
         if "custom_transformations" not in state:
             state["custom_transformations"] = []
         state["custom_transformations"].append(transformation_key)
-        state["card_json"]["transformations"]["breakdown"][transformation_key] = make_dictionary_for_custom_transformation()
+        (
+            state["card_json"]["transformations"]
+            ["breakdown"][transformation_key]
+        ) = make_dictionary_for_custom_transformation()
 
     if fields_transformed is not None:
         for field in fields_transformed:
@@ -292,7 +354,9 @@ def fill_transformation_for_card(
                 {"name": field, "count":""}
             )
     if method_used is not None:
-        state["card_json"]["transformations"]["breakdown"][transformation_key]["methods"]["platforms"].append(
+        (
+            state["card_json"]["transformations"]["breakdown"]
+            [transformation_key]["methods"]["platforms"]
+        ).append(
             {"name": method_used, "description":""}
         )
-

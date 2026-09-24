@@ -1,17 +1,15 @@
+"""
+Main entry point for the Streamlit application.
+Sets up the page configuration and displays the federated simulation interface.
+"""
 import streamlit as st
-import logging
 
 from ui.federated_sim import show_federated_sim
 
-from src.curatedata.utils.helpers import load_config
-
-log = logging.getLogger("streamlit_app")
-config = load_config()
-
 st.set_page_config(
-    page_title="Curate Data",
+    page_title="LADCurate",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
 if "pending_toast" not in st.session_state:

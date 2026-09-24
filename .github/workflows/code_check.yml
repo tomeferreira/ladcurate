@@ -17,9 +17,9 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-    - name: Analysing the code with pylint (Fails if below 9/10)
+    - name: Analysing the code with pylint (Fails if below 9.5/10)
       run: |
-        pylint $(find src/ -name "*.py")
+        pylint --fail-under=9.5 src/
     # - name: Unit tests (Fails on error or if coverage is under 80%)
     #   run: |
     #     python -m pytest tests/ --cov=src --cov-report=term --cov-report=xml --cov-fail-under=80

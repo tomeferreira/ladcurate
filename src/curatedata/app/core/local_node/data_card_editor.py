@@ -1,3 +1,6 @@
+"""
+Module containing function for the Data Card Editor page in the Streamlit app.
+"""
 import json
 import logging
 import streamlit as st
@@ -20,6 +23,14 @@ def _reset_card_widget_keys():
         st.session_state.pop(k, None)
 
 def get_dataset_snapshot(state):
+    """
+    Gets a snapshot of the dataset overview from the report.
+
+    Args:
+        state (dict): The state dictionary containing the report and card JSON.
+    Returns:
+        dict: A dictionary containing the dataset snapshot information.
+    """
     desc = state["report"].table
     variables_desc = state["report"].variables
     return {
@@ -39,6 +50,12 @@ def get_dataset_snapshot(state):
     }
 
 def get_description_statistics(state):
+    """
+    Gets the description statistics for each feature in the dataset from the report.
+
+    Returns:
+        dict: A dictionary containing the description statistics for each feature.
+    """
     desc = state["report"].table
     variables_desc = state["report"].variables
     return {
@@ -60,13 +77,20 @@ def get_description_statistics(state):
                 "max":
                     str(round(stats["max"], 3)) if stats["type"].lower() == "numeric" else "N/A",
                 "mode": 
-                    str(stats["value_counts_without_nan"].idxmax()) if stats["type"].lower() in ["categorical", "binary"] \
+                    str(stats["value_counts_without_nan"].idxmax()) \
+                    if stats["type"].lower() in ["categorical", "binary"] \
                     else "N/A",
             }
             for feature, stats in variables_desc.items()
     }
 
 def get_data_fields(state):
+    """
+    Gets the data fields information.
+
+    Returns:
+        list: A list of dictionaries containing the data fields information.
+    """
     return [
         {
             "field_name": feature,
@@ -90,6 +114,13 @@ def _recreate_card_filler_agent(state):
 
 @st.dialog("Card Filler Agent", width='large', on_dismiss=_on_dialog_dismiss)
 def card_filler_agent_dialog(state):
+    """
+    Dialog for the Card Filler Agent.
+    This allows the user to interact with the agent to fill the documentation.
+
+    Args:
+        state (dict): The state dictionary containing the report and card JSON.
+    """
 
     # --- Load JSON Card Schema ---
     with open(
@@ -153,8 +184,8 @@ def card_filler_agent_dialog(state):
         help=(
             "**Strict mode**: The agent will only fill in fields for which it has high confidence "
             "based on the current card content. It will leave other fields blank.\n\n"
-            "**Liberty mode**: The agent will attempt to fill in more missing fields, even if it has "
-            "low confidence. It will make its best guess based on the current card content."
+            "**Liberty mode**: The agent will attempt to fill in more missing fields, even if it "
+            "has low confidence. It will make its best guess based on the current card content."
         ),
         key="card_filler_mode",
         on_change=_recreate_card_filler_agent,

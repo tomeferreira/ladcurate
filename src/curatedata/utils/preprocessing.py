@@ -1,6 +1,11 @@
 """
-Module containing utility functions for preprocessing data, 
-such as one-hot encoding and normalization.
+Module containing utility functions for preprocessing data, inlcuding:
+- splitting data into training and testing sets;
+- one-hot encoding categorical features;
+- normalizing numerical features;
+- applying original data types to a DataFrame;
+- reversing one-hot encoding;
+- denormalizing numerical features.
 """
 
 import pandas as pd
@@ -10,6 +15,17 @@ from typeguard import typechecked
 
 @typechecked
 def preprocess_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
+    """
+    Preprocesses a dataframe by separating features and target variable,
+     and encoding the target variable using LabelEncoder.
+    
+    Args:
+        df (pd.DataFrame): The input dataframe to preprocess. \
+        The last column is assumed to be the target variable.
+    Returns:
+        tuple[pd.DataFrame, pd.Series]: A tuple containing the features dataframe and the encoded \
+        target variable series.
+    """
     x = df.iloc[:, :-1].copy()
     y = df.iloc[:, -1].copy()
     le_y = LabelEncoder()
@@ -25,6 +41,20 @@ def split_data(
         train_index: np.ndarray,
         test_index: np.ndarray
         ) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
+    """
+    Splits the features and target variable into training and testing sets \
+    based on the provided indices.
+
+    Args:
+        x (pd.DataFrame): The features dataframe.
+        y (pd.Series): The target variable series.
+        train_index (np.ndarray): Indices for the training set.
+        test_index (np.ndarray): Indices for the testing set.
+    Returns:
+        tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]: A tuple containing \
+            the training features (x_train), testing features (x_test), \
+            training target variable (y_train), and testing target variable (y_test).
+    """
     x_train = x.iloc[train_index].copy()
     x_test = x.iloc[test_index].copy()
     for col in x_train.columns:
@@ -48,6 +78,20 @@ def one_hot_encode(
         categorical_columns: list[str],
         encoder: OneHotEncoder | None = None
     ) -> tuple[pd.DataFrame, list[str], OneHotEncoder]:
+    """
+    Encodes categorical features in the dataframe using one-hot encoding, 
+    while preserving NaN values.
+
+    Args:
+        df (pd.DataFrame): The input dataframe containing categorical features.
+        categorical_columns (list[str]): List of column names to be one-hot encoded.
+        encoder (OneHotEncoder | None): An optional pre-fitted OneHotEncoder. \
+            If None, a new encoder will be created and fitted on the data.
+    Returns:
+        tuple[pd.DataFrame, list[str], OneHotEncoder]: A tuple containing the dataframe \
+            with one-hot encoded categorical features, a list of the new column names, \
+            and the fitted OneHotEncoder.
+    """
 
     df = df.copy()
     nan_masks = {col: df[col].isna() for col in categorical_columns}
@@ -87,45 +131,42 @@ def one_hot_encode(
 
 @typechecked
 def normalize(
-    x_train: pd.DataFrame,
+    data: pd.DataFrame,
     numeric_features: list[str]
     ) -> tuple[pd.DataFrame, MinMaxScaler]:
     """
-    Normalize the test and train data using MinMaxScaler,
-    fitting the scaler only on the training data to prevent data leakage.
+    Normalize the data using MinMaxScaler.
     
-    :param x_train: Dataframe containing the training data to be normalized
-    :type x_train: pd.DataFrame
-    :param x_test: Dataframe containing the test data to be normalized
-    :type x_test: pd.DataFrame
-    :return: Dataframes containing the normalized training and test data
-    :rtype: tuple[pd.DataFrame, pd.DataFrame]
+    Args:
+        data (pd.DataFrame): Dataframe containing the data to be normalized.
+    Returns:
+        tuple[pd.DataFrame, MinMaxScaler]: A tuple containing the normalized dataframe \
+            and the fitted MinMaxScaler.
     """
-    x_train_numeric = x_train.copy()[numeric_features]
+    data_numeric = data.copy()[numeric_features]
     scaler = MinMaxScaler()
-    scaler.fit(x_train_numeric)
-    x_train_numeric_scaled = pd.DataFrame(
-        scaler.transform(x_train_numeric),
-        columns=x_train_numeric.columns,
-        index=x_train_numeric.index
+    scaler.fit(data_numeric)
+    data_numeric_scaled = pd.DataFrame(
+        scaler.transform(data_numeric),
+        columns=data_numeric.columns,
+        index=data_numeric.index
     )
-    x_train_scaled = pd.concat(
-        [x_train.drop(columns=numeric_features), x_train_numeric_scaled],
+    data_scaled = pd.concat(
+        [data.drop(columns=numeric_features), data_numeric_scaled],
         axis=1
     )
-    return x_train_scaled, scaler
+    return data_scaled, scaler
 
 @typechecked
 def apply_types(x: pd.DataFrame, types: dict) -> pd.DataFrame:
     """
     Apply the original data types from the original DataFrame to the given DataFrame.
     
-    :param x: Dataframe with current data
-    :type x: pd.DataFrame
-    :param x_original: Original Dataframe
-    :type x_original: pd.DataFrame
-    :return: Dataframe with current data with original data types applied
-    :rtype: DataFrame
+    Args:
+        x (pd.DataFrame): Dataframe with current data.
+        types (dict): Dictionary mapping column names to their original data types.
+    Returns:
+        pd.DataFrame: Dataframe with current data with original data types applied.
     """
 
     x_copy = x.copy()
@@ -154,6 +195,17 @@ def reverse_one_hot_encode(
         encoder: OneHotEncoder,
         original_columns: list[str]
     ) -> pd.DataFrame:
+    """
+    Reverses one-hot encoding.
+
+    Args:
+        df (pd.DataFrame): Dataframe with one-hot encoded features.
+        encoder (OneHotEncoder): The fitted OneHotEncoder used for encoding.
+        original_columns (list[str]): List of original column names before encoding.
+    Returns:
+        pd.DataFrame: Dataframe with one-hot encoded features reversed back to original \
+            categorical features.
+    """
     if not original_columns:
         return df
 
@@ -179,6 +231,9 @@ def denormalize(
         scaler: MinMaxScaler,
         numerical_features: list[str]
     ) -> pd.DataFrame:
+    """
+    Denormalizes the numerical features in the dataframe using the provided MinMaxScaler.    
+    """
     df = df.copy()
     df[numerical_features] = scaler.inverse_transform(df[numerical_features])
     return df

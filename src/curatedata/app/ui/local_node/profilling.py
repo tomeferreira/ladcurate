@@ -1,3 +1,6 @@
+"""
+Module for the visualisation of the profiling component.
+"""
 import streamlit as st
 import re
 import matplotlib.pyplot as plt
@@ -6,13 +9,14 @@ import copy
 import pandas as pd
 from typeguard import typechecked
 
-from core.profiling import (get_overview, create_correlation_heatmap, generate_context_patterns,
+from src.curatedata.app.core.local_node.profiling import (
+                            get_overview, create_correlation_heatmap, generate_context_patterns,
                             find_undetected_patterns, get_numeric_feature_stats,
                             get_categorical_feature_stats, create_feature_histogram,
                             create_interactions_plot, generate_missing_data_figure,
                             get_automatic_problems)
-from components.create_samples_modal import create_samples_modal
-from components.patterns import get_patterns_html
+from src.curatedata.app.components.create_samples_modal import create_samples_modal
+from src.curatedata.app.components.patterns import get_patterns_html
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 from src.curatedata.llm.prompt_problems import get_data_problems
 from src.curatedata.utils.helpers import (get_numeric_features, load_config,
@@ -23,15 +27,6 @@ from src.curatedata.llm.prompt_context import get_context_patterns
 
 log = logging.getLogger("streamlit_app")
 config = load_config()
-
-def format_feature(name, value):
-    if value is None:
-        return f"{name}: N/A"
-    if isinstance(value, list):
-        return f"{name}: {', '.join(str(v) for v in value)}"
-    if isinstance(value, dict):
-        return f"{name}: [{value['min']}, {value['max']}]"
-    return f"{name}: {value}"
 
 @typechecked
 def _send_patterns_to_central_node(state, node):
@@ -119,14 +114,16 @@ def _create_pattern_modal(state, patterns:list):
                 with subcol1:
                     min_val = st.number_input(
                         "Minimum",
-                        step= 1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        step= 1 if state["columns"][feature_name]["type"] == "Continuous Integer" \
+                            else None,
                         value= 0 if feature_val is None else feature_val.get("min", 0.0),
                         key=f"{i}_min"
                     )
                 with subcol2:
                     max_val = st.number_input(
                         "Maximum",
-                        step=1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        step=1 if state["columns"][feature_name]["type"] == "Continuous Integer" \
+                            else None,
                         value= 0 if feature_val is None else feature_val.get("max", 1.0),
                         key=f"{i}_max"
                     )
@@ -242,14 +239,16 @@ def _edit_pattern_modal(state, pattern: dict, p_id: int) -> None:
                 with subcol1:
                     min_val = st.number_input(
                         "Minimum",
-                        step= 1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        step= 1 if state["columns"][feature_name]["type"] == "Continuous Integer" \
+                            else None,
                         value= 0 if feature_val is None else feature_val.get("min", 0.0),
                         key=f"{i}_min"
                     )
                 with subcol2:
                     max_val = st.number_input(
                         "Maximum",
-                        step=1 if state["columns"][feature_name]["type"] == "Continuous Integer" else None,
+                        step=1 if state["columns"][feature_name]["type"] == "Continuous Integer" \
+                            else None,
                         value= 0 if feature_val is None else feature_val.get("max", 1.0),
                         key=f"{i}_max"
                     )
@@ -928,6 +927,13 @@ def _generate_extra_patterns(state):
     return
 
 def render_patterns(state, node = None):
+    """
+    Function to render the patterns section in the Streamlit app.
+
+    Args:
+        state (dict): The current state of the application.
+        node (optional): The overall node object.
+    """
     col1, col2 = st.columns([0.8, 0.2])
     with col1:
         st.markdown("## Data Patterns")
@@ -1046,7 +1052,9 @@ def render_patterns(state, node = None):
             st.markdown("**Possibly undetected patterns** - select any that might be a pattern:")
             selected = []
             for j, pattern in enumerate(undetected_patterns):
-                pattern["description"] = f"LLM-undetected pattern with features: {pattern["features"]}"
+                pattern["description"] = (
+                    f"LLM-undetected pattern with features: {pattern["features"]}"
+                )
                 checked = _render_undetected_pattern_card(state, pattern, i, j, node)
                 if checked:
                     selected.append(pattern)
@@ -1093,7 +1101,12 @@ def render_patterns(state, node = None):
         _create_pattern_modal(state, state["patterns"]["patterns"])
 
 def render_problems(state):
-    """Placeholder for problem detection and visualization."""
+    """
+    Function to render the data quality issues in the Streamlit interface.
+
+    Args:
+        state (dict): The current node state.
+    """
     st.markdown("### Data Quality Issues")
 
     st.markdown("#### Automatically Detected Issues")
@@ -1138,12 +1151,19 @@ def render_problems(state):
     # Devia dar opção de deixar um comentário ou algo do genero do porquê do rerun,
     # para a LLM ter isso em conta
     if st.button("Re-run LLM-based problem detection", width="stretch"):
-        log.info("[Data Profiling] User triggered re-run of LLM-based data quality issues detection.")
+        log.info(
+            "[Data Profiling] User triggered re-run of LLM-based data quality issues detection."
+        )
         st.session_state.pop("problems_report", None)
         st.rerun()
 
 def render_overview(state):
+    """
+    Function to render the dataset overview in the Streamlit interface.
 
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering dataset overview.")
 
     desc = state["report"].table
@@ -1178,7 +1198,12 @@ def render_overview(state):
     log.info("[Data Profiling] Dataset overview rendered.")
 
 def render_features(state):
+    """
+    Function to render the feature statistics in the Streamlit interface.
 
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering feature statistics.")
 
     st.markdown("### Feature Statistics")
@@ -1205,6 +1230,12 @@ def render_features(state):
     log.info("[Data Profiling] Feature statistics rendered.")
 
 def render_interactions(state):
+    """
+    Function to render the feature interactions in the Streamlit interface.
+
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering feature interactions.")
 
     st.markdown("### Feature Interactions")
@@ -1224,6 +1255,12 @@ def render_interactions(state):
     log.info("[Data Profiling] Feature interactions rendered.")
 
 def render_correlations(state):
+    """
+    Function to render the correlation heatmap in the Streamlit interface.
+
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering correlations.")
 
     st.markdown("### Correlations")
@@ -1234,6 +1271,12 @@ def render_correlations(state):
     log.info("[Data Profiling] Correlations rendered.")
 
 def render_missing_data(state):
+    """
+    Function to render the missing data analysis in the Streamlit interface.
+
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering missing data analysis.")
 
     st.markdown("### Missing Data Analysis")
@@ -1265,6 +1308,12 @@ def render_missing_data(state):
     log.info("[Data Profiling] Missing data analysis rendered.")
 
 def render_duplicate_rows(state):
+    """
+    Function to render the duplicate rows analysis in the Streamlit interface.
+
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering duplicate rows analysis.")
 
     st.markdown("### Duplicate Rows Analysis")
@@ -1279,6 +1328,12 @@ def render_duplicate_rows(state):
     log.info("[Data Profiling] Duplicate rows analysis rendered.")
 
 def render_sample_data(state):
+    """
+    Function to render a sample of the dataset in the Streamlit interface.
+
+    Args:
+        state (dict): The current node state.
+    """
     log.info("[Data Profiling] Rendering sample data.")
 
     st.markdown("### Sample Data")
@@ -1287,6 +1342,13 @@ def render_sample_data(state):
     log.info("[Data Profiling] Sample data rendered.")
 
 def show_profiling(state = st.session_state, node = None):
+    """
+    Main function to render the data profiling interface in Streamlit.
+
+    Args:
+        state (dict): The current node state.
+        node (optional): The overall node object.
+    """
     st.title("Data Profiling")
 
     (overview_tab, problems_tab, patterns_tab, feature_tab,

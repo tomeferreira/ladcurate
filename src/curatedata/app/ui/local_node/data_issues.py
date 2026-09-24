@@ -1,3 +1,6 @@
+"""
+Module for the visualisation of the Data Issues page in the local node UI.
+"""
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -5,7 +8,7 @@ import logging
 from pyampute.exploration.mcar_statistical_tests import MCARTest
 
 from src.curatedata.app.helpers import handle_dataset_change
-from src.curatedata.app.core.data_issues import impute_missing_values, oversample_data, fill_transformation_for_card
+from src.curatedata.app.core.local_node.data_issues import impute_missing_values, oversample_data, fill_transformation_for_card
 from src.curatedata.utils.helpers import get_categorical_features
 
 log = logging.getLogger("streamlit_app")
@@ -453,7 +456,7 @@ def _render_oversampled_result(state):
                     method_used=st.session_state.imb_method,
                     state=state
                 )
-                handle_dataset_change(state=state)
+                handle_dataset_change(state)
     with col2:
         if st.button("Reject Oversampled Data", width="stretch"):
             state.pop("oversampled_df", None)
@@ -465,6 +468,12 @@ def _render_oversampled_result(state):
 ######################
 
 def show_missing_data(state):
+    """
+    Displays the Missing Data section of the Data Issues page in the local node UI.
+
+    Args:
+        state: The current node state.
+    """
     st.subheader("Missing Data")
 
     if state["dataset"].isnull().sum().sum() == 0:
@@ -568,7 +577,7 @@ def show_missing_data(state):
                     method_used=method,
                     state=state
                 )
-                handle_dataset_change(state=state)
+                handle_dataset_change(state)
         with col2:
             if st.button("Reject Imputed Data", width="stretch"):
                 state.pop("imputed_df", None)
@@ -576,6 +585,12 @@ def show_missing_data(state):
                 st.rerun()
 
 def show_imbalanced_data(state):
+    """
+    Displays the Imbalanced Data section of the Data Issues page in the local node UI.
+
+    Args:
+        state: The current node state.
+    """
     st.subheader("Imbalanced Data")
 
     categorical_features = get_categorical_features(
@@ -612,7 +627,13 @@ def show_imbalanced_data(state):
     if "oversampled_df" in state:
         _render_oversampled_result(state)
 
-def show_data_issues(state = st.session_state):
+def show_data_issues(state):
+    """
+    Main function to render the Data Issues page in the local node UI.
+
+    Args:
+        state: The current node state.
+    """
     st.title("Data Issues")
 
     missing_data_tab, imbalanced_data_tab = st.tabs(["Missing Data", "Imbalanced Data"])

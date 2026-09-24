@@ -1,4 +1,7 @@
-
+"""
+Module for prompting LLMs to identify problems in datasets based on provided context, features, \
+and optionally a data report.
+"""
 import json
 import time
 import json5
@@ -28,6 +31,27 @@ def get_data_problems(
           verbose: bool = False,
           max_retries: int = 5
     ) -> dict:
+    """
+    Prompts the LLM to return problems the data may contain, given the context and features.
+    The LLM is expected to return a JSON object that adheres 
+    to the schema defined in the problem schema file.
+
+    Args:
+        llm_model (str): The LLM model to use for generating problems.
+        dataset_name (str): The name of the dataset for which problems are being generated.
+        context (dict): A dictionary containing the context and features of the dataset.
+        logger (RunLogger): An instance of RunLogger for logging the process.
+        temperature (float, optional): The temperature setting for the LLM. Defaults to 0.
+        report (str | None, optional): An optional report string to include in the prompt. \
+                                       Defaults to None.
+        verbose (bool, optional): If True, prints detailed information about the process. \
+                                  Defaults to False.
+        max_retries (int, optional): The maximum number of retries if the LLM response \
+                                     is invalid. Defaults to 5.
+    Returns:
+        dict: A dictionary containing the problems identified by the LLM, adhering to the \
+              specified schema.
+    """
 
     system_prompt_template_path = config["paths"]["prompts"]["problems_system"]
     user_prompt_template_path = config["paths"]["prompts"]["problems_user"]

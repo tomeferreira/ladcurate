@@ -14,21 +14,20 @@ def impute_missing_values(
         y_test: pd.Series
     ) -> dict[str, tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]]:
     """
-    Docstring for impute_missing_values
+    Imputes missing values in the provided train and test datasets
+    using the specified imputation methods.
     
-    :param imputers: Dictionary containing the imputation methods to be applied,
-                    where keys the imputation methods names and values are the imputer instances.
-    :type imputers: dict
-    :param x_train: Train data
-    :type x_train: pd.DataFrame
-    :param x_test: Test data
-    :type x_test: pd.DataFrame
-    :param y_train: Train target
-    :type y_train: pd.Series
-    :param y_test: Test target
-    :type y_test: pd.Series
-    :return: Dictionary containing the imputed datasets for each imputation method.
-    :rtype: dict[str, tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]]
+    Args:
+        imputers (dict): Dictionary containing the imputation methods to be applied,
+                         where keys the imputation methods names and values are the 
+                         imputer instances.
+        x_train (pd.DataFrame): Train data
+        x_test (pd.DataFrame): Test data
+        y_train (pd.Series): Train target
+        y_test (pd.Series): Test target
+    Returns:
+        dict[str, tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]]: Dictionary containing \
+                                                   the imputed datasets for each imputation method.
     """
 
     data = {}

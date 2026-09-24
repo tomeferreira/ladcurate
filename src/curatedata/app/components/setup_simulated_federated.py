@@ -5,16 +5,18 @@ import streamlit as st
 
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.loggers.loggers import FederatedSession
-from src.curatedata.app.core.federated_sim import CentralNode, import_env
+from src.curatedata.app.core.central_node.central_node import CentralNode
+from src.curatedata.app.core.helpers import import_env
 from src.curatedata.app.helpers import upload_dataset
 
 config = load_config()
 
 def setup_environment():
     """
-    Function responsible for the initial setup of the simulated federated environment.
-    """
+    Function responsible for the setup of the simulated federated environment.
 
+    This is only accessed at the beginning of the application and in the central node.
+    """
     with st.expander("Regional Nodes", expanded=True):
         for reg_node in st.session_state.central_node.get_regional_nodes():
             with st.expander(f"{reg_node.get_name()}", expanded=False):
@@ -79,6 +81,8 @@ def setup_environment():
 def setup_simulated_federated():
     """
     Function responsible for the initial setup of the simulated federated learning environment.
+
+    This is only accessed at the beggining of the application.
     """
 
     if "central_node" not in st.session_state:
@@ -131,7 +135,12 @@ def setup_simulated_federated():
                 with col2:
                     st.write("")
                     st.write("")
-                    if st.button("Remove Feature", type='secondary', width="stretch", key=f"remove_feature_{col['id']}"):
+                    if st.button(
+                        "Remove Feature",
+                        type='secondary',
+                        width="stretch",
+                        key=f"remove_feature_{col['id']}"
+                    ):
                         st.session_state.central_node.state["columns"].remove(col)
                         st.rerun()
                 col["type"] = st.selectbox(
@@ -164,16 +173,16 @@ def setup_simulated_federated():
                     "type": "Categorical",
                     "description": "",
                     "categories": "",
-                    "id": max([col["id"] for col in st.session_state.central_node.state["columns"]]+[-1]) + 1
+                    "id": max(
+                        [col["id"] for col in st.session_state.central_node.state["columns"]]+[-1]
+                    ) + 1
                 }
             )
             st.rerun()
 
     col1, col2 = st.columns([0.6, 0.4])
 
-    st.header("Simulated Distibuted Learning Environment Setup")
-
-    st.info("This is the initial setup. You can update it at any time.")
+    st.header("LADCurate Environment Setup")
 
     setup_environment()
 

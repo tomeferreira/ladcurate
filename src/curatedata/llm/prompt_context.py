@@ -1,3 +1,7 @@
+"""
+Module for prompting LLMs to identify context patterns in datasets based on provided 
+context and features.
+"""
 import json
 import json5
 import re
@@ -24,6 +28,27 @@ def get_context_patterns(
           path: str | None = None,
           max_retries: int = 5
     ) -> dict:
+    """
+    Prompts the LLM to return context patterns the data may contain, \
+    given the context and features.
+    The LLM is expected to return a JSON object that adheres to the schema \
+    defined in the pattern schema file.
+
+    Args:
+        llm_model (str): The LLM model to use for generating context patterns.
+        dataset_name (str): The name of the dataset for which context patterns are being generated.
+        context (dict): A dictionary containing the context and features of the dataset.
+        logger (RunLogger): An instance of RunLogger for logging the process.
+        temperature (float, optional): The temperature setting for the LLM. Defaults to 0.
+        verbose (bool, optional): If True, prints detailed information about the process. \
+                                  Defaults to False.
+        path (str | None, optional): An optional path to save the log report. Defaults to None.
+        max_retries (int, optional): The maximum number of retries if the LLM response \
+                                     is invalid. Defaults to 5.
+    Returns:
+        dict: A dictionary containing the context patterns identified by the LLM, adhering to the \
+              specified schema.
+    """
 
     system_prompt_template_path = config["paths"]["prompts"]["context_system"]
     user_prompt_template_path = config["paths"]["prompts"]["context_user"]
