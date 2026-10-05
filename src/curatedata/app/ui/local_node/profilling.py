@@ -1309,14 +1309,14 @@ def render_missing_data(state):
 
 def render_duplicate_rows(state):
     """
-    Function to render the duplicate rows analysis in the Streamlit interface.
+    Function to render the duplicate rows in the Streamlit interface.
 
     Args:
         state (dict): The current node state.
     """
-    log.info("[Data Profiling] Rendering duplicate rows analysis.")
+    log.info("[Data Profiling] Rendering duplicate rows.")
 
-    st.markdown("### Duplicate Rows Analysis")
+    st.markdown("### Duplicate Rows")
 
     dupes = state["dataset"][state["dataset"].duplicated()]
     if dupes.empty:
@@ -1325,7 +1325,7 @@ def render_duplicate_rows(state):
         st.warning(f"{len(dupes)} duplicate rows found.")
         st.dataframe(dupes, width="stretch")
 
-    log.info("[Data Profiling] Duplicate rows analysis rendered.")
+    log.info("[Data Profiling] Duplicate rows rendered.")
 
 def render_sample_data(state):
     """

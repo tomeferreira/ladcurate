@@ -453,10 +453,10 @@ def show_pattern_interface(node):
     with llm_col:
         col1, col2 = st.columns([0.7, 0.3])
         col1.markdown(
-            "#### Pattern Generated with LLM"
+            "#### Pattern Generated with an LLM"
         )
         if col2.button(
-            "Generate extra patterns with LLM",
+            "Generate patterns with an LLM",
             type="secondary",
             width="stretch"
         ):
@@ -471,12 +471,14 @@ def show_pattern_interface(node):
                 )
                 for pattern in sorted_items:
                     with st.container(border=True):
+                        st.markdown(f"**{pattern['description']}**")
                         html_col, ignore_col, edit_col, send_col = st.columns([0.70, 0.1, 0.1, 0.1])
                         with html_col:
                             st.markdown(
                                 get_patterns_html(pattern, after_search=False),
                                 unsafe_allow_html=True
                             )
+                            st.markdown("")
                         with ignore_col:
                             if st.button(
                                 "❌",
@@ -530,10 +532,10 @@ def show_pattern_interface(node):
     with clustering_col:
         col1, col2 = st.columns([0.8, 0.2])
         col1.markdown(
-            "#### Pattern obtained through Clustering"
+            "#### Pattern obtained through clustering"
         )
         if col2.button(
-            "Retrieve Clustering",
+            "Retrieve clustering information",
             type="secondary",
             width="stretch"
         ):
@@ -542,7 +544,7 @@ def show_pattern_interface(node):
             if "undetected_pattern_dict" not in st.session_state or \
                     st.session_state.undetected_pattern_dict is None or \
                     st.session_state.undetected_pattern_dict == {}:
-                st.info("No patterns detected in local nodes yet.")
+                st.info("No clusters detected in local nodes yet.")
             else:
                 for regional_node, local_nodes in st.session_state.undetected_pattern_dict.items():
                     for local_node, parent_patterns in local_nodes.items():
@@ -596,12 +598,14 @@ def show_pattern_interface(node):
         else:
             for pattern in node.state.get("patterns", {}).get("patterns", []):
                 with st.container(border=True):
+                    st.markdown(f"**{pattern['description']}**")
                     html_col, ignore_col, edit_col, send_col = st.columns([0.70, 0.1, 0.1, 0.1])
                     with html_col:
                         st.markdown(
                             get_patterns_html(pattern, after_search=False),
                             unsafe_allow_html=True
                         )
+                        st.markdown("")
                     with ignore_col:
                         if st.button(
                             "❌",
