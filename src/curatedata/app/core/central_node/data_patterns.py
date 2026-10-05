@@ -6,7 +6,7 @@ import streamlit as st
 from src.curatedata.app.components.patterns import get_patterns_html
 from src.curatedata.app.core.helpers import get_patterns
 
-@st.dialog(title="Generate extra patterns with LLM", width="large")
+@st.dialog(title="Generate patterns with an LLM", width="large")
 def generate_extra_patterns():
     """
     Generates extra patterns using a large language model (LLM) and displays them in a dialog.

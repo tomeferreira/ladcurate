@@ -17,6 +17,11 @@
  * ============================================================================
  */
 
+/**
+ * Modified by Tomé, 2026:
+ * changed `allowDangerousHtml` from false to true.
+ */
+
 import { micromark } from "micromark";
 import { gfm, gfmHtml } from "micromark-extension-gfm";
 

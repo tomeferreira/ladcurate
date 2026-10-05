@@ -405,7 +405,7 @@ def _show_pattern_report_graph_per_pattern(final_report: dict, regions: dict) ->
         final_report (dict): A dictionary containing the pattern report over time.
         regions (dict): A dictionary with regional nodes as keys and their local nodes as values.
     """
-    st.markdown("### Analysis of patterns over time")
+    st.markdown("### Analysis of individual patterns over time")
 
     timestamps = list(final_report.keys())
 
@@ -562,7 +562,11 @@ def _render_scrollable_pies(
     components.html(html, height=row_height + bottom_gap + 10, scrolling=False)
 
 @typechecked
-def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, unique_nodes: list) -> None:
+def _show_pattern_report_graph_per_node(
+    final_report: dict,
+    regions: dict,
+    unique_nodes: list
+) -> None:
     """
     Displays pie charts for each local node, showing the distribution of patterns over time.
 
@@ -670,12 +674,17 @@ def show_insights_and_monitoring(node) -> None:
     Args:
         node: The central node object.
     """
-    st.header("Pattern Occurrence over time:")
+
+    _show_statistics(node)
+
+    st.header("Pattern Occurrence over time")
 
     if "report_over_time" not in node.state:
         node.state["report_over_time"] = []
 
-    if st.button(
+    c1, c2 = st.columns([0.5, 0.5])
+
+    if c1.button(
         "Add current report to history",
         type="secondary",
         width="stretch"
@@ -691,7 +700,7 @@ def show_insights_and_monitoring(node) -> None:
         st.rerun()
 
     if len(node.state["report_over_time"])>0:
-        col1, col2 = st.columns([0.8,0.2])
+        col1, col2 = c2.columns([0.8,0.2])
         with col1:
             st.selectbox(
                 "Select a report to remove from history",
@@ -748,8 +757,6 @@ def show_insights_and_monitoring(node) -> None:
                                     else local_nodes[local_node]["percentage"]
                             }
         # ── Derive structure ──────────────────────────────────────────────────────
-
-        _show_statistics(node)
 
         _show_pattern_report(node, final_report, regions)
 

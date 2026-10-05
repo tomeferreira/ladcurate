@@ -57,7 +57,7 @@ h1, h2, h3 { font-family: Georgia, serif; }
 
     with st.sidebar:
 
-        if st.button("Back to overview", type="primary", width="stretch"):
+        if st.button("Back to Central Node", type="primary", width="stretch"):
             st.session_state.pop("selected_node", None)
             st.session_state.pop("last_uploaded_card", None)
             st.rerun()
