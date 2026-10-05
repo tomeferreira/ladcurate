@@ -2,6 +2,8 @@
 
 A data curation platform that leverages LLMs to aid some steps of this process. Currently, it simulates a federated scenario to illustrate how it could work in the real world.
 
+A version of this platform is currently available [here](https://ladcurate-1031905850403.europe-west1.run.app/).
+
 ![Python3](https://img.shields.io/badge/Language-Python3-steelblue)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -13,7 +15,7 @@ The platform presents the following capabilities:
 - Data Quality Issues Detection
 - Pattern Management and Identification (addressing representativeness)
 - Data Generation
-- Missing and Imbalanced data handling
+- Missing and Imbalanced Data Handling
 - Data Documentation (based on the [Data Cards Playbook](https://sites.research.google/datacardsplaybook/) template)
 
 An overview of its architecture can be found in the following figure:
@@ -22,7 +24,7 @@ An overview of its architecture can be found in the following figure:
 
 ### Data Flow
 
-The followin figure illustrates the simplified flow of information within the platform:
+The following figure illustrates the simplified flow of information within the platform:
 
 ![](figures/DiagramaWorkflow.png)
 
@@ -92,12 +94,12 @@ docker run -p 8501:8501 curatedata
     └── curatedata/
         ├── app/                            ← Streamlit interface code
         │   ├── components                  ← Streamlit components
-        │   ├── core                        ← Logic of streamlit app
-        │   └── ui                          ← UI of streamlit app
+        │   ├── core                        ← Logic of Streamlit app
+        │   └── ui                          ← UI of Streamlit app
         ├── data_issues/                    ← Code to deal with data issues
-        │   └── imputation/                 ← Imputation related code
+        │   └── imputation/                 ← Imputation-related code
         │       └── custom_techniques       ← Custom Techniques (only GAIN so far)
-        ├── documentation/                  ← Documentation related code
+        ├── documentation/                  ← Documentation-related code
         │   └── card-builder                ← Data Cards Playbook Markdown to HTML compiler
         ├── llm                             ← LLM related code
         ├── loggers                         ← Loggers
@@ -115,7 +117,7 @@ docker run -p 8501:8501 curatedata
 
 Contributions are welcome!
 
-- **Found a bug?** Open an issues describing what happened, what you expected, and the steps to reproduce it.
+- **Found a bug?** Open an issue describing what happened, what you expected, and the steps to reproduce it.
 - **Have a suggestion?** Open an issue describing it!
 - **Want to contribute to the code?** Submit a pull request where the changes are explained.
 
