@@ -1,58 +1,48 @@
-### This folder is structured as follows:
+This folder contains the code used for LADCurate app.
+
+It is structured as follows:
 
 ```
-README.md					← You are here!
-app.py						← Main file, responsibel for main structure - calls other files
-helpers.py					← Contains functions used across the app
+README.md					        ← You are here!
+app.py						        ← Main entry point for the Streamlit application.
+helpers.py					        ← Contains functions used across the app
 __init__.py
-components					← Folder containing components (modals, other functions)
-├── caption_notes.py		← Caption and notes functions to simplify code
-├── comment_save_modal.py	← Comment save modal (NOT COMPLETE)
-├── create_samples_modal.py	← Create samples synthetically modal
-├── patterns.py				← Display patterns
-├── upload_modal.py			← Upload modal
+components					        ← Folder containing components (modals, other functions)
+├── caption_notes.py		        ← Caption and notes functions to simplify code
+├── create_samples_modal.py	        ← Create samples synthetically modal
+├── patterns.py				        ← Display patterns
+├── setup_simulated_federated.py	← Code for the setup of the simulated federated scenario
+├── upload_extra_data.py	        ← Modal to upload extra data (on local nodes)
 └───__init__.py
-core						← Folder containing logic code
-├── data_card.py			← Logic for Data Card page (NOT COMPLETE)
-├── data_card_editor.py		← Logic for Data Card Editor page (NOT COMPLETE)
-├── data_issues.py			← Logic for Data Issues page (NOT COMPLETE)
-├── profiling.py			← Logic for Profiling page (NOT COMPLETE)
-├── visualisation.py		← Logic for Visualisation page (NOT COMPLETE)
+core						        ← Folder containing logic code
+├── central_node                    ← Logic for the Central Node
+│   ├── central_node.py             ← Central Node class
+│   └── data_patterns.py            ← Logic for the Data Patterns component (of the central node)
+├── local_node                      ← Logic for the Local Node
+│   ├── local_node.py               ← Local Node class
+│   ├── data_card_editor.py         ← Logic for the Data Card Editor component
+│   ├── data_issues.py              ← Logic for the Data Issues component
+│   ├── profiling.py                ← Logic for the Profiling component
+│   └── visualisation.py            ← Logic for the Visualisation component
+├── regional_node                   ← Logic for the Regional Node
+│   └── regional_node.py            ← Regional Node class
+├── helpers.py                      ← Contains helper functions
 └───__init__.py
-ui							← Folder containing UI code
-├── data_card.py			← UI for Data Card page (NOT COMPLETE)
-├── data_card_editor.py		← UI for Data Card Editor page (NOT COMPLETE)
-├── data_issues.py			← UI for Data Issues page (NOT COMPLETE)
-├── profilling.py			← UI for Profiling page (NOT COMPLETE)
-├── visualisation.py		← UI for Visualisation page (NOT COMPLETE)
+ui							        ← Folder containing UI code
+├── central_node                    ← Folder containing UI code for the Central Node
+│   ├── central_node.py             ← Core Central Node UI code. Calls individual components
+│   ├── insights_and_monitoring.py  ← UI code for the Insights and Monitoring page
+│   ├── patterns.py                 ← UI code for the Pattern Management and Identification page
+│   └── report_agent.py             ← UI code for the Report Agent page
+├── local_node                      ← Folder containing UI code for the Local Node
+│   ├── local_node.py               ← Core Local Node UI code. Calls individual components
+│   ├── data_card_editor.py         ← UI code for the Data Card Editor page
+│   ├── data_card.py                ← UI code for the Data Card page
+│   ├── data_issues.py              ← UI code for the Data Issues page
+│   ├── profiling.py                ← UI code for the Data Profiling page
+│   └── visualisation.py            ← UI code for the Visualisation page
+├── shared                          ← Folder containing UI code used for both node types
+│   └── notifications.py            ← UI code for the displaying of notifications
+├── federated_sim.py                ← Code that chooses between inital page, local node or central node depending on the current state and calls the corresponding functions
 └───__init__.py
-```
-
-### The app's session_state is organised as follows (ignoring field keys):
-```
-page 						← Indicates the current page
-
-card_json					← Information for the data card in JSON format
-
-dataset						← Current dataset dataframe
-
-report						← Description part of ydataprofiling report
-report_str					← String to be used by LLMs/Agents that profiles the dataset
-
-context_features			← Feature information
-
-llm_patterns				← Patterns returned by the LLM
-context_report				← Patterns with their count (nº of samples that satisfy them) and some example samples (up to 5)
-undetected_patterns			← Possible patterns not detected by the LLM
-undetected_selections		← Selected patterns helper
-
-problems_report				← Report of issues that might be present in the data
-
-method_chosen_and_params	← Methods (and respective parameters) to detect unidentified patterns
-
-logger						← Logger object
-card						← DataCard object
-
-data_modality_options		← Options for data modalities (saved to keep custom entries)
-data_subjects_options		← Options for data subjects (saved to keep custom entries)
 ```

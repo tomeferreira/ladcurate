@@ -1,22 +1,88 @@
 # LADCurate
 
+A data curation platform that leverages LLMs to aid some steps of this process. Currently, it simulates a federated scenario to illustrate how it could work in the real world.
+
+![Python3](https://img.shields.io/badge/Language-Python3-steelblue)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+## Features
+
+The platform presents the following capabilities:
+- Data Profiling
+- Visualisation
+- Data Quality Issues Detection
+- Pattern Management and Identification (addressing representativeness)
+- Data Generation
+- Missing and Imbalanced data handling
+- Data Documentation (based on the [Data Cards Playbook](https://sites.research.google/datacardsplaybook/) template)
+
+An overview of its architecture can be found in the following figure:
+
 ![](figures/Diagrama_geral.png)
+
+### Data Flow
+
+The followin figure illustrates the simplified flow of information within the platform:
 
 ![](figures/DiagramaWorkflow.png)
 
 
 ## How to run the platform
 
-Follow the following steps to run the platform:
-1. Create a ```.streamlit\secrets.toml``` file in the root directory of this repository;
-2. Add your OpenRouter key as ```OPEN_ROUTER_KEY="sk-..."```;
-3. Create a Python virtual enviroment. The platform was implemented and tested using version 3.12.10, therefore this version is recommended;
-4. Install the requirements with ```pip install -r requirements.txt```;
-5. Go to the Data Card Playbook's card builder folder with ```cd  src\curatedata\documentation\card-builder```;
-6. Install ```rimraf``` with ```npm i rimraf```;
-7. Run ```npm run build```;
-8. Change the LLM models to be used in ```src\curatedata\resources\config.yaml```
-9. The setup is complete! Run the platform using ```python -m streamlit run src\curatedata\app\app.py```
+### Prerequisites
+
+- Python 3.12 (developed and tested on 3.12.10)
+- Node.js and npm, to build the Data Card builder
+- An OpenRouter API key
+
+The commands below use Windows paths and are run from the repository root.
+
+### Setup
+
+1. Create the file `.streamlit\secrets.toml` and add your OpenRouter key:
+
+```toml
+   OPEN_ROUTER_KEY = "sk-..."
+```
+
+2. Create and activate a Python virtual environment:
+
+```
+   python -m venv .venv
+   .venv\Scripts\activate
+```
+
+3. Install the Python requirements:
+
+```
+   pip install -r requirements.txt
+```
+
+4. Build the Data Card builder, then return to the repository root:
+
+```
+   cd src\curatedata\documentation\card-builder
+   npm install
+   npm run build
+   cd ..\..\..\..
+```
+
+5. **Optional**: choose which LLM models to use in `src\curatedata\resources\config.yaml`.
+
+### Run
+
+```
+python -m streamlit run src\curatedata\app\app.py
+```
+
+### Run with Docker
+
+Only step 1 of the setup is needed. Then build and start the image:
+
+```
+docker build -t curatedata .
+docker run -p 8501:8501 curatedata
+```
 
 ## Project Structure overview
 
@@ -40,7 +106,19 @@ Follow the following steps to run the platform:
         ├── profiling                       ← Data profiling
         ├── resources/
         │   ├── card_templates              ← JSON Data card template(s)
-        │   ├── prompts                     ← All LLM user/system prompts
+        │   ├── prompts                     ← All prompts
         │   └── schemas                     ← All JSON schemas
         └── utils                           ← Helper functions
 ```
+
+## Contributions
+
+Contributions are welcome!
+
+- **Found a bug?** Open an issues describing what happened, what you expected, and the steps to reproduce it.
+- **Have a suggestion?** Open an issue describing it!
+- **Want to contribute to the code?** Submit a pull request where the changes are explained.
+
+## Citation
+
+This work has not been published yet, so there is no formal citation. Citation details will be added here once they are available. In the meantime, if you use this platform, please link to this repository.

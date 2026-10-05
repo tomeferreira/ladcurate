@@ -562,7 +562,11 @@ def _render_scrollable_pies(
     components.html(html, height=row_height + bottom_gap + 10, scrolling=False)
 
 @typechecked
-def _show_pattern_report_graph_per_node(final_report: dict, regions: dict, unique_nodes: list) -> None:
+def _show_pattern_report_graph_per_node(
+    final_report: dict,
+    regions: dict,
+    unique_nodes: list
+) -> None:
     """
     Displays pie charts for each local node, showing the distribution of patterns over time.
 
