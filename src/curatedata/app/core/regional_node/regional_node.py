@@ -189,15 +189,7 @@ class RegionalNode:
         self.state["dataset_name"] = dataset_name
         self.state["context"] = context
         self.state["context_features"] = context_features
-        self.state["columns"] = {
-            col["name"]: {
-                "type": col["type"],
-                "description": col["description"],
-                "categories": col["categories"]
-                if col["type"] in ["Categorical", "Binary"] else None
-            }
-            for col in columns
-        }
+        self.state["columns"] = columns
         for local_node in self.local_nodes:
             local_node.update_shared(
                 dataset_name=dataset_name,

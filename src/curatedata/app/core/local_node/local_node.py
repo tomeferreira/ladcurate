@@ -7,6 +7,7 @@ from typeguard import typechecked
 
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 from src.curatedata.llm.helpers import search_pattern_helper
+from src.curatedata.app.helpers import init_card_json
 
 
 class LocalNode:
@@ -21,6 +22,7 @@ class LocalNode:
         self.state = {}
         self.state["patterns"] = {}
         self.state["patterns"]["patterns"] = []
+        init_card_json(self.state)
         self.parent = parent
 
     ### Methods to check on node

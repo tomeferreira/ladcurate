@@ -590,7 +590,7 @@ class DataCard():
                 parts.append("N/A\n\n")
             else:
                 for risk_entry in dataset_overview_info["sensitivity_of_data"]["risks_and_mitigations"]["risk_entries"]:
-                    parts.append(f"- **{risk_entry['risk']}:** {risk_entry['mitigation']}\n")
+                    parts.append(f"- **{risk_entry['type']}:** {risk_entry['description_mitigations']}\n")
                 parts.append("\n\n")
             if dataset_overview_info['sensitivity_of_data']['risks_and_mitigations']['notes'] != "":
                 parts.append(
