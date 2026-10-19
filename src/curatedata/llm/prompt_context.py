@@ -156,6 +156,17 @@ def get_context_patterns(
                                 raise ValidationError(
                                     f"Value {value!r} for feature '{feature}' is not in the expected values: {sorted(categories)}"
                                 )
+                    else:
+                        if not isinstance(values, dict) and not isinstance(values, int) and not isinstance(values, float):
+                            raise ValidationError(
+                                f"Value for feature '{feature}' should be a number or a dictionary, got {type(values).__name__}"
+                            )
+                        else:
+                            if isinstance(values, dict):
+                                if "min" not in values.keys() or "max" not in values.keys():
+                                    raise ValidationError(
+                                        f"Value for feature '{feature}' should be a dictionary with 'min' and 'max' keys, got {list(values.keys())}"
+                                    )
             valid = True
         except ValidationError as e:
             print(f"Validation error for model {llm_model}: {e}")
