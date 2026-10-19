@@ -17,6 +17,26 @@ from src.curatedata.llm.helpers import static_llm_call
 
 config = load_config()
 
+def _parse_feature(s):
+    pattern = re.compile(
+        r"^\s*(?P<name>.+?)\s*->\s*"
+        r"(?P<type>[^(]+?)\s*"
+        r"\((?P<description>.*?)"
+        r"(?:\s*\{(?P<categories>[^}]*)\})?\)\s*$"
+    )
+    m = pattern.match(s)
+    if not m:
+        raise ValueError(f"Unrecognised format: {s!r}")
+    cats = m.group("categories")
+    categories = [c.strip() for c in cats.split(",")] if cats else None
+    return {
+        "name": m.group("name"),
+        "type": m.group("type"),
+        "description": m.group("description").strip(),
+        "categories": categories,
+        "clean_categories": [c.split("-", 1)[0].strip() for c in categories] if categories else None,
+    }
+
 @typechecked
 def get_context_patterns(
           llm_model: str,
@@ -118,6 +138,24 @@ def get_context_patterns(
 
         try:
             validate(instance=data_dict, schema=schema)
+            feature_info = context["Features"].split(";")
+            parsed_features = {
+                feature["name"]: feature for feature in [_parse_feature(feature) for feature in feature_info]
+            }
+            for pattern in data_dict.get("patterns", []):
+                for feature, values in pattern.get("features", {}).items():
+                    if feature not in parsed_features:
+                        raise ValidationError(
+                            f"Feature '{feature}' is not in the provided context features."
+                        )
+                    if parsed_features[feature]["type"] in ["Categorical", "Binary"]:
+                        categories = {str(c).strip() for c in parsed_features[feature]["clean_categories"]}
+                        value_list = values if isinstance(values, list) else [values]
+                        for value in value_list:
+                            if str(value).strip() not in categories:
+                                raise ValidationError(
+                                    f"Value {value!r} for feature '{feature}' is not in the expected values: {sorted(categories)}"
+                                )
             valid = True
         except ValidationError as e:
             print(f"Validation error for model {llm_model}: {e}")
