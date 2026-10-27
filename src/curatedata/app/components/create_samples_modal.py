@@ -35,12 +35,8 @@ def format_feature_value(value) -> str:
 def create_samples_modal(state, pattern: dict, node=None):
     """
     Creates a modal dialog for generating samples based on a given pattern.
-    The modal allows users to specify the number of samples to create, and if a node is provided, \
-        it will first attempt to retrieve samples from neighboring nodes before generating new \
-        samples using an LLM.
-    These samples will only be used if the user whiches to use them, otherwise new samples will \
-        be generated using the LLM.
-    For the full generation explanation, see the thesis referenced in the global README.md file.
+    The modal allows users to specify the number of samples to create, and generates them using \
+    an LLM.
 
     Args:
         state (dict): The current state of the application, containing dataset \
@@ -67,46 +63,8 @@ def create_samples_modal(state, pattern: dict, node=None):
     # --- Stage: idle ---
     if ss.modal_stage == "idle":
         if st.button("Create Samples", width="stretch"):
-            if node:
-                with st.spinner("Looking for regional samples..."):
-                    sample_list = node.get_samples_from_neighbouring_nodes(pattern, num_samples)
-                if sample_list is not None and sample_list.shape[0] > 0:
-                    ss.modal_neighbour_samples = sample_list
-                    ss.modal_num_samples = num_samples
-                    ss.modal_stage = "awaiting_choice"
-                else:
-                    ss.modal_stage = "generating"
-            else:
-                ss.modal_stage = "generating"
+            ss.modal_stage = "generating"
             ss.modal_num_samples = num_samples
-
-    # --- Stage: awaiting_choice (neighbour samples found) ---
-    if ss.modal_stage == "awaiting_choice":
-        sample_list = ss.modal_neighbour_samples
-        st.success(f"Found {len(sample_list)} samples from neighbouring nodes.")
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("Use samples from other nodes", width="stretch"):
-                state["generated_samples"] = sample_list
-                if len(sample_list) < num_samples:
-                    log.info(
-                        "Neighbour samples found (%d) are less than requested (%d). Will generate remaining samples with LLM.",
-                        len(sample_list), num_samples
-                    )
-                    ss.modal_num_samples = num_samples - len(sample_list)
-                    ss.modal_stage = "generating"
-                else:
-                    ss.modal_stage = "done"
-                ss.modal_neighbour_samples = None
-                log.info(
-                    "Using samples from neighbouring nodes for pattern: %s",
-                    pattern["description"]
-                )
-        with col2:
-            if st.button("Do not use samples from other nodes", width="stretch"):
-                ss.modal_neighbour_samples = None
-                ss.modal_stage = "generating"
-                log.info("Rejected neighbour samples, falling back to LLM.")
 
     # --- Stage: generating (LLM) ---
     if ss.modal_stage == "generating":

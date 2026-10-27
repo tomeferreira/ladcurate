@@ -1,6 +1,7 @@
 """
 Module for the LocalNode class, which represents a local node in the federated simulation.
 """
+import re
 import copy
 import pandas as pd
 from typeguard import typechecked
@@ -8,7 +9,19 @@ from typeguard import typechecked
 from src.curatedata.llm.search_patterns import search_patterns_in_dataset
 from src.curatedata.llm.helpers import search_pattern_helper
 from src.curatedata.app.helpers import init_card_json
+from src.curatedata.utils.helpers import get_correlation_alerts
+from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 
+_INT_LIKE_STR = re.compile(r"^-?\d+\.0+$")
+
+def normalize_category(x):
+    if hasattr(x, "item"):              # numpy scalar -> Python scalar
+        x = x.item()
+    if isinstance(x, float) and x.is_integer():
+        return int(x)                   # 0.0 -> 0
+    if isinstance(x, str) and _INT_LIKE_STR.match(x.strip()):
+        return x.strip().split(".")[0]  # "0.0" -> "0"
+    return x
 
 class LocalNode:
     """
@@ -87,13 +100,16 @@ class LocalNode:
         Returns:
             dict: A report containing the detected patterns and their occurrences in the dataset.
         """
+        report_without_matching_rows = None
         if "patterns" in self.state and self.state["patterns"].get("patterns") \
           and self.state.get("dataset") is not None:
             self.state["context_report"] = search_patterns_in_dataset(
                 patterns=self.state["patterns"]["patterns"],
                 dataset=copy.deepcopy(self.state["dataset"])
             )
-        return self.state.get("context_report", None)
+            report_without_matching_rows = copy.deepcopy(self.state["context_report"])
+            report_without_matching_rows.pop("matching_rows", None)
+        return report_without_matching_rows
 
     def get_undetected_patterns(self):
         """
@@ -142,21 +158,6 @@ class LocalNode:
     ### Methods for data generation
 
     @typechecked
-    def get_samples_from_neighbouring_nodes(self, pattern: dict, num_samples: int):
-        """
-        Retrieves samples from neighbouring local nodes for a given pattern, excluding itself.
-        For this end, it calls the regional node to get samples from other local nodes.
-
-        Returns:
-            pd.DataFrame: A DataFrame containing the retrieved samples.
-        """
-        return self.parent.get_samples_from_neighbouring_nodes(
-            pattern,
-            num_samples,
-            self
-        )
-
-    @typechecked
     def generate_samples(self, pattern: dict, num_samples: int):
         """
         Calls the regional node to generate synthetic samples for a given pattern
@@ -165,24 +166,86 @@ class LocalNode:
         Returns:
             pd.DataFrame: A DataFrame containing the generated synthetic samples.
         """
+        pattern_without_matching_rows = copy.deepcopy(pattern)
+        pattern_without_matching_rows.pop("matching_rows", None)
+
         return self.parent.generate_samples_for_local_node(
-            pattern,
+            pattern_without_matching_rows,
             num_samples
         )
 
     @typechecked
-    def get_samples(self, pattern: dict):
+    def get_sample_stats(self, pattern: dict):
         """
         Returns the samples from the local node's dataset that match a given pattern.
 
         Returns:
             pd.DataFrame: A DataFrame containing the samples that match the pattern.
         """
+        stats = {}
+
         mask = search_pattern_helper(pattern, self.state["dataset"])
 
-        df_occurrence = self.state["dataset"][mask]
+        samples = self.state["dataset"][mask]
 
-        return df_occurrence
+        if len(samples) < 30:
+            self.state["logger"].log.info(
+                "Local node %s: Found only %d samples for pattern %s",
+                self.name, len(samples), pattern
+            )
+        else:
+            self.state["logger"].log.info(
+                "Local node %s: Found %d samples for pattern %s",
+                self.name, len(samples), pattern
+            )
+            features = self.state["columns"].keys()
+            numeric_features = [
+                name for name, info in self.state["columns"].items() \
+                if info["type"] in ["Continuous Integer", "Continuous Real"]
+            ]
+            for feature in features:
+                if feature in samples.columns:
+                    if feature in numeric_features:
+                        stats[feature] = {
+                            "min": samples[feature].min(),
+                            "max": samples[feature].max(),
+                            "mean": samples[feature].mean(),
+                            "median": samples[feature].median(),
+                            "std": samples[feature].std(),
+                            "q25": samples[feature].quantile(0.25),
+                            "q75": samples[feature].quantile(0.75),
+                            "skew": float(samples[feature].skew()) if not \
+                                pd.isna(samples[feature].skew()) else None,
+                            "null_count": samples[feature].isna().sum()
+                        }
+                    else:
+                        col = samples[feature].map(normalize_category, na_action="ignore")
+                        non_null = col.dropna()
+                        v_counts_pct = {
+                            str(k): round(float(v) / len(non_null) * 100, 1)
+                            for k, v in non_null.value_counts().to_dict().items()
+                        }
+                        stats[feature] = {
+                            "categories": [x.item() if hasattr(x, 'item') \
+                                            else x for x in col.unique().tolist()],
+                            "value_counts_pct": v_counts_pct,
+                            "null_count": int(col.isna().sum())
+                        }
+            ydata_report, _ = get_ydataprofiling_report_summary(
+                df=samples,
+                schema={
+                    key: "categorical" if col["type"] in ["Categorical", "Binary"]
+                        else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
+                        else "unsupported"
+                    for key, col in self.state["columns"].items()
+                },
+                sensitive=True
+            )
+            correlation_matrix = ydata_report.get_description().correlations["auto"]
+            corr_alerts = get_correlation_alerts(correlation_matrix, threshold=0.1)
+            stats["correlation_alerts"] = corr_alerts
+        
+        return stats
 
     ### Information gathering methods
 

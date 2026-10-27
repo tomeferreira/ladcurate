@@ -527,63 +527,26 @@ def missing_pattern_modal(node, pattern: dict, notification: dict = None):
         else:
             n_samples = st.number_input("Number of samples to create", min_value=1)
         st.session_state.sample_list = None
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button(
-                "Use samples from neighbouring nodes (if available)",
-                width="stretch",
-                type="primary"
-            ):
-                st.session_state.sample_list = node.get_samples_from_neighbouring_nodes(
-                    pattern,
-                    n_samples
-                )
-                if len(st.session_state.sample_list) < n_samples:
-                    st.warning(
-                        f"Only {len(st.session_state.sample_list)} samples " +
-                        "found from neighbouring nodes, " +
-                        f"which is less than the {n_samples} samples requested. " +
-                        "The remaining samples will be generated with the LLM."
+        if st.button(
+            "Generate samples with LLM",
+            width="stretch",
+            type="secondary"
+        ):
+            st.session_state.sample_list = pd.DataFrame()
+            n_samples_to_generate = n_samples
+            while len(st.session_state.sample_list) < n_samples:
+                with st.spinner(
+                    ("Generating samples " +
+                    f"with LLM... ({n_samples_to_generate} left)")
+                ):
+                    gen_samples_n = min(n_samples_to_generate, 50)
+                    generated_samples = node.generate_samples(pattern, gen_samples_n)
+                    n_samples_to_generate -= len(generated_samples)
+                    st.session_state.sample_list = pd.concat(
+                        [st.session_state.sample_list, generated_samples],
+                        ignore_index=True
                     )
-                    n_samples_to_generate = n_samples - len(st.session_state.sample_list)
-                    if n_samples_to_generate > 0:
-                        # Since LLMs have a limit on context, we generate in batches
-                        while len(st.session_state.sample_list) < n_samples:
-                            with st.spinner(
-                                ("Generating remaining samples " +
-                                f"with LLM... ({n_samples_to_generate} left)")
-                            ):
-                                gen_samples_n = min(n_samples_to_generate, 50)
-                                generated_samples = node.generate_samples(pattern, gen_samples_n)
-                                n_samples_to_generate -= len(generated_samples)
-                                st.session_state.sample_list = pd.concat(
-                                    [st.session_state.sample_list, generated_samples],
-                                    ignore_index=True
-                                )
-                        st.session_state.gen_phase = "generated"
-                else:
-                    st.session_state.gen_phase = "generated"
-        with col2:
-            if st.button(
-                "Generate samples with LLM",
-                width="stretch",
-                type="secondary"
-            ):
-                st.session_state.sample_list = pd.DataFrame()
-                n_samples_to_generate = n_samples
-                while len(st.session_state.sample_list) < n_samples:
-                    with st.spinner(
-                        ("Generating samples " +
-                        f"with LLM... ({n_samples_to_generate} left)")
-                    ):
-                        gen_samples_n = min(n_samples_to_generate, 50)
-                        generated_samples = node.generate_samples(pattern, gen_samples_n)
-                        n_samples_to_generate -= len(generated_samples)
-                        st.session_state.sample_list = pd.concat(
-                            [st.session_state.sample_list, generated_samples],
-                            ignore_index=True
-                        )
-                st.session_state.gen_phase = "generated"
+            st.session_state.gen_phase = "generated"
     if "gen_phase" in st.session_state and st.session_state["gen_phase"] == "generated":
         if st.session_state.sample_list is not None and len(st.session_state.sample_list) > 0:
             st.success(

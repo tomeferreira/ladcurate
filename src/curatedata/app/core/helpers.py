@@ -2,6 +2,7 @@
 Module containing helper functions for the core of the application.
 """
 import streamlit as st
+import numpy as np
 import json
 
 from src.curatedata.llm.prompt_context import get_context_patterns
@@ -71,3 +72,11 @@ def export_env():
         type="primary",
         width='stretch'
     )
+
+def to_native(x):
+    """
+    Funtion to convert numpy data types to native Python types for serialization.
+    """
+    if isinstance(x, np.generic):
+        return x.item()
+    return x

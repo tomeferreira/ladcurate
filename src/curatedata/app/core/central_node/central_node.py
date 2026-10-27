@@ -9,6 +9,7 @@ import pandas as pd
 from typeguard import typechecked
 
 from src.curatedata.app.core.regional_node.regional_node import RegionalNode
+from src.curatedata.app.core.helpers import to_native
 from src.curatedata.utils.helpers import load_config
 from src.curatedata.llm.create_samples import create_samples
 
@@ -28,14 +29,6 @@ class NpEncoder(json.JSONEncoder):
         if o is pd.NA or (isinstance(o, float) and pd.isna(o)):
             return None
         return super().default(o)
-
-def to_native(x):
-    """
-    Funtion to convert numpy data types to native Python types for serialization.
-    """
-    if isinstance(x, np.generic):
-        return x.item()
-    return x
 
 class CentralNode:
     """
@@ -307,7 +300,7 @@ class CentralNode:
         )
 
     @typechecked
-    def generate_samples_for_local_node(self, pattern, regional_node, num_samples: int):
+    def generate_samples_for_local_node(self, pattern, num_samples: int):
         """
         Generates samples for a specific pattern by aggregating statistics from other
         regional nodes, and then using an LLM to create synthetic samples based on the
@@ -323,10 +316,9 @@ class CentralNode:
         samples = []
         stats_list = []
         for reg_node in self.regional_nodes:
-            if reg_node.get_name() != regional_node.get_name():
-                stats = reg_node.get_sample_stats_for_pattern(pattern)
-                if stats:
-                    stats_list.append(stats)
+            stats = reg_node.get_sample_stats_for_pattern(pattern)
+            if stats:
+                stats_list.append(stats)
         if stats_list:
             self.state["general_logger"].log.info(
                 f"Calculated average statistics for pattern "

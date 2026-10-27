@@ -3,11 +3,10 @@ Module for the RegionalNode class, which represents a regional node in the feder
 """
 import io
 import copy
-import pandas as pd
 from typeguard import typechecked
 
 from src.curatedata.app.core.local_node.local_node import LocalNode
-from src.curatedata.utils.helpers import get_correlation_alerts
+from src.curatedata.app.core.helpers import to_native
 from src.curatedata.documentation.data_card import DataCard
 from src.curatedata.profiling.overview import get_ydataprofiling_report_summary
 
@@ -212,51 +211,6 @@ class RegionalNode:
     ### Methods for data generation
 
     @typechecked
-    def get_samples_from_neighbouring_nodes(self, pattern: dict, num_samples: int, caller_node):
-        """
-        Retrieves samples from neighbouring local nodes for a given pattern,
-        excluding the caller node.
-
-        Args:
-            pattern (dict): The pattern for which samples are to be retrieved.
-            num_samples (int): The number of samples to retrieve.
-            caller_node (LocalNode): The local node that is requesting the samples.
-        Returns:
-            pd.DataFrame: A DataFrame containing the retrieved samples.
-        """
-        samples = pd.DataFrame()
-        for local_node in self.local_nodes:
-            if local_node.get_name() != caller_node.name:
-                report = local_node.get_patterns_report()
-                if report is None:
-                    continue
-                pattern_info = next(
-                    (
-                        p
-                        for p in report
-                        if p["description"] == pattern["description"]
-                    ),
-                    None
-                )
-                if pattern_info and pattern_info["count"] > 0:
-                    self.parent.state["general_logger"].log.info(
-                        f"Found samples in {local_node.get_name()}. "
-                        f"Adding to generation pool for {caller_node.name} in {self.name}."
-                    )
-                    samples = pd.concat(
-                        [samples, local_node.get_samples(pattern)],
-                        ignore_index=True
-                    )
-        if len(samples) > num_samples:
-            self.parent.state["general_logger"].log.info(
-                f"Found more samples than needed for {caller_node.name} in {self.name}. "
-                f"Requested: {num_samples}, Available: {len(samples)}. "
-                f"Randomly sampling {num_samples} from available samples."
-            )
-            samples = samples.sample(num_samples)
-        return samples
-
-    @typechecked
     def generate_samples_for_local_node(self, pattern: dict, num_samples: int):
         """
         Generates synthetic samples for a given pattern using the central node's capabilities.
@@ -266,7 +220,6 @@ class RegionalNode:
         """
         synth_samples = self.parent.generate_samples_for_local_node(
             pattern,
-            self,
             num_samples
         )
         return synth_samples
@@ -280,65 +233,76 @@ class RegionalNode:
         Returns:
             dict: A dictionary containing statistics for each feature in the samples.
         """
-        stats = {}
-        samples = pd.DataFrame()
+        stats_list = []
+        avg_stats = {}
         for local_node in self.local_nodes:
-            samples = pd.concat([samples, local_node.get_samples(pattern)], ignore_index=True)
-
-        if len(samples) < 30:
-            self.parent.state["general_logger"].log.info(
-                "Not enough samples to calculate statistics "
-                f"for pattern '{pattern['description']}' in "
-                f"{self.name}. Available samples: {len(samples)}"
-            )
-        else:
-            features = self.state["columns"].keys()
+            stats = local_node.get_sample_stats(pattern)
+            if stats:
+                stats_list.append(stats)
+        if stats_list:
+            features = [k for k in self.state["columns"].keys()]
             numeric_features = [
-                name for name, info in self.state["columns"].items() \
-                if info["type"] in ["Continuous Integer", "Continuous Real"]
+                k for k, v in self.state["columns"].items()
+                if v["type"] in ["Continuous Integer", "Continuous Real"]
             ]
             for feature in features:
-                if feature in samples.columns:
-                    if feature in numeric_features:
-                        stats[feature] = {
-                            "min": samples[feature].min(),
-                            "max": samples[feature].max(),
-                            "mean": samples[feature].mean(),
-                            "median": samples[feature].median(),
-                            "std": samples[feature].std(),
-                            "q25": samples[feature].quantile(0.25),
-                            "q75": samples[feature].quantile(0.75),
-                            "skew": float(samples[feature].skew()) if not \
-                                pd.isna(samples[feature].skew()) else None,
-                            "null_count": samples[feature].isna().sum()
-                        }
-                    else:
-                        col = samples[feature]
-                        non_null = col.dropna()
-                        v_counts_pct = {
-                            str(k): round(float(v) / len(non_null) * 100, 1)
-                            for k, v in non_null.value_counts().to_dict().items()
-                        }
-                        stats[feature] = {
-                            "categories": [x.item() if hasattr(x, 'item') \
-                                           else x for x in col.unique().tolist()],
-                            "value_counts_pct": v_counts_pct,
-                            "null_count": int(col.isna().sum())
-                        }
-            ydata_report, _ = get_ydataprofiling_report_summary(
-                df=samples,
-                schema={
-                    key: "categorical" if col["type"] in ["Categorical", "Binary"]
-                        else "numeric" if col["type"] in ["Continuous Integer", "Continuous Real"]
-                        else "unsupported"
-                    for key, col in self.state["columns"].items()
-                },
-                sensitive=True
-            )
-            correlation_matrix = ydata_report.get_description().correlations["auto"]
-            corr_alerts = get_correlation_alerts(correlation_matrix, threshold=0.1)
-            stats["correlation_alerts"] = corr_alerts
-        return stats
+                feature_stats = [s[feature] for s in stats_list]
+                if feature in numeric_features:
+                    avg_stats[feature] = {
+                        "min":    sum(s["min"]    for s in feature_stats) / len(feature_stats),
+                        "max":    sum(s["max"]    for s in feature_stats) / len(feature_stats),
+                        "mean":   sum(s["mean"]   for s in feature_stats) / len(feature_stats),
+                        "median": sum(s["median"] for s in feature_stats) / len(feature_stats),
+                        "std":    sum(s["std"]    for s in feature_stats) / len(feature_stats),
+                        "q25":    sum(s["q25"]    for s in feature_stats) / len(feature_stats),
+                        "q75":    sum(s["q75"]    for s in feature_stats) / len(feature_stats),
+                        "skew":   sum(s["skew"]   for s in feature_stats) / len(feature_stats),
+                        "null_count": sum(s["null_count"] for s in feature_stats),
+                    }
+                else:
+                    merged_pct = {}
+                    merged_totals = {}
+                    for s in feature_stats:
+                        for cat, pct in s["value_counts_pct"].items():
+                            cat = to_native(cat)
+                            pct = to_native(pct)
+                            merged_pct[cat] = merged_pct.get(cat, 0) + pct
+                            merged_totals[cat] = merged_totals.get(cat, 0) + 1
+
+                    avg_value_counts_pct = {
+                        cat: round(total_pct / merged_totals[cat], 1)
+                        for cat, total_pct in merged_pct.items()
+                    }
+
+                    avg_stats[feature] = {
+                        "categories": list(
+                            set(cat for s in feature_stats for cat in s["categories"])
+                        ),
+                        "value_counts_pct": avg_value_counts_pct,
+                        "null_count": sum(s["null_count"] for s in feature_stats),
+                    }
+            merged_corr = {}
+            merged_corr_counts = {}
+            for s in stats_list:
+                for alert in s.get("correlation_alerts", []):
+                    key = (alert["feature_1"], alert["feature_2"])
+                    merged_corr[key] = merged_corr.get(key, 0) + alert["correlation"]
+                    merged_corr_counts[key] = merged_corr_counts.get(key, 0) + 1
+
+            avg_correlation_alerts = [
+                {
+                    "feature_1": f1,
+                    "feature_2": f2,
+                    "correlation": round(total / merged_corr_counts[(f1, f2)], 3),
+                    "sample_count": merged_corr_counts[(f1, f2)],
+                }
+                for (f1, f2), total in merged_corr.items()
+            ]
+            avg_correlation_alerts.sort(key=lambda a: abs(a["correlation"]), reverse=True)
+
+            avg_stats["correlation_alerts"] = avg_correlation_alerts
+        
+        return avg_stats
 
     ### Method to get stats for a node
 

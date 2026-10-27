@@ -124,8 +124,15 @@ def create_samples(
             print(f"{llm_model} parsed response:")
             print(data_dict)
 
-        new_data = pd.DataFrame(data_dict["data"], columns=data_dict["cols"])
-        mask = search_pattern_helper(pattern, new_data)
+        try:
+            new_data = pd.DataFrame(data_dict["data"], columns=data_dict["cols"])
+            mask = search_pattern_helper(pattern, new_data)
+        except Exception as e:
+            print(f"Error parsing response or searching for pattern: {e}")
+            print("Waiting 30s and trying again...")
+            attempt += 1
+            time.sleep(30)
+            continue
         if mask.sum() != num_samples:
             if mask.sum() > num_samples:
                 print(
