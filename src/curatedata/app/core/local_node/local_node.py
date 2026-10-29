@@ -108,7 +108,8 @@ class LocalNode:
                 dataset=copy.deepcopy(self.state["dataset"])
             )
             report_without_matching_rows = copy.deepcopy(self.state["context_report"])
-            report_without_matching_rows.pop("matching_rows", None)
+            for pattern in report_without_matching_rows:
+                pattern.pop("matching_rows", None)
         return report_without_matching_rows
 
     def get_undetected_patterns(self):

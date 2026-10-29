@@ -666,6 +666,135 @@ def _show_pattern_report_graph_per_node(
                     figs.append(fig)
                 _render_scrollable_pies(figs, chart_size=500, row_height=500)
 
+@st.dialog("Notify Local Nodes about Pattern Issues", width="large")
+def _notify_local_nodes_dialog(node, state) -> None:
+    """
+    Dialog for notifying local nodes about pattern issues.
+    Allows the user to select patterns and local nodes to send notifications.
+
+    Args:
+        node: The central node object.
+    """
+    st.markdown(
+        "Select the patterns and local nodes you want to notify about missing patterns."
+    )
+    report = node.get_patterns_report()
+    structure = node.get_environment_structure_dict()
+
+    pattern_name = st.selectbox(
+        "Select a pattern to notify about",
+        options=list(report.keys()),
+        key="pattern_to_notify"
+    )
+
+    pattern = next(
+        ({"description": k, **v} for k, v in report.items() if k == pattern_name),
+        None
+    )
+
+    pattern_report = report.get(pattern["description"], {})
+
+    header1, header2, header3, header4 = st.columns([0.3, 0.3, 0.2, 0.2])
+
+    header1.markdown("**Regional Node**")
+    header2.markdown("**Local Node**")
+    header3.markdown("**Present**")
+    header4.markdown("**Select**")
+
+    st.divider()
+
+    selected_nodes = []
+
+    for regional_name, regional_nodes in structure.items():
+        for local_node in regional_nodes:
+
+            present = (
+                regional_name in pattern_report.get("nodes", {})
+                and local_node in pattern_report["nodes"][regional_name]
+                and pattern_report["nodes"][regional_name][local_node] is not None
+            )
+
+            c1, c2, c3, c4 = st.columns([0.3, 0.3, 0.2, 0.2])
+
+            c1.write(regional_name)
+            c2.write(local_node)
+
+            c3.checkbox(
+                "",
+                value=present,
+                disabled=True,
+                key=f"present_noti_{regional_name}_{local_node}"
+            )
+
+            selected = c4.checkbox(
+                "",
+                key=f"select_noti_{regional_name}_{local_node}",
+                disabled= not present
+            )
+
+            if selected:
+                selected_nodes.append((regional_name, local_node))
+
+    print(pattern_report)
+
+    samples_goal = 0
+
+    if selected_nodes:
+
+        samples_goal = st.number_input(
+            label="Enter the number of samples you want the selected local nodes to have after generation",
+            help="Enter the number of samples you want the selected local nodes to have after generation",
+            min_value=max(
+                pattern_report["nodes"][regional_name][local_node]["count"]
+                for regional_name, local_node in selected_nodes
+            ),
+            value=max(
+                pattern_report["nodes"][regional_name][local_node]["count"]
+                for regional_name, local_node in selected_nodes
+            ),
+            key="samples_goal"
+        )
+
+    st.divider()
+
+    if st.button(
+        f"Send to {len(selected_nodes)} selected nodes",
+        type="primary",
+        width="stretch",
+        disabled=len(selected_nodes) == 0
+    ):
+        for regional_name, local_node in selected_nodes:
+            notification = {
+                "type": "MISSING_PATTERN",
+                "origin_node": "Central node",
+                "pattern": pattern,
+                "occurrence": pattern["occurrence"],
+                "num_samples": samples_goal - pattern_report["nodes"][regional_name][local_node]["count"],
+                "message": (
+                    f"Pattern - {pattern["description"]} - has less samples than expected. Do you want to generate samples "
+                    f"to reach the desired number of samples? ({samples_goal})"
+                ),
+                "id": node.notification_count,
+                "timestamp": dt.datetime.now(
+                    dt.timezone.utc
+                ).strftime("%Y-%m-%d %H:%M:%S")
+            }
+
+            node.notification_count += 1
+
+            node.send_notification_to_node(
+                regional_name,
+                local_node,
+                notification
+            )
+
+        st.session_state.pending_toast.append({
+            "text": f"Notification sent to {len(selected_nodes)} nodes.",
+            "icon": "✅"
+        })
+
+        st.rerun()
+
 def show_insights_and_monitoring(node) -> None:
     """
     Display insights and monitoring information for the central node, 
@@ -837,3 +966,10 @@ def show_insights_and_monitoring(node) -> None:
                     }
                 )
             st.rerun()
+        if st.button(
+            "Send notifications to local node(s) about pattern(s)",
+            type="secondary",
+            width="stretch",
+            disabled= len(node.state.get("report_over_time", [])) == 0
+        ):
+            _notify_local_nodes_dialog(node, node.state)
