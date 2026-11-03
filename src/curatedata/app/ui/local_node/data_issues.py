@@ -5,6 +5,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import logging
+from sklearn.preprocessing import LabelEncoder
 from pyampute.exploration.mcar_statistical_tests import MCARTest
 
 from src.curatedata.app.helpers import handle_dataset_change
@@ -440,7 +441,9 @@ def _run_oversampling(state, target_col, method, categorical_features):
 
 def _render_oversampled_result(state):
     st.markdown("#### Oversampled Dataset")
-    st.dataframe(state["oversampled_df"])
+    df = state["oversampled_df"]
+    bool_cols = df.select_dtypes(include=["bool", "boolean", "object"]).columns
+    st.dataframe(df.astype({c: "string" for c in bool_cols}))
     col1, col2 = st.columns(2)
     with col1:
         if st.button("Accept Oversampled Data", width="stretch"):
@@ -481,10 +484,18 @@ def show_missing_data(state):
         return
 
     st.markdown("#### Missing Data Mechanism")
-
-    if "mcar_little" not in state:
-        mt = MCARTest(method="little")
-        state["mcar_little"] = mt.little_mcar_test(state["dataset"])
+    df_copy = state["dataset"].copy()
+    for col in df_copy.select_dtypes(include=["object", "string", "category"]).columns:
+        mask = df_copy[col].notna()
+        codes = LabelEncoder().fit_transform(df_copy.loc[mask, col].astype(str))
+        df_copy[col] = (
+            pd.Series(codes, index=df_copy.index[mask])
+            .reindex(df_copy.index)
+            .astype("Int64")
+        )
+    mt = MCARTest(method="little")
+    
+    state["mcar_little"] = mt.little_mcar_test(df_copy)
 
     data = {
         "MCAR Little Test p-value": [state["mcar_little"]],
@@ -555,14 +566,18 @@ def show_missing_data(state):
                     params=st.session_state.get("imputation_parameters", {})
                 )
             except Exception as e:
-                log.error("[Data Issues] Error during imputation: %s", str(e))
-                st.error("An error occurred during imputation. "
-                         f"Try another method!\nError details: {str(e)}")
+                log.exception("[Data Issues] Error during imputation")
+                st.error(
+                    "An error occurred during imputation. "
+                    f"Try another method!\nError details: {str(e)}"
+                )
                 return
 
     if "imputed_df" in state:
         st.markdown("#### Imputed Dataset")
-        st.dataframe(state["imputed_df"])
+        df = state["imputed_df"]
+        bool_cols = df.select_dtypes(include=["bool", "boolean", "object"]).columns
+        st.dataframe(df.astype({c: "string" for c in bool_cols}))
         col1, col2 = st.columns(2)
         with col1:
             if st.button("Accept Imputed Data", width="stretch"):

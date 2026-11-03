@@ -247,6 +247,7 @@ class RunLogger:
         index = self._load_versions_index()
         filename = f"v{self.dataset_version}_{label.replace(' ', '_')}.parquet"
 
+        df[df.select_dtypes(include=["bool", "boolean", "object"]).columns] = df.select_dtypes(include=["bool", "boolean", "object"]).astype("string")
         df.to_parquet(
             (self.get_current_dataset_save_dir() + "/" + f"versions/{filename}"),
             index=False

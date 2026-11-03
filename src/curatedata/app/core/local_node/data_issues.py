@@ -69,27 +69,18 @@ def impute_missing_values(
         df_to_impute[col] = df_to_impute[col].map({v: k for k, v in label_mappings[col].items()})
 
     df_to_impute, scaler = normalize(df_to_impute, numeric_fetaures)
-    if imputation_method != "Simple":
-        df_to_impute, encoded_columns, encoder = one_hot_encode(df_to_impute, categorical_features)
-        dtypes_to_cast = {
-            col: (
-                ("Int64" if state["columns"][col]["type"] == "Continuous Integer" else "Float64") \
-                if col not in encoded_columns else "Int64"
-                )
-            for col in features_to_impute
-        }
-    else:
-        dtypes_to_cast = {
-            col: (
-                ("Int64" if state["columns"][col]["type"] in \
-                 ["Continuous Integer", "Binary", "Categorical"] \
-                 else "Float64")
-                if pd.api.types.is_float_dtype(df[col]) or pd.api.types.is_integer_dtype(df[col]) \
-                    or pd.api.types.is_bool_dtype(df[col]) or pd.api.types.is_numeric_dtype(df[col])
-                else str(df[col].dtype)
-            )
-            for col in features_to_impute
-        }
+    df_to_impute, encoded_columns, encoder = one_hot_encode(df_to_impute, categorical_features)
+    dtypes_to_cast = {
+        col: (
+            ("Int64" if state["columns"][col]["type"] in \
+                ["Continuous Integer", "Binary", "Categorical"] \
+                else "Float64")
+            if pd.api.types.is_float_dtype(df[col]) or pd.api.types.is_integer_dtype(df[col]) \
+                or pd.api.types.is_bool_dtype(df[col]) or pd.api.types.is_numeric_dtype(df[col])
+            else str(df[col].dtype)
+        )
+        for col in features_to_impute
+    }
 
     if imputation_method == "MICE":
         method = IterativeImputer()
