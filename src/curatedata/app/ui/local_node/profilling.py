@@ -993,7 +993,17 @@ def render_patterns(state, node = None):
     st.divider()
     st.markdown("### Searching for Undetected Patterns")
 
-    operation_df = state["dataset"].copy().fillna(-9999)
+    categorical_features = [
+        feature for feature, info in state["columns"].items()
+        if info["type"] in ["Categorical","Binary"]
+    ]
+    numerical_features = [
+        feature for feature, info in state["columns"].items()
+        if info["type"] in ["Continuous Real","Continuous Integer"]
+    ]
+    operation_df = state["dataset"].copy()
+    operation_df[categorical_features] = operation_df[categorical_features].astype(str).fillna("__MISSING__")
+    operation_df[numerical_features] = operation_df[numerical_features].fillna(-9999)
 
     if "method_chosen_and_params" not in st.session_state:
         st.session_state.method_chosen_and_params = {

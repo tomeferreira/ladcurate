@@ -7,6 +7,8 @@ save_datasets.py
 .coverage
 coverage.xml
 temp_clean_env.py
+get_new_case_study_data.py
+split_case_study_batches.py
 
 /prompts/*
 */*/logs/*
@@ -29,3 +31,6 @@ generation_validation_tese/*
 generation_validation_tese_backup_1/*
 generation_validation_updated_tese/*
 validations/*
+heart_disease/*
+new_case_study_batches/*
+new_case_study_data/*

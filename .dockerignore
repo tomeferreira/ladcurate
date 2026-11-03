@@ -9,11 +9,10 @@ src/curatedata/documentation/card-builder/build
 .vscode/
 .idea/
 *.log
+get_new_case_study_data.py
+split_case_study_batches.py
 
-*.pyc
-*.log
 *.json
-.env
 secrets.toml
 save_datasets.py
 .coverage
@@ -40,3 +39,6 @@ generation_validation_tese/*
 generation_validation_tese_backup_1/*
 generation_validation_updated_tese/*
 validations/*
+heart_disease/*
+new_case_study_batches/*
+new_case_study_data/*
