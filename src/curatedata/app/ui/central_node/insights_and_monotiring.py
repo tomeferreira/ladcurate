@@ -118,14 +118,36 @@ def _show_pattern_report(node, final_report: dict, regions: dict) -> None:
     # ── Build HTML ────────────────────────────────────────────────────────────
     html = """
     <style>
+    /* No default iframe margin, so nothing can show to the left of the frozen columns */
+    html, body { margin: 0; padding: 0; }
+
+    /* The wrapper is the ONLY scroll container (both directions), so the
+       sticky header row and sticky node columns stay pinned to it */
     .rot-wrapper {
         width: 100%;
-        overflow-x: auto;
+        max-height: 100vh;
+        overflow: auto;
     }
-    .rot-wrapper table { border-collapse: collapse; width: 100%; }
+
+    /* 'separate' instead of 'collapse': with collapsed borders, sticky cells
+       leave their borders behind and data peeks through the gaps */
+    .rot-wrapper table {
+        border-collapse: separate; border-spacing: 0; width: 100%;
+    }
     .rot-wrapper th, .rot-wrapper td {
-        border: 1px solid #bdc3cc; padding: 5px 9px;
+        border-right: 1px solid #bdc3cc; border-bottom: 1px solid #bdc3cc;
+        padding: 5px 9px;
         text-align: center; vertical-align: middle; white-space: nowrap;
+    }
+    .rot-wrapper thead tr:first-child th { border-top: 1px solid #bdc3cc; }
+    .rot-wrapper .th-corner,
+    .rot-wrapper .td-region { border-left: 1px solid #bdc3cc; }
+
+    /* Header rows stay on top when scrolling down */
+    .rot-wrapper thead {
+        position: sticky;
+        top: 0;
+        z-index: 3;
     }
     .rot-wrapper .th-timestamp {
         background: #1a2233; color: #fff;
@@ -135,7 +157,17 @@ def _show_pattern_report(node, final_report: dict, regions: dict) -> None:
         background: #2c3e6b; color: #e8edf5;
         font-weight: 600; font-size: 11px;
     }
-    .rot-wrapper .th-corner { background: #f0f2f5; }
+
+    /* Top-left corner is frozen in both directions and sits above everything,
+       so header cells slide underneath it instead of over the node columns */
+    .rot-wrapper .th-corner {
+        background: #f0f2f5;
+        position: sticky;
+        left: 0;
+        z-index: 4;
+    }
+
+    /* Frozen node columns */
     .rot-wrapper .td-region {
         background: #e8edf5; font-weight: 600;
         color: #1a2233; font-size: 12px; min-width: 90px;
@@ -147,7 +179,8 @@ def _show_pattern_report(node, final_report: dict, regions: dict) -> None:
         background: #f7f8fa; color: #444;
         font-size: 12px; text-align: left; min-width: 100px;
         position: sticky;
-        left: 108px;
+        /* Set by the script below to the real width of the region column */
+        left: var(--local-left, 108px);
         z-index: 2;
     }
     .rot-wrapper .td-data {
@@ -159,13 +192,13 @@ def _show_pattern_report(node, final_report: dict, regions: dict) -> None:
     <div class="rot-wrapper"><table>
     <thead>
         <tr>
-        <th class="th-corner" colspan="2"></th>
+        <th class="th-corner" colspan="2" rowspan="2"></th>
     """
 
     for ts in timestamps:
         num_patterns = len(ts_pattern_keys[ts])
         html += f'<th class="th-timestamp" colspan="{num_patterns}">{ts}</th>'
-    html += "</tr><tr><th class='th-corner'></th><th class='th-corner'></th>"
+    html += "</tr><tr>"
 
     # Pattern sub-headers - each timestamp gets its own labels
     for ts in timestamps:
@@ -247,6 +280,25 @@ def _show_pattern_report(node, final_report: dict, regions: dict) -> None:
             html += "</tr>"
 
     html += "</tbody></table></div>"
+
+    # Pin the local-node column exactly against the region column, whatever
+    # width the region names make it (instead of a hardcoded 108px)
+    html += """
+    <script>
+    (function () {
+        function syncStickyOffsets() {
+            var region = document.querySelector('.rot-wrapper .td-region');
+            if (region) {
+                document.documentElement.style.setProperty(
+                    '--local-left', region.getBoundingClientRect().width + 'px'
+                );
+            }
+        }
+        syncStickyOffsets();
+        window.addEventListener('resize', syncStickyOffsets);
+    })();
+    </script>
+    """
 
     with st.expander("📋 Pattern Legend", expanded=False):
         st.markdown("'**-**' - This pattern has not yet been accepted by this node\n")
