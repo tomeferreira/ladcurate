@@ -1151,7 +1151,7 @@ def render_problems(state):
                     "Features": state["context_features"]
                     },
                 logger=state["logger"],
-                report=state["report_str"]
+                report=state["sensitive_report_str"]
             )
             log.info("[Data Profiling] LLM-based problem data quality issues completed.")
 

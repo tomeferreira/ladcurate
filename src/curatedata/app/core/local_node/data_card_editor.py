@@ -106,7 +106,7 @@ def get_data_fields(state):
 def _recreate_card_filler_agent(state):
     state["card_filler_agent"] = make_agent(
         card_path=state["card"].get_json_path(),
-        report=state["report_str"],
+        report=state["sensitive_report_str"],
         logger=state["logger"],
         mode= state["card_filler_mode"],
         verbose=True
@@ -140,7 +140,7 @@ def card_filler_agent_dialog(state):
         with st.spinner("Initializing agent..."):
             state["card_filler_agent"] = make_agent(
                 card_path=state["card"].get_json_path(),
-                report=state["report_str"],
+                report=state["sensitive_report_str"],
                 logger=state["logger"],
                 mode=state["card_filler_mode"],
                 verbose=True
