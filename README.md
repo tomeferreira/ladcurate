@@ -1,15 +1,15 @@
 # LADCurate
 
-A data curation platform that leverages LLMs to aid some steps of this process. Currently, it simulates a federated scenario to illustrate how it could work in the real world.
+A data curation framework that leverages LLMs to aid some steps of this process. Currently, it simulates a federated scenario to illustrate how it could work in the real world.
 
-A version of this platform is currently available [here](https://ladcurate-1031905850403.europe-west1.run.app/).
+A version of this framework is currently available [here](https://ladcurate-1031905850403.europe-west1.run.app/).
 
 ![Python3](https://img.shields.io/badge/Language-Python3-steelblue)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ## Features
 
-The platform presents the following capabilities:
+The framework presents the following capabilities:
 - Data Profiling
 - Visualisation
 - Data Quality Issues Detection
@@ -24,12 +24,12 @@ An overview of its architecture can be found in the following figure:
 
 ### Data Flow
 
-The following figure illustrates the simplified flow of information within the platform:
+The following figure illustrates the simplified flow of information within the framework:
 
 ![](figures/DiagramaWorkflow.png)
 
 
-## How to run the platform
+## How to run the framework
 
 ### Prerequisites
 
@@ -123,4 +123,4 @@ Contributions are welcome!
 
 ## Citation
 
-This work has not been published yet, so there is no formal citation. Citation details will be added here once they are available. In the meantime, if you use this platform, please link to this repository.
+This work has not been published yet, so there is no formal citation. Citation details will be added here once they are available. In the meantime, if you use this framework, please link to this repository.
